@@ -1,0 +1,76 @@
+/**
+ * Applies a field-configurator draft to a database. Pure — the caller saves
+ * the database afterwards.
+ */
+
+import type { Database } from "../data/database";
+import { normalizeLayout } from "../schema/detect";
+import { DraftField, SchemaDraft, cloneJson, settingKeys } from "./draft";
+
+const trimmed = (s?: string) => (s?.trim() ? s.trim() : undefined);
+
+/**
+ * Removes, renames and adds columns, replaces the fields (in the order of the
+ * draft — the CSV columns keep their order) and the database settings, then
+ * normalizes the layout and marks the schema as stored.
+ */
+export function applyDraft(db: Database, draft: SchemaDraft): void {
+  const widths = db.schema.table?.widths;
+
+  // 1. Removed columns.
+  for (const key of draft.removed) {
+    db.removeColumn(key);
+    if (widths) delete widths[key];
+  }
+
+  // 2. Renames, in two steps so that swapping names (A→B, B→A) works.
+  const renames = draft.fields.filter(
+    (d): d is DraftField & { origKey: string } =>
+      d.origKey !== null && d.origKey !== d.field.key && db.header.includes(d.origKey),
+  );
+  const temp = new Map<number, string>();
+  renames.forEach((d, i) => {
+    let t = `__wb_rename_${i}`;
+    while (db.header.includes(t)) t += "_";
+    db.renameColumn(d.origKey, t);
+    temp.set(d.uid, t);
+  });
+  const movedWidths: Record<string, number> = {};
+  for (const d of renames) {
+    db.renameColumn(temp.get(d.uid) ?? d.origKey, d.field.key);
+    if (widths && widths[d.origKey] !== undefined) {
+      movedWidths[d.field.key] = widths[d.origKey];
+      delete widths[d.origKey];
+    }
+  }
+  if (widths) Object.assign(widths, movedWidths);
+
+  // 3. Added columns (an ID column goes first and is numbered).
+  for (const d of draft.fields) {
+    if (d.origKey !== null || db.header.includes(d.field.key)) continue;
+    if (d.idColumn) db.addIdColumn(d.field.key);
+    else db.addColumn(cloneJson(d.field));
+  }
+
+  // 4. Fields in list order; every column of the file keeps a field.
+  const fields = draft.fields
+    .filter((d) => db.header.includes(d.field.key))
+    .map((d) => cloneJson(d.field));
+  const listed = new Set(fields.map((f) => f.key));
+  for (const f of db.schema.fields) if (!listed.has(f.key)) fields.push(f);
+  db.schema.fields = fields;
+
+  // 5. Database settings.
+  const s = draft.settings;
+  db.schema.name = trimmed(s.name);
+  db.schema.recordName = trimmed(s.recordName);
+  db.schema.icon = trimmed(s.icon);
+  const keys = settingKeys(draft);
+  for (const k of ["idField", "titleField", "subtitleField", "imageField"] as const) {
+    const key = keys[k];
+    db.schema[k] = key && db.header.includes(key) ? key : undefined;
+  }
+
+  db.schema.layout = normalizeLayout(db.schema).layout;
+  db.schemaStored = true;
+}
