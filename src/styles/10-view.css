@@ -1,0 +1,413 @@
+/* The database view: toolbar, mode switch, search, body, footer. */
+
+.workspace-leaf-content[data-type="csv-dashboard-database"] .view-content.csvd-view {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  container-type: inline-size;
+  container-name: csvd-view;
+}
+
+/* --- Toolbar --- */
+.csvd-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--csvd-border);
+  background: var(--csvd-surface);
+  flex: 0 0 auto;
+}
+
+.csvd-toolbar-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.csvd-toolbar-icon {
+  display: inline-flex;
+  --icon-size: 18px;
+  color: var(--text-accent);
+}
+
+.csvd-toolbar-name {
+  font-weight: var(--font-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-switch {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--background-modifier-hover);
+  flex: 0 0 auto;
+}
+
+.csvd-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  cursor: pointer;
+}
+
+.csvd-switch-btn:hover {
+  color: var(--text-normal);
+}
+
+.csvd-switch-btn.is-active {
+  background: var(--csvd-surface);
+  color: var(--text-normal);
+  box-shadow: var(--shadow-s);
+}
+
+.csvd-switch-icon {
+  display: inline-flex;
+  --icon-size: 15px;
+}
+
+.csvd-toolbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  flex: 1 1 0;
+}
+
+.csvd-action.is-active {
+  color: var(--text-accent);
+  background: var(--csvd-accent-soft);
+}
+
+.csvd-action-primary.csvd-action-primary {
+  color: var(--text-on-accent);
+  background: var(--interactive-accent);
+  border-radius: 999px;
+}
+
+.csvd-action-primary.csvd-action-primary:hover {
+  background: var(--interactive-accent-hover);
+}
+
+@container csvd-view (max-width: 620px) {
+  .csvd-switch-label {
+    display: none;
+  }
+
+  .csvd-switch-btn {
+    padding: 0 10px;
+  }
+
+  .csvd-toolbar-title .csvd-count {
+    display: none;
+  }
+}
+
+@container csvd-view (max-width: 420px) {
+  .csvd-toolbar {
+    flex-wrap: wrap;
+    padding: 6px 8px;
+  }
+
+  .csvd-toolbar-name {
+    font-size: var(--font-ui-small);
+  }
+}
+
+/* --- Search --- */
+.csvd-search-slot {
+  flex: 0 0 auto;
+}
+
+.csvd-search {
+  position: relative;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--csvd-border);
+  background: var(--csvd-surface-alt);
+}
+
+.csvd-search-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--csvd-border);
+  border-radius: 999px;
+  background: var(--csvd-surface);
+}
+
+.csvd-search-box:focus-within {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 2px var(--csvd-accent-soft);
+}
+
+.csvd-search-icon {
+  display: inline-flex;
+  --icon-size: 16px;
+  color: var(--text-faint);
+}
+
+.csvd-search .csvd-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 0 4px;
+}
+
+.csvd-search .csvd-search-input:focus {
+  box-shadow: none;
+}
+
+.csvd-search-count {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.csvd-search-count.is-empty {
+  color: var(--text-error);
+}
+
+.csvd-search-step {
+  display: none;
+}
+
+.csvd-search.has-query .csvd-search-step {
+  display: inline-flex;
+}
+
+.csvd-search-list {
+  position: absolute;
+  z-index: var(--layer-popover);
+  left: 12px;
+  right: 12px;
+  top: calc(100% - 4px);
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--csvd-border);
+  border-radius: var(--csvd-radius);
+  background: var(--background-primary);
+  box-shadow: var(--shadow-l);
+}
+
+.csvd-search-item {
+  padding: 6px 10px;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+.csvd-search-item:hover,
+.csvd-search-item.is-active {
+  background: var(--background-modifier-hover);
+}
+
+.csvd-search-item-title {
+  font-weight: var(--font-medium);
+}
+
+.csvd-search-item-snippet,
+.csvd-search-more {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-search-more {
+  padding: 6px 10px;
+}
+
+.csvd-search-extras {
+  margin-top: 6px;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+.csvd-only-matches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+/* --- Body and footer --- */
+.csvd-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--csvd-surface-alt);
+}
+
+.csvd-view[data-mode="table"] .csvd-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--csvd-surface);
+}
+
+.csvd-page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 20px 20px 32px;
+}
+
+@container csvd-view (max-width: 520px) {
+  .csvd-page {
+    padding: 12px 10px 24px;
+  }
+}
+
+.csvd-footer {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--csvd-border);
+  background: var(--csvd-surface);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.csvd-footer:empty {
+  display: none;
+}
+
+/* --- Record navigator --- */
+.csvd-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 12px;
+}
+
+.csvd-nav-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.csvd-nav-btn.is-disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.csvd-nav-pos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 120px;
+  margin: 0 8px;
+}
+
+.csvd-nav-label {
+  height: auto;
+  padding: 2px 10px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.csvd-nav-label:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+.csvd-nav-current {
+  color: var(--text-normal);
+  font-weight: var(--font-semibold);
+}
+
+.csvd-nav-input {
+  width: 80px;
+  height: 26px;
+  text-align: center;
+}
+
+.csvd-nav-progress {
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--background-modifier-hover);
+  overflow: hidden;
+}
+
+.csvd-nav-progress-bar {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--interactive-accent);
+  transition: width 0.2s ease;
+}
+
+/* --- Save bar and banner --- */
+.csvd-savebar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--csvd-border);
+  background: var(--csvd-accent-soft);
+}
+
+.csvd-savebar-text {
+  margin-right: auto;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+.csvd-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: var(--csvd-radius);
+  background: var(--csvd-accent-soft);
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  --icon-size: 16px;
+}
+
+.csvd-banner svg {
+  color: var(--text-accent);
+  flex: 0 0 auto;
+}
+
+.csvd-nav-of {
+  margin-left: 0.3em;
+}
+
+/* Obsidian's floating status bar sits over the bottom right on desktop. */
+body:not(.is-mobile) .csvd-view .csvd-footer,
+body:not(.is-mobile) .csvd-view .csvd-table-foot {
+  padding-bottom: 26px;
+}
+
+/* Above Obsidian's floating navigation bar on phones (measured by the view). */
+body.is-mobile .csvd-view .csvd-footer,
+body.is-mobile .csvd-view .csvd-table-foot {
+  padding-bottom: calc(var(--csvd-navbar-offset, 0px) + 4px);
+}

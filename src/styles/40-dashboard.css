@@ -1,0 +1,634 @@
+/* Dashboards: database tiles, widgets and the widget callouts in notes. */
+
+/* --- View ------------------------------------------------------------------ */
+
+.csvd-dashboard-view {
+  padding: var(--size-4-4) var(--size-4-6) var(--size-4-12);
+}
+
+.is-mobile .csvd-dashboard-view {
+  padding: var(--size-4-3) var(--size-4-3) var(--size-4-12);
+}
+
+.csvd-dashboard {
+  container-type: inline-size;
+  container-name: csvd-dashboard;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-4);
+}
+
+.csvd-dashboard-markdown > :first-child {
+  margin-top: 0;
+}
+
+.csvd-dashboard-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.csvd-dashboard-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--size-4-3);
+  padding: var(--size-4-12) var(--size-4-4);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.csvd-dashboard-empty-icon {
+  color: var(--text-faint);
+  --icon-size: 40px;
+  --icon-stroke: 1.5px;
+}
+
+.csvd-clickable {
+  cursor: var(--cursor);
+}
+
+.csvd-clickable:focus-visible,
+.csvd-db-tile-action:focus-visible,
+.csvd-widget-head-action:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+/* --- Database tiles -------------------------------------------------------- */
+
+.csvd-db-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--size-4-3);
+}
+
+@container csvd-dashboard (max-width: 480px) {
+  .csvd-db-tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
+.csvd-db-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-3);
+  padding: var(--size-4-3) var(--size-4-3) var(--size-4-3) var(--size-4-4);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l);
+  background: var(--background-primary);
+  box-shadow: var(--shadow-xs, none);
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.csvd-db-tile.csvd-clickable:hover {
+  border-color: var(--interactive-accent);
+  background: var(--background-primary-alt);
+}
+
+.csvd-db-tile-icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-m);
+  color: var(--text-accent);
+  background: hsla(var(--interactive-accent-hsl), 0.12);
+  --icon-size: 20px;
+}
+
+.csvd-db-tile-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.csvd-db-tile-name {
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-db-tile-count {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.csvd-db-tile-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 2px;
+}
+
+.csvd-db-tile-action.clickable-icon {
+  padding: var(--size-2-2);
+  color: var(--text-muted);
+}
+
+.csvd-db-tile-action.clickable-icon:hover {
+  color: var(--text-accent);
+}
+
+.is-mobile .csvd-db-tile-action.clickable-icon {
+  padding: var(--size-2-3);
+}
+
+.csvd-db-tile-missing .csvd-db-tile-icon {
+  color: var(--text-error);
+  background: rgba(var(--color-red-rgb), 0.1);
+}
+
+.csvd-db-tile-missing .csvd-db-tile-count {
+  color: var(--text-error);
+}
+
+/* --- Widget grid ----------------------------------------------------------- */
+
+.csvd-widgets {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--size-4-3);
+  align-items: stretch;
+}
+
+@container csvd-dashboard (min-width: 520px) {
+  .csvd-widgets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container csvd-dashboard (min-width: 860px) {
+  .csvd-widgets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .csvd-widgets > .csvd-widget-chart,
+  .csvd-widgets > .csvd-widget-list {
+    grid-column: span 2;
+  }
+}
+
+@container csvd-dashboard (min-width: 1100px) {
+  .csvd-widgets {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.csvd-widget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  min-width: 0;
+  padding: var(--size-4-4);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l);
+  background: var(--background-primary);
+  box-shadow: var(--shadow-xs, none);
+}
+
+.csvd-widget.csvd-clickable:hover {
+  border-color: var(--background-modifier-border-hover);
+  background: var(--background-primary-alt);
+}
+
+.csvd-widget-head {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+}
+
+.csvd-widget-icon {
+  display: flex;
+  color: var(--text-accent);
+  --icon-size: 16px;
+}
+
+.csvd-widget-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-widget-head-action.clickable-icon {
+  padding: var(--size-2-1);
+  margin: calc(-1 * var(--size-2-1));
+  color: var(--text-faint);
+}
+
+.csvd-widget-caption {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+/* --- Metric ---------------------------------------------------------------- */
+
+.csvd-metric-value {
+  font-size: 2em;
+  font-weight: var(--font-bold);
+  line-height: 1.15;
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* --- Theme colors for charts ----------------------------------------------- */
+
+.csvd-color-blue {
+  --csvd-color: var(--color-blue);
+}
+
+.csvd-color-green {
+  --csvd-color: var(--color-green);
+}
+
+.csvd-color-orange {
+  --csvd-color: var(--color-orange);
+}
+
+.csvd-color-purple {
+  --csvd-color: var(--color-purple);
+}
+
+.csvd-color-red {
+  --csvd-color: var(--color-red);
+}
+
+.csvd-color-yellow {
+  --csvd-color: var(--color-yellow);
+}
+
+.csvd-color-cyan {
+  --csvd-color: var(--color-cyan);
+}
+
+.csvd-color-pink {
+  --csvd-color: var(--color-pink);
+}
+
+.csvd-color-gray {
+  --csvd-color: var(--text-faint);
+}
+
+/* --- Bar chart ------------------------------------------------------------- */
+
+.csvd-bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+.csvd-bar-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 30%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--size-4-2);
+  font-size: var(--font-ui-small);
+}
+
+.csvd-bar-label {
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-bar-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--background-modifier-hover);
+  overflow: hidden;
+}
+
+.csvd-bar-fill {
+  height: 100%;
+  width: var(--csvd-bar-size, 0%);
+  min-width: 2px;
+  border-radius: 5px;
+  background: var(--csvd-color, var(--interactive-accent));
+}
+
+.csvd-bar-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* --- Donut chart ----------------------------------------------------------- */
+
+.csvd-donut-body {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-4);
+  flex-wrap: wrap;
+}
+
+.csvd-donut {
+  position: relative;
+  flex: 0 0 auto;
+  width: 132px;
+  height: 132px;
+}
+
+.csvd-donut-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.csvd-donut-track {
+  stroke: var(--background-modifier-hover);
+  stroke-width: 5.5;
+}
+
+.csvd-donut-segment {
+  stroke: var(--csvd-color, var(--interactive-accent));
+  stroke-width: 5.5;
+}
+
+.csvd-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.csvd-donut-total {
+  font-size: 1.3em;
+  font-weight: var(--font-bold);
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-donut-label {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.csvd-legend {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  font-size: var(--font-ui-small);
+}
+
+.csvd-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+
+.csvd-swatch {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--csvd-color, var(--interactive-accent));
+}
+
+.csvd-legend-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-normal);
+}
+
+.csvd-legend-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- List ------------------------------------------------------------------ */
+
+.csvd-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(-1 * var(--size-4-2));
+}
+
+.csvd-list-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--size-4-3);
+  padding: var(--size-4-2);
+  border-radius: var(--radius-s);
+}
+
+.csvd-list-item + .csvd-list-item {
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.csvd-list-item:hover {
+  background: var(--background-modifier-hover);
+}
+
+.csvd-list-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-normal);
+}
+
+.csvd-list-cells {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: var(--size-4-3);
+  justify-content: flex-end;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.csvd-list-cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container csvd-dashboard (max-width: 480px) {
+  .csvd-list-item {
+    flex-direction: column;
+    gap: var(--size-2-1);
+  }
+
+  .csvd-list-title {
+    width: 100%;
+  }
+
+  .csvd-list-cells {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+/* --- Progress -------------------------------------------------------------- */
+
+.csvd-progress-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--size-4-2);
+  flex-wrap: wrap;
+}
+
+.csvd-progress-value {
+  font-size: 1.6em;
+  font-weight: var(--font-bold);
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+.csvd-progress-goal {
+  color: var(--text-muted);
+}
+
+.csvd-progress-pct {
+  margin-left: auto;
+  font-weight: var(--font-semibold);
+  color: var(--text-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.csvd-progress-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--background-modifier-hover);
+  overflow: hidden;
+}
+
+.csvd-progress-fill {
+  height: 100%;
+  width: var(--csvd-bar-size, 0%);
+  border-radius: 4px;
+  background: var(--interactive-accent);
+}
+
+.csvd-progress-fill.is-complete {
+  background: var(--color-green);
+}
+
+/* --- Errors ---------------------------------------------------------------- */
+
+.csvd-widget.csvd-widget-error {
+  gap: var(--size-2-2);
+  border-color: rgba(var(--color-red-rgb), 0.4);
+  background: rgba(var(--color-red-rgb), 0.06);
+}
+
+.csvd-widget-error-head {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+  color: var(--text-error);
+  --icon-size: 16px;
+}
+
+.csvd-widget-error-icon {
+  display: flex;
+}
+
+.csvd-widget-error-text {
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+/* --- Widget callouts in the note view -------------------------------------- */
+
+.callout[data-callout="metric"] {
+  --callout-color: var(--color-blue-rgb);
+  --callout-icon: lucide-gauge;
+}
+
+.callout[data-callout="chart"] {
+  --callout-color: var(--color-purple-rgb);
+  --callout-icon: lucide-pie-chart;
+}
+
+.callout[data-callout="list"] {
+  --callout-color: var(--color-cyan-rgb);
+  --callout-icon: lucide-list-ordered;
+}
+
+.callout[data-callout="progress"] {
+  --callout-color: var(--color-green-rgb);
+  --callout-icon: lucide-target;
+}
+
+.callout:is(
+    [data-callout="metric"],
+    [data-callout="chart"],
+    [data-callout="list"],
+    [data-callout="progress"]
+  )
+  .callout-content
+  ul {
+  margin-block: var(--size-2-2);
+  padding-inline-start: var(--size-4-4);
+  font-size: var(--font-smaller);
+  color: var(--text-muted);
+}
+
+/* --- Create dashboard modal ------------------------------------------------ */
+
+.csvd-create-dashboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  margin: var(--size-4-3) 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.csvd-create-dashboard-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--size-4-3);
+}
+
+.csvd-create-dashboard-head {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.csvd-create-dashboard-name input {
+  width: 100%;
+}
+
+.csvd-create-dashboard-file {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+
+.csvd-create-dashboard-row.is-excluded .csvd-create-dashboard-name {
+  opacity: 0.5;
+}
+
+/* Room below the last widget for Obsidian's floating navigation bar. */
+.is-mobile .csvd-dashboard-view {
+  padding-bottom: 120px;
+}

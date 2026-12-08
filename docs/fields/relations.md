@@ -1,0 +1,106 @@
+<!-- guide:header -->
+
+[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md) · [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md) · **[Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md)** · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
+
+📍 [User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) › [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) › **Relations**
+
+<!-- /guide:header -->
+
+# Relations
+
+Relations link records across databases. They answer the question every small business has: **who booked what?**
+
+In Mia's Kitchen, a brand books a package, and that booking is a collaboration. So each collaboration links to one **brand** and one **package**. A message from a brand links to the **brand** and, when it's about a deal, to the **collaboration**. On a brand's card you then see every collaboration it booked and every message it sent — and you pick the brand from a list when you add a new deal.
+
+## How it works
+
+- Databases that link to each other live in the **same folder** — `Brands.csv`, `Packages.csv`, `Collaborations.csv` and `Messages.csv` in _Mia's Kitchen_.
+- Each database has an **ID field**: a unique key for every record. Brands are numbered `1`, `2`, `3` …, collaborations `101`, `102`, `103` ….
+- A **Relation** field stores only the ID of the linked record. CSV Dashboard looks it up and shows its name.
+- A relation can link **several records**. The IDs are stored in one cell, separated by a comma and a space: `3, 5`.
+
+Here are three collaborations as they are written in `Collaborations.csv`:
+
+```csv
+id,Title,Brand,Package,Status,…
+101,Oat latte pancakes,1,1,Posted,…
+103,Iced oat matcha,1,2,Posted,…
+104,One-pan summer pasta,3,3,Posted,…
+```
+
+The _Brand_ `1` is _Bloom Oat Drinks_ in `Brands.csv`, and the _Package_ `1` is _Recipe Reel_ in `Packages.csv`. So _Oat latte pancakes_ is a recipe reel booked by Bloom Oat Drinks, and _One-pan summer pasta_ is a TikTok cook-along booked by Nonna Rosa Pasta.
+
+The file stays small and readable for any other tool. And when a brand changes its name, you change it once in `Brands.csv` — every collaboration and message shows the new name right away.
+
+## Set up a relation
+
+Often you don't have to: a column named after a CSV in the same folder — _Brand_, _brand_id_ or _Brand ID_ next to _Brands.csv_ — whose values are all IDs of that file is detected as a relation automatically. See [Automatic detection](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/automatic-detection.md#relations-to-sibling-files).
+
+To set one up by hand, open [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md), add a field or select an existing one, and choose the type **Relation**. Then pick:
+
+- **Linked database** — a CSV file in the same folder, such as _Brands_.
+- **Link to several records** — off for one (the brand of a collaboration), on for many (say, all brands that share a joint campaign).
+- **Shown field** — what the picker, the chips and the card show for a linked record. Leave it on **Title field** to show the brand's name, or pick another field, such as the _Contact person_.
+
+If the linked database has no ID field yet, CSV Dashboard warns you and offers **Add ID column to …**, which adds an `id` column and numbers the records. If there is no other CSV in the folder, it tells you that too.
+
+## IDs
+
+- The ID field is chosen in the **Database** entry of [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#the-database-entry). No ID column yet? Select **Add ID column**.
+- New records get the next ID automatically: the next number for numeric IDs (`117` after `116`), the next number with the same prefix for IDs like `C-0042`, and a short unique key otherwise.
+- IDs should never change once other records link to them. That's why CSV Dashboard fills them in for you, keeps them read-only, and hides a detected ID field from the form and the card.
+- If a cell holds an ID that doesn't exist in the linked database, the chip says so: _12 (not found)_.
+
+## Link records in the form
+
+A relation field shows the linked records as chips. Here a message is linked to the brand _Nonna Rosa Pasta_ and the collaboration _One-pan summer pasta_:
+
+![The message "When will the pasta reel go live?" in the form, with Nonna Rosa Pasta and One-pan summer pasta as chips and a Change button](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/form-relation.png)
+
+- Select **Link brand** (the button uses the record name of the linked database) to pick a record. Once a record is linked, the button says **Change**.
+- For a relation with several records, the button stays **Link …** and adds one more each time.
+- Select **×** on a chip to unlink, or select the chip's name to open that record.
+
+### The picker
+
+The picker lists the records of the linked database, for example _Search Collaborations…_. Every record shows its title, its ID and its subtitle — _One-pan summer pasta_, _#104 · Posted_. Type to search: every field counts, accents don't matter and every word must match, so _pasta posted_ finds it. Records already linked to a multiple relation aren't offered again.
+
+## Linked records in the table
+
+In the table, relation columns show the linked records as chips with the icon of their database. Click one to open that record as a card.
+
+![The Collaborations table with Brand and Package as linked chips, the status and the dates](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/table-relations.png)
+
+## Linked records on the card — the other direction
+
+A collaboration stores its brand. But the brand's card shows its collaborations too: under the fields, every database that links here gets a section with its records. That's where you see **who booked what**.
+
+![The card of Little Green Grocer with Collaborations (2) — Farmers' market salad and Autumn grocery haul — and Messages (2)](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/card-related.png)
+
+- Each section has the name and icon of the other database, with the number of linked records in a small badge — _Collaborations_ and _Messages_, two each.
+- Each record shows its title, a date, its subtitle and an amount when it has them, and its status as a colored chip.
+- Select a record to open it.
+- _Nothing linked yet._ means no record links here so far.
+
+The same works everywhere: a package's card lists the collaborations that booked it — _Recipe Reel_ shows _Oat latte pancakes_, _Farmers' market salad_, _Pumpkin gnocchi_ and _New Year brunch_. A collaboration's card lists the messages about it.
+
+## Create a linked record with +
+
+Each section on the card has a **+**. Select it to create a new record that is already linked to this one. On the card of _Little Green Grocer_, **+** next to _Collaborations_ opens a new collaboration with _Brand_ set to _Little Green Grocer_ — you only fill in the rest. **+** next to _Messages_ does the same for a new message.
+
+The new record opens in the form as a draft: it's saved when it's valid, or when you select **Save**. See [The form](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md).
+
+## Relations on dashboards
+
+[Charts and lists](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) on a dashboard show the linked record's name, not its ID. The chart _Earnings by brand_ groups the collaborations by _Brand_ and lists _Nonna Rosa Pasta_, _Bloom Oat Drinks_ …, and the list _Next posts_ shows the brand and the package of each upcoming post. A relation that links several records counts once for each of them.
+
+<!-- guide:footer -->
+
+---
+
+<table><tr>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/media.md"><b>Images, audio and video</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md"><b>Dashboards</b></a></td>
+</tr></table>
+
+<!-- /guide:footer -->

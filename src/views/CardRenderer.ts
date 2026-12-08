@@ -1,0 +1,177 @@
+/**
+ * The card view: one record as a calm, read-only profile — image, title,
+ * fields in the form's sections, media, and the records linking to it.
+ */
+
+import { setIcon } from "obsidian";
+import { renderChip, renderValue } from "../ui/display";
+import { renderMedia } from "../ui/media";
+import { displayValue, splitList } from "../schema/format";
+import { FieldSchema, fieldLabel, MEDIA_TYPES } from "../schema/types";
+import { ViewContext } from "./context";
+
+export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): void {
+  const { db } = ctx;
+  const card = parent.createDiv({ cls: "csvd-card" });
+  const schema = db.schema;
+
+  // --- Header -----------------------------------------------------------------
+  const hero = card.createDiv({ cls: "csvd-card-hero" });
+  const title = db.title(row, ctx.fmt);
+  const imageKey = schema.imageField;
+  const imageField = imageKey ? db.field(imageKey) : undefined;
+  if (imageField && imageField.visible.card) {
+    const frame = hero.createDiv({ cls: "csvd-card-image" });
+    renderMedia(ctx.app, frame, db.get(row, imageField.key), ctx.file.path, "image", {
+      cls: "csvd-card-img",
+      avatar: true,
+      fallbackName: title,
+    });
+  } else if (!imageField) {
+    renderMedia(
+      ctx.app,
+      hero.createDiv({ cls: "csvd-card-image is-avatar-only" }),
+      "",
+      ctx.file.path,
+      "image",
+      {
+        cls: "csvd-card-img",
+        avatar: true,
+        fallbackName: title,
+      },
+    );
+  }
+  const head = hero.createDiv({ cls: "csvd-card-head" });
+  head.createEl("h2", { cls: "csvd-card-title", text: title });
+  const subKey = schema.subtitleField;
+  const subField = subKey ? db.field(subKey) : undefined;
+  if (subField) {
+    const v = db.get(row, subField.key);
+    const text =
+      subField.type === "relation"
+        ? linkedNames(ctx, subField, v)
+        : displayValue(v, subField, ctx.fmt);
+    if (v.trim() && text) head.createDiv({ cls: "csvd-card-subtitle", text });
+  }
+  // Choice fields as status chips under the title.
+  const chips = head.createDiv({ cls: "csvd-chips csvd-card-chips" });
+  for (const f of schema.fields) {
+    // The subtitle already shows its value.
+    if (f.type !== "select" || !f.visible.card || f.key === subKey) continue;
+    const v = db.get(row, f.key).trim();
+    if (v)
+      renderChip(chips, v, f.options?.find((o) => o.value === v)?.color).setAttr(
+        "aria-label",
+        fieldLabel(f),
+      );
+  }
+  if (!chips.childElementCount) chips.remove();
+
+  // --- Sections ------------------------------------------------------------------
+  const skip = new Set(
+    [schema.titleField, schema.subtitleField, schema.imageField].filter(Boolean),
+  );
+  for (const section of schema.layout.sections) {
+    const items = section.items
+      .map((it) => ({ it, f: db.field(it.key) }))
+      .filter(({ f }) => f && f.visible.card && !skip.has(f.key) && f.type !== "select")
+      .filter(({ f }) => db.get(row, f!.key).trim() !== "" || f!.type === "boolean");
+    if (items.length === 0) continue;
+    const sec = card.createDiv({ cls: "csvd-card-section" });
+    if (section.title) sec.createDiv({ cls: "csvd-section-title", text: section.title });
+    const grid = sec.createDiv({ cls: "csvd-grid" });
+    for (const { it, f } of items) {
+      const field = f!;
+      const media = MEDIA_TYPES.includes(field.type) && field.type !== "file";
+      const cell = grid.createDiv({ cls: `csvd-cell csvd-card-field${media ? " is-media" : ""}` });
+      cell.dataset.span = String(media ? 12 : it.width);
+      cell.setCssProps({ "--csvd-span": String(media ? 12 : it.width) });
+      cell.createDiv({ cls: "csvd-label", text: fieldLabel(field) });
+      const value = cell.createDiv({ cls: "csvd-value" });
+      renderValue(ctx, value, field, db.get(row, field.key));
+    }
+  }
+
+  // --- Records linking here ------------------------------------------------------
+  renderBacklinks(ctx, card, row);
+}
+
+function renderBacklinks(ctx: ViewContext, parent: HTMLElement, row: number): void {
+  const myId = ctx.db.idOf(row);
+  if (!ctx.db.schema.idField) return;
+  for (const link of ctx.backlinks()) {
+    const { db, field, file } = link;
+    const rows = [...Array(db.size).keys()].filter((r) =>
+      splitList(db.get(r, field.key)).includes(myId),
+    );
+    const sec = parent.createDiv({ cls: "csvd-card-section csvd-backlinks" });
+    const head = sec.createDiv({ cls: "csvd-section-title csvd-backlinks-head" });
+    setIcon(head.createSpan({ cls: "csvd-backlinks-icon" }), db.schema.icon ?? "link-2");
+    head.createSpan({ text: db.schema.name ?? file.basename });
+    head.createSpan({ cls: "csvd-count", text: String(rows.length) });
+    const add = head.createEl("button", {
+      cls: "clickable-icon csvd-backlinks-add",
+      attr: {
+        "aria-label": `New ${db.schema.recordName?.toLowerCase() ?? "record"} for this ${ctx.db.schema.recordName?.toLowerCase() ?? "record"}`,
+        type: "button",
+      },
+    });
+    setIcon(add, "plus");
+    add.addEventListener("click", () => ctx.newLinkedRecord(file, { [field.key]: myId }));
+
+    if (rows.length === 0) {
+      sec.createDiv({ cls: "csvd-muted csvd-backlinks-empty", text: "Nothing linked yet." });
+      continue;
+    }
+    const list = sec.createDiv({ cls: "csvd-backlinks-list" });
+    const sub = db.schema.subtitleField ? db.field(db.schema.subtitleField) : undefined;
+    const status = db.schema.fields.find(
+      (f) => f.type === "select" && f.visible.card && f.key !== sub?.key,
+    );
+    const titleKey = db.schema.titleField;
+    const date = db.schema.fields.find(
+      (f) => (f.type === "date" || f.type === "datetime") && f.visible.card && f.key !== titleKey,
+    );
+    const amount = db.schema.fields.find(
+      (f) => f.type === "currency" && f.visible.card && f.key !== titleKey,
+    );
+    for (const r of rows.slice(0, 50)) {
+      const item = list.createDiv({ cls: "csvd-backlink" });
+      const main = item.createDiv({ cls: "csvd-backlink-main" });
+      main.createDiv({ cls: "csvd-backlink-title", text: db.title(r, ctx.fmt) });
+      const meta: string[] = [];
+      if (date) meta.push(displayValue(db.get(r, date.key), date, ctx.fmt));
+      if (sub && sub.key !== titleKey && sub.type !== "relation")
+        meta.push(displayValue(db.get(r, sub.key), sub, ctx.fmt));
+      if (amount) meta.push(displayValue(db.get(r, amount.key), amount, ctx.fmt));
+      const metaText = meta.filter(Boolean).join(" · ");
+      if (metaText) main.createDiv({ cls: "csvd-backlink-meta", text: metaText });
+      if (status) {
+        const v = db.get(r, status.key).trim();
+        if (v) renderChip(item, v, status.options?.find((o) => o.value === v)?.color);
+      }
+      setIcon(item.createSpan({ cls: "csvd-backlink-go" }), "chevron-right");
+      item.addEventListener("click", () => ctx.openRecord(file, db.idOf(r), "card"));
+    }
+  }
+}
+
+/** Shown when a database has no records yet. */
+export function renderEmpty(parent: HTMLElement, recordName: string, onAdd: () => void): void {
+  const el = parent.createDiv({ cls: "csvd-empty" });
+  setIcon(el.createDiv({ cls: "csvd-empty-icon" }), "inbox");
+  el.createDiv({ cls: "csvd-empty-title", text: "No records yet" });
+  const b = el.createEl("button", { cls: "mod-cta", text: `Add ${recordName.toLowerCase()}` });
+  b.addEventListener("click", onAdd);
+}
+
+/** Names of the records a relation value links to ("Sofia Lindgren"), when loaded. */
+function linkedNames(ctx: ViewContext, field: FieldSchema, value: string): string {
+  const target = field.relation?.target ? ctx.related(field.relation.target) : null;
+  if (!target) return "";
+  return splitList(value)
+    .map((id) => target.db.rowById(id))
+    .filter((r) => r >= 0)
+    .map((r) => target.db.title(r, ctx.fmt, field.relation?.displayField))
+    .join(", ");
+}

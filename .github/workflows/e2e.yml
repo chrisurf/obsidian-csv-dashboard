@@ -1,0 +1,53 @@
+# End-to-end tests: drive the plugin in a real, sandboxed Obsidian with the
+# sample vault via WebdriverIO (wdio-obsidian-service). Credential-free: app
+# and installer versions match (see wdio.conf.mts), so no Insiders login.
+name: E2E
+
+# Runs only when a pull request into main is open, not on every branch push.
+on:
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  e2e-desktop:
+    runs-on: ubuntu-latest
+    name: E2E (desktop)
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Cache Obsidian installers
+        uses: actions/cache@v4
+        with:
+          path: .obsidian-cache
+          key: obsidian-cache-${{ runner.os }}-${{ hashFiles('wdio.conf.mts', 'package-lock.json') }}
+
+      # Obsidian is an Electron app; on Linux it needs a virtual display and a
+      # window manager.
+      - name: Set up virtual graphics
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -q -y herbstluftwm x11-xserver-utils
+          export DISPLAY=:99
+          echo "DISPLAY=$DISPLAY" >> "$GITHUB_ENV"
+          Xvfb $DISPLAY -screen 0 1280x1024x24 +extension GLX -noreset &
+          sleep 1
+          herbstluftwm &
+          sleep 1
+
+      - name: Run e2e tests
+        run: npm run test:e2e

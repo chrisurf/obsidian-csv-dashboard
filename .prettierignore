@@ -1,0 +1,7 @@
+main.js
+styles.css
+node_modules
+package-lock.json
+.obsidian-cache
+test/vaults/**/.obsidian
+coverage

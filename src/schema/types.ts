@@ -1,0 +1,208 @@
+/**
+ * The schema of a database: what every column is, how it is validated and
+ * shown, and how the form is laid out. Stored inside the CSV file (see
+ * `header.ts`).
+ */
+
+export const FIELD_TYPES = [
+  "text",
+  "longtext",
+  "number",
+  "decimal",
+  "currency",
+  "percent",
+  "boolean",
+  "date",
+  "datetime",
+  "time",
+  "email",
+  "phone",
+  "url",
+  "select",
+  "multiselect",
+  "rating",
+  "image",
+  "audio",
+  "video",
+  "file",
+  "relation",
+  "id",
+] as const;
+
+export type FieldType = (typeof FIELD_TYPES)[number];
+
+export type ViewMode = "table" | "form" | "card";
+export const VIEW_MODES: ViewMode[] = ["card", "table", "form"];
+
+export interface FieldVisibility {
+  table: boolean;
+  form: boolean;
+  card: boolean;
+}
+
+export interface ChoiceOption {
+  value: string;
+  /** One of the theme palette names (see CHOICE_COLORS). */
+  color?: string;
+}
+
+export interface RelationOptions {
+  /** File name of the target CSV in the same folder, e.g. "Customers.csv". */
+  target: string;
+  /** Field of the target shown for a linked record; its title field if unset. */
+  displayField?: string;
+  /** Link to several records (IDs separated by ", "). */
+  multiple?: boolean;
+}
+
+export interface FieldSchema {
+  /** The column name in the CSV header. Identifies the field. */
+  key: string;
+  type: FieldType;
+  /** Display name; the column name when unset. */
+  label?: string;
+  description?: string;
+  placeholder?: string;
+  /** Value of the field for a new record. */
+  default?: string;
+  required?: boolean;
+  unique?: boolean;
+  readonly?: boolean;
+  visible: FieldVisibility;
+
+  /** Minimum/maximum value (numbers, rating) or length (text). */
+  min?: number;
+  max?: number;
+  /** Regular expression the value must match, and the message if not. */
+  pattern?: string;
+  patternMessage?: string;
+
+  /** Number of decimals shown (decimal, currency, percent). */
+  decimals?: number;
+  /** Decimal separator used in the file. */
+  decimalSeparator?: "." | ",";
+  /** ISO 4217 code for currency fields, e.g. "EUR". */
+  currency?: string;
+  /** Locale for display, e.g. "de-DE"; the plugin default when unset. */
+  locale?: string;
+  /** How dates are written in the file, e.g. "YYYY-MM-DD". */
+  dateFormat?: string;
+  /** How dates are shown in table and card, e.g. "D MMM YYYY". */
+  displayFormat?: string;
+
+  /** Stored values of a yes/no field. */
+  trueValue?: string;
+  falseValue?: string;
+
+  /** Choices of a select or multiselect field. */
+  options?: ChoiceOption[];
+  /** Allow adding values that are not in the list yet. */
+  allowNew?: boolean;
+
+  relation?: RelationOptions;
+}
+
+export interface LayoutItem {
+  key: string;
+  /** Columns of the 12-column grid: 3, 4, 6, 8, 9 or 12. */
+  width: number;
+}
+
+export interface LayoutSection {
+  id: string;
+  title: string;
+  items: LayoutItem[];
+}
+
+export interface TableSettings {
+  sort?: { key: string; dir: "asc" | "desc" };
+  widths?: Record<string, number>;
+}
+
+export interface DatabaseSchema {
+  version: 1;
+  /** Display name of the database ("Customers"). */
+  name?: string;
+  /** Name of one record ("Customer"). */
+  recordName?: string;
+  /** Lucide icon name. */
+  icon?: string;
+  idField?: string;
+  titleField?: string;
+  subtitleField?: string;
+  imageField?: string;
+  fields: FieldSchema[];
+  layout: { sections: LayoutSection[] };
+  table?: TableSettings;
+}
+
+export const WIDTHS = [3, 4, 6, 8, 9, 12] as const;
+
+export const WIDTH_LABELS: Record<number, string> = {
+  3: "¼",
+  4: "⅓",
+  6: "½",
+  8: "⅔",
+  9: "¾",
+  12: "Full",
+};
+
+/** Theme-aware chip colors (mapped to Obsidian's --color-* variables). */
+export const CHOICE_COLORS = [
+  "blue",
+  "green",
+  "orange",
+  "purple",
+  "red",
+  "yellow",
+  "cyan",
+  "pink",
+  "gray",
+] as const;
+
+export interface TypeInfo {
+  label: string;
+  /** Lucide icon. */
+  icon: string;
+  /** Default width in the form grid. */
+  width: number;
+}
+
+export const TYPE_INFO: Record<FieldType, TypeInfo> = {
+  text: { label: "Text", icon: "type", width: 6 },
+  longtext: { label: "Long text", icon: "align-left", width: 12 },
+  number: { label: "Number", icon: "hash", width: 4 },
+  decimal: { label: "Decimal", icon: "sigma", width: 4 },
+  currency: { label: "Currency", icon: "banknote", width: 4 },
+  percent: { label: "Percent", icon: "percent", width: 4 },
+  boolean: { label: "Yes / no", icon: "toggle-right", width: 4 },
+  date: { label: "Date", icon: "calendar", width: 4 },
+  datetime: { label: "Date & time", icon: "calendar-clock", width: 6 },
+  time: { label: "Time", icon: "clock", width: 4 },
+  email: { label: "Email", icon: "mail", width: 6 },
+  phone: { label: "Phone", icon: "phone", width: 6 },
+  url: { label: "URL", icon: "link", width: 6 },
+  select: { label: "Choice", icon: "circle-chevron-down", width: 6 },
+  multiselect: { label: "Multiple choice", icon: "tags", width: 6 },
+  rating: { label: "Rating", icon: "star", width: 4 },
+  image: { label: "Image", icon: "image", width: 12 },
+  audio: { label: "Audio", icon: "music", width: 12 },
+  video: { label: "Video", icon: "video", width: 12 },
+  file: { label: "File", icon: "paperclip", width: 6 },
+  relation: { label: "Relation", icon: "link-2", width: 6 },
+  id: { label: "ID", icon: "key-round", width: 4 },
+};
+
+export const MEDIA_TYPES: FieldType[] = ["image", "audio", "video", "file"];
+export const NUMERIC_TYPES: FieldType[] = ["number", "decimal", "currency", "percent", "rating"];
+export const DATE_TYPES: FieldType[] = ["date", "datetime", "time"];
+
+export const ALL_VISIBLE: FieldVisibility = {
+  table: true,
+  form: true,
+  card: true,
+};
+
+export function fieldLabel(field: FieldSchema): string {
+  return field.label?.trim() || field.key;
+}

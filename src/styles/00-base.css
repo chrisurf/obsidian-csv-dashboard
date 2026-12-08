@@ -1,0 +1,373 @@
+/* Shared building blocks: tokens, chips, avatars, media, empty states. */
+
+.csvd-view,
+.csvd-modal,
+.csvd-dashboard {
+  --csvd-radius: var(--radius-m, 8px);
+  --csvd-radius-l: var(--radius-l, 12px);
+  --csvd-border: var(--background-modifier-border);
+  --csvd-surface: var(--background-primary);
+  --csvd-surface-alt: var(--background-secondary);
+  --csvd-gap: var(--size-4-3, 12px);
+  --csvd-accent-soft: hsla(var(--interactive-accent-hsl), 0.12);
+}
+
+.csvd-hidden.csvd-hidden {
+  display: none;
+}
+
+.csvd-muted {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.csvd-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6em;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Chips (choices, relations) --- */
+.csvd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.csvd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(var(--csvd-chip-rgb, 128, 128, 128), 0.16);
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-color="red"] {
+  --csvd-chip-rgb: var(--color-red-rgb);
+}
+[data-color="orange"] {
+  --csvd-chip-rgb: var(--color-orange-rgb);
+}
+[data-color="yellow"] {
+  --csvd-chip-rgb: var(--color-yellow-rgb);
+}
+[data-color="green"] {
+  --csvd-chip-rgb: var(--color-green-rgb);
+}
+[data-color="cyan"] {
+  --csvd-chip-rgb: var(--color-cyan-rgb);
+}
+[data-color="blue"] {
+  --csvd-chip-rgb: var(--color-blue-rgb);
+}
+[data-color="purple"] {
+  --csvd-chip-rgb: var(--color-purple-rgb);
+}
+[data-color="pink"] {
+  --csvd-chip-rgb: var(--color-pink-rgb);
+}
+[data-color="gray"] {
+  --csvd-chip-rgb: var(--color-base-50-rgb, 128, 128, 128);
+}
+
+.csvd-chip-link {
+  cursor: pointer;
+  text-decoration: none;
+  background: var(--csvd-accent-soft);
+  color: var(--text-accent);
+}
+
+.csvd-chip-link:hover {
+  background: hsla(var(--interactive-accent-hsl), 0.22);
+}
+
+.csvd-chip-link.is-unresolved {
+  cursor: default;
+  color: var(--text-muted);
+  background: var(--background-modifier-hover);
+}
+
+.csvd-chip-icon,
+.csvd-chip-remove {
+  display: inline-flex;
+  --icon-size: 12px;
+}
+
+.csvd-chip-remove {
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.csvd-chip-remove:hover {
+  opacity: 1;
+}
+
+/* --- Values --- */
+.csvd-link {
+  color: var(--text-accent);
+  text-decoration: none;
+}
+
+.csvd-link:hover {
+  text-decoration: underline;
+}
+
+.csvd-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.csvd-bool {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  --icon-size: 16px;
+}
+
+.csvd-bool.is-true {
+  color: var(--color-green);
+}
+
+.csvd-bool.is-false {
+  color: var(--text-faint);
+}
+
+.csvd-bool span {
+  color: var(--text-normal);
+}
+
+.csvd-stars {
+  display: inline-flex;
+  gap: 1px;
+  --icon-size: 14px;
+  color: var(--text-faint);
+}
+
+.csvd-star.is-on {
+  color: var(--color-yellow);
+}
+
+.csvd-star.is-on svg {
+  fill: currentColor;
+}
+
+.csvd-clamp {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Avatars and media --- */
+.csvd-avatar-default {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    135deg,
+    rgba(var(--csvd-chip-rgb, 120, 82, 238), 0.85),
+    rgba(var(--csvd-chip-rgb, 120, 82, 238), 0.55)
+  );
+  color: var(--text-on-accent, #fff);
+  font-weight: var(--font-bold);
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.csvd-media-image {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--csvd-radius);
+  object-fit: cover;
+  background: var(--background-modifier-hover);
+}
+
+.csvd-media-audio {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.csvd-media-audio audio {
+  width: 100%;
+}
+
+.csvd-media-caption {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.csvd-media-video {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  border-radius: var(--csvd-radius);
+  background: #000;
+}
+
+.csvd-media-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px;
+  border: 1px dashed var(--color-orange);
+  border-radius: var(--csvd-radius);
+  background: rgba(var(--color-orange-rgb), 0.08);
+  color: var(--color-orange);
+  text-align: center;
+  overflow: hidden;
+}
+
+.csvd-media-missing-text {
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+}
+
+.csvd-media-missing-path {
+  max-width: 100%;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-media-chip,
+.csvd-media-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  --icon-size: 14px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-media-file {
+  color: var(--text-accent);
+}
+
+/* --- Empty state --- */
+.csvd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 12vh auto 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.csvd-empty-icon {
+  --icon-size: 40px;
+  color: var(--text-faint);
+}
+
+.csvd-empty-title {
+  font-size: var(--font-ui-large);
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+}
+
+/* --- Modals --- */
+.csvd-template-label {
+  margin: 8px 0;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+.csvd-template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.csvd-template {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  height: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--csvd-border);
+  border-radius: var(--csvd-radius);
+  background: var(--csvd-surface);
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.csvd-template.is-selected {
+  border-color: var(--interactive-accent);
+  background: var(--csvd-accent-soft);
+}
+
+.csvd-template-name {
+  font-weight: var(--font-semibold);
+}
+
+.csvd-template-desc {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+/* --- Suggestions --- */
+.csvd-choice-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.csvd-choice-create-icon {
+  display: inline-flex;
+  --icon-size: 14px;
+  color: var(--text-accent);
+}
+
+.csvd-record-suggestion-meta {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+/* --- Settings --- */
+.csvd-settings-status {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-normal);
+}
+
+.csvd-settings-status.is-stored {
+  background: rgba(var(--color-green-rgb), 0.15);
+  color: var(--color-green);
+}
+
+.csvd-settings-db-icon {
+  display: inline-flex;
+  margin-right: 6px;
+  vertical-align: -2px;
+  --icon-size: 15px;
+  color: var(--text-accent);
+}

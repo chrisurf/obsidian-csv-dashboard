@@ -1,0 +1,164 @@
+{
+  "repo": "chrisurf/obsidian-csv-dashboard",
+  "branch": "main",
+  "title": "User Guide",
+  "sections": [
+    {
+      "dir": "getting-started",
+      "title": "Getting started",
+      "description": "Install CSV Dashboard, open your first database and try the sample vault, Mia's Kitchen.",
+      "pages": [
+        {
+          "file": "install.md",
+          "title": "Install CSV Dashboard",
+          "description": "Install and enable the plugin, and see your CSV files appear."
+        },
+        {
+          "file": "first-database.md",
+          "title": "Your first database",
+          "description": "Open a CSV or start from a template, add records and set up fields."
+        },
+        {
+          "file": "sample-vault.md",
+          "title": "The sample vault: Mia's Kitchen",
+          "description": "A made-up food creator's brands, packages, collaborations and messages — linked, with a dashboard."
+        }
+      ]
+    },
+    {
+      "dir": "views",
+      "title": "Views",
+      "description": "Browse, edit and find records as cards, in a table or in a form.",
+      "pages": [
+        {
+          "file": "card.md",
+          "title": "Card view",
+          "description": "One record as a clean profile, with images, media and linked records."
+        },
+        {
+          "file": "table.md",
+          "title": "Table view",
+          "description": "All records at a glance: sort, edit cells in place and manage rows."
+        },
+        {
+          "file": "form.md",
+          "title": "Form view",
+          "description": "Enter and edit one record, with validation and automatic saving."
+        },
+        {
+          "file": "form-layout.md",
+          "title": "Form layout",
+          "description": "Arrange fields in sections, set widths and hide what you don't need."
+        },
+        {
+          "file": "search-and-navigation.md",
+          "title": "Search and navigation",
+          "description": "Find records across all fields and step through them."
+        },
+        {
+          "file": "mobile.md",
+          "title": "On iPhone, iPad and Android",
+          "description": "Every view on a phone, made for touch."
+        }
+      ]
+    },
+    {
+      "dir": "fields",
+      "title": "Fields and relations",
+      "description": "Say what each column is, check what is entered and link databases.",
+      "pages": [
+        {
+          "file": "field-types.md",
+          "title": "Field types",
+          "description": "All 22 types, from text and currency to choice, rating and relation."
+        },
+        {
+          "file": "configure-fields.md",
+          "title": "Configure fields",
+          "description": "Name, type, visibility and options of every field, and the database itself."
+        },
+        {
+          "file": "validation-and-formats.md",
+          "title": "Validation and formats",
+          "description": "Required and unique values, limits, patterns, dates, numbers and currencies."
+        },
+        {
+          "file": "automatic-detection.md",
+          "title": "Automatic detection",
+          "description": "How CSV Dashboard guesses the type of every column in a new CSV."
+        },
+        {
+          "file": "media.md",
+          "title": "Images, audio and video",
+          "description": "Show pictures, play audio and video, and spot broken links."
+        },
+        {
+          "file": "relations.md",
+          "title": "Relations",
+          "description": "Link records across databases, like the brand and package of a collaboration."
+        }
+      ]
+    },
+    {
+      "dir": "dashboards",
+      "title": "Dashboards",
+      "description": "An overview of your databases, written as a plain Markdown note.",
+      "pages": [
+        {
+          "file": "overview.md",
+          "title": "How dashboards work",
+          "description": "A note that turns into tiles, numbers, charts and lists."
+        },
+        {
+          "file": "widgets.md",
+          "title": "Widget reference",
+          "description": "Every widget, value and filter, with examples."
+        },
+        {
+          "file": "create-a-dashboard.md",
+          "title": "Create a dashboard",
+          "description": "Let CSV Dashboard write a starter dashboard for a folder."
+        }
+      ]
+    },
+    {
+      "dir": "customizing",
+      "title": "Customizing",
+      "description": "Settings, commands and how your data is stored.",
+      "pages": [
+        {
+          "file": "settings.md",
+          "title": "Settings",
+          "description": "Every setting explained, and the list of your databases."
+        },
+        {
+          "file": "commands.md",
+          "title": "Commands and shortcuts",
+          "description": "All commands, menus and keyboard shortcuts."
+        },
+        {
+          "file": "csv-storage.md",
+          "title": "Your data stays a CSV",
+          "description": "Where the configuration lives, and how to get a clean CSV."
+        }
+      ]
+    },
+    {
+      "dir": "help",
+      "title": "Help",
+      "description": "Fix problems and find answers.",
+      "pages": [
+        {
+          "file": "troubleshooting.md",
+          "title": "Troubleshooting",
+          "description": "Quick fixes for common problems."
+        },
+        {
+          "file": "faq.md",
+          "title": "FAQ",
+          "description": "Spreadsheets, privacy, sync, limits and where things are stored."
+        }
+      ]
+    }
+  ]
+}

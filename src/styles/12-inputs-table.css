@@ -1,0 +1,445 @@
+/* Inputs of the form and the table view. */
+
+/* --- Inputs --- */
+.csvd-view .csvd-input,
+.csvd-view .csvd-input-wrap {
+  width: 100%;
+}
+
+.csvd-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  position: relative;
+}
+
+.csvd-view input.csvd-input,
+.csvd-view textarea.csvd-input {
+  width: 100%;
+  min-height: 36px;
+  font-size: var(--font-ui-medium);
+}
+
+.csvd-textarea {
+  resize: vertical;
+  line-height: 1.5;
+  overflow-y: hidden;
+}
+
+.csvd-input-action {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+
+.csvd-affix {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.csvd-number input.csvd-input {
+  font-variant-numeric: tabular-nums;
+}
+
+.csvd-readonly {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.csvd-readonly-icon {
+  display: inline-flex;
+  --icon-size: 13px;
+  color: var(--text-faint);
+}
+
+.csvd-date-note {
+  margin-left: 6px;
+  color: var(--text-warning);
+  font-size: var(--font-ui-smaller);
+  white-space: nowrap;
+}
+
+/* Choice */
+.csvd-select-dot {
+  position: absolute;
+  left: 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgb(var(--csvd-chip-rgb, 128, 128, 128));
+  pointer-events: none;
+}
+
+.csvd-select .csvd-select-dot:not(.csvd-hidden) + input.csvd-input {
+  padding-left: 28px;
+}
+
+.csvd-select-caret {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  color: var(--text-faint);
+  --icon-size: 16px;
+  cursor: pointer;
+}
+
+.csvd-select input.csvd-input {
+  padding-right: 30px;
+  cursor: pointer;
+}
+
+/* Multiple choice and relations: chips inside an input-like box */
+.csvd-multi,
+.csvd-relation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 6px;
+  border: var(--input-border-width, 1px) solid var(--background-modifier-border);
+  border-radius: var(--input-radius, var(--radius-s));
+  background: var(--background-modifier-form-field);
+  cursor: text;
+}
+
+.csvd-multi:focus-within {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 2px var(--csvd-accent-soft);
+}
+
+.csvd-view .csvd-multi-input {
+  flex: 1 1 80px;
+  min-width: 80px;
+  height: 26px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 0 4px;
+}
+
+.csvd-multi .csvd-chip,
+.csvd-relation .csvd-chip {
+  font-size: var(--font-ui-small);
+  padding: 2px 8px;
+}
+
+.csvd-relation {
+  cursor: default;
+}
+
+.csvd-relation-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  font-size: var(--font-ui-small);
+  --icon-size: 13px;
+}
+
+/* Rating and yes/no */
+.csvd-rating-input {
+  display: flex;
+  gap: 2px;
+  min-height: 36px;
+  align-items: center;
+}
+
+.csvd-rating-input .csvd-star {
+  --icon-size: 20px;
+  color: var(--text-faint);
+}
+
+.csvd-bool-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+
+.csvd-bool-label {
+  color: var(--text-muted);
+}
+
+/* Media */
+.csvd-media-input {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.csvd-media-preview:empty {
+  display: none;
+}
+
+.csvd-media-preview .csvd-media-image,
+.csvd-media-preview .csvd-avatar-default,
+.csvd-media-preview .csvd-media-missing {
+  width: 120px;
+  height: 120px;
+  border-radius: 18px;
+  font-size: 34px;
+}
+
+.csvd-media-preview .csvd-media-video {
+  max-height: 240px;
+}
+
+/* --- Table --- */
+.csvd-table-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.csvd-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-ui-small);
+}
+
+.csvd-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0;
+  border-bottom: 1px solid var(--csvd-border);
+  background: var(--csvd-surface-alt);
+  color: var(--text-muted);
+  font-weight: var(--font-medium);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.csvd-th-inner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+}
+
+.csvd-th:hover {
+  color: var(--text-normal);
+}
+
+.csvd-th.is-sorted {
+  color: var(--text-accent);
+}
+
+.csvd-th-icon,
+.csvd-th-sort {
+  display: inline-flex;
+  --icon-size: 13px;
+}
+
+.csvd-th-icon {
+  color: var(--text-faint);
+}
+
+.csvd-table td {
+  max-width: 320px;
+  padding: 0;
+  border-bottom: 1px solid var(--background-modifier-border-hover, var(--csvd-border));
+  vertical-align: middle;
+}
+
+.csvd-td-inner {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.csvd-td-inner > span:not(.csvd-chips):not(.csvd-stars):not(.csvd-bool) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.csvd-td.csvd-type-number,
+.csvd-td.csvd-type-decimal,
+.csvd-td.csvd-type-currency,
+.csvd-td.csvd-type-percent {
+  text-align: right;
+}
+
+.csvd-td.csvd-type-number .csvd-td-inner,
+.csvd-td.csvd-type-decimal .csvd-td-inner,
+.csvd-td.csvd-type-currency .csvd-td-inner,
+.csvd-td.csvd-type-percent .csvd-td-inner {
+  justify-content: flex-end;
+}
+
+.csvd-td.csvd-type-boolean {
+  text-align: center;
+}
+
+.csvd-td.csvd-type-longtext {
+  min-width: 220px;
+}
+
+.csvd-th-num,
+.csvd-td-num {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 52px;
+  min-width: 52px;
+  background: var(--csvd-surface);
+  color: var(--text-faint);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.csvd-th-num {
+  z-index: 3;
+  background: var(--csvd-surface-alt);
+  padding: 8px 4px;
+}
+
+.csvd-td-num {
+  border-right: 1px solid var(--background-modifier-border-hover, var(--csvd-border));
+}
+
+.csvd-row-open {
+  display: none;
+  margin: 0 auto;
+  --icon-size: 14px;
+}
+
+.csvd-tr:hover .csvd-row-num {
+  display: none;
+}
+
+.csvd-tr:hover .csvd-row-open {
+  display: inline-flex;
+}
+
+.csvd-tr:hover td {
+  background: var(--background-modifier-hover);
+}
+
+.csvd-tr:hover .csvd-td-num {
+  background: var(--background-secondary);
+}
+
+.csvd-td.is-selected {
+  box-shadow: inset 0 0 0 2px var(--interactive-accent);
+}
+
+.csvd-td.is-editing {
+  box-shadow: inset 0 0 0 2px var(--interactive-accent);
+  background: var(--background-primary);
+}
+
+.csvd-td.is-editing .csvd-input,
+.csvd-td.is-editing .csvd-input-wrap,
+.csvd-td.is-editing input.csvd-input {
+  min-height: 34px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.csvd-td.is-editing .csvd-rating-input {
+  min-height: 34px;
+  padding: 0 8px;
+}
+
+.csvd-cell-error {
+  padding: 2px 8px 4px;
+  color: var(--text-error);
+  font-size: var(--font-ui-smaller);
+  white-space: normal;
+}
+
+.csvd-tr.is-match td {
+  background: rgba(var(--color-yellow-rgb), 0.12);
+}
+
+.csvd-tr.is-focused td {
+  background: rgba(var(--color-yellow-rgb), 0.28);
+  transition: background 0.4s ease;
+}
+
+.csvd-thumb.csvd-media-image,
+.csvd-thumb.csvd-media-missing {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 6px;
+}
+
+.csvd-thumb.csvd-media-missing .csvd-media-missing-text,
+.csvd-thumb.csvd-media-missing .csvd-media-missing-path {
+  display: none;
+}
+
+.csvd-thumb .csvd-media-missing-icon {
+  --icon-size: 14px;
+}
+
+.csvd-checkbox {
+  cursor: pointer;
+}
+
+.csvd-sentinel td {
+  padding: 12px;
+  color: var(--text-faint);
+  text-align: center;
+}
+
+.csvd-table-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--csvd-border);
+  background: var(--csvd-surface);
+}
+
+.csvd-table-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  --icon-size: 14px;
+}
+
+.csvd-table-count {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Same look for every input type (Obsidian doesn't style tel/url everywhere). */
+.csvd-view input.csvd-input[type="tel"],
+.csvd-view input.csvd-input[type="url"],
+.csvd-view input.csvd-input[type="email"],
+.csvd-view input.csvd-input[type="text"] {
+  background: var(--background-modifier-form-field);
+  border: var(--input-border-width, 1px) solid var(--background-modifier-border);
+  border-radius: var(--input-radius, var(--radius-s));
+  padding: var(--size-4-1) var(--size-4-2);
+}
+
+.csvd-view input.csvd-input:focus {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 2px var(--csvd-accent-soft);
+}

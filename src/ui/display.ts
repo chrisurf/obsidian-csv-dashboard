@@ -1,0 +1,157 @@
+/**
+ * Read-only rendering of a value: chips, links, stars, media, related
+ * records. Used by the table (compact) and the card view.
+ */
+
+import { MarkdownRenderer, setIcon } from "obsidian";
+import { displayValue, fieldBoolean, fieldNumber, isUrl, splitList } from "../schema/format";
+import { FieldSchema, MEDIA_TYPES } from "../schema/types";
+import { ViewContext } from "../views/context";
+import { renderMedia } from "./media";
+
+export interface DisplayOptions {
+  /** Table cell rendering: one line, thumbnails. */
+  compact?: boolean;
+}
+
+export function choiceColor(field: FieldSchema, value: string): string | undefined {
+  return field.options?.find((o) => o.value === value)?.color;
+}
+
+export function renderChip(parent: HTMLElement, text: string, color?: string): HTMLElement {
+  const chip = parent.createSpan({ cls: "csvd-chip", text });
+  if (color) chip.dataset.color = color;
+  return chip;
+}
+
+function renderStars(parent: HTMLElement, value: number, max: number): void {
+  const el = parent.createSpan({ cls: "csvd-stars", attr: { "aria-label": `${value} of ${max}` } });
+  for (let i = 1; i <= max; i++) {
+    const s = el.createSpan({ cls: i <= value ? "csvd-star is-on" : "csvd-star" });
+    setIcon(s, "star");
+  }
+}
+
+/** Renders the value of `field` into `parent`. Returns false when empty. */
+export function renderValue(
+  ctx: ViewContext,
+  parent: HTMLElement,
+  field: FieldSchema,
+  raw: string,
+  opts: DisplayOptions = {},
+): boolean {
+  const value = raw ?? "";
+  if (value.trim() === "" && field.type !== "boolean") return false;
+
+  switch (field.type) {
+    case "select":
+      renderChip(parent, value.trim(), choiceColor(field, value.trim()));
+      return true;
+    case "multiselect": {
+      const wrap = parent.createSpan({ cls: "csvd-chips" });
+      for (const v of splitList(value)) renderChip(wrap, v, choiceColor(field, v));
+      return true;
+    }
+    case "boolean": {
+      const b = fieldBoolean(value, field);
+      if (b === null) {
+        parent.createSpan({ text: value });
+        return true;
+      }
+      const el = parent.createSpan({ cls: `csvd-bool ${b ? "is-true" : "is-false"}` });
+      setIcon(el, b ? "check" : "minus");
+      if (!opts.compact) el.createSpan({ text: b ? "Yes" : "No" });
+      return true;
+    }
+    case "rating": {
+      const n = Math.round(fieldNumber(value, field) ?? 0);
+      renderStars(parent, n, field.max ?? 5);
+      return true;
+    }
+    case "email":
+      parent.createEl("a", { cls: "csvd-link", text: value, href: `mailto:${value.trim()}` });
+      return true;
+    case "phone":
+      parent.createEl("a", {
+        cls: "csvd-link",
+        text: value,
+        href: `tel:${value.replace(/[^\d+]/g, "")}`,
+      });
+      return true;
+    case "url": {
+      const href = isUrl(value) ? value.trim() : `https://${value.trim()}`;
+      const text = opts.compact
+        ? value.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")
+        : value;
+      parent.createEl("a", {
+        cls: "csvd-link external-link",
+        text,
+        href,
+        attr: { target: "_blank", rel: "noopener" },
+      });
+      return true;
+    }
+    case "relation":
+      return renderRelation(ctx, parent, field, value);
+    case "longtext":
+      if (opts.compact) {
+        parent.createSpan({ cls: "csvd-clamp", text: value.replace(/\s*\n\s*/g, " ") });
+      } else {
+        const md = parent.createDiv({ cls: "csvd-markdown markdown-rendered" });
+        void MarkdownRenderer.render(ctx.app, value, md, ctx.file.path, ctx.component);
+      }
+      return true;
+    case "currency":
+    case "number":
+    case "decimal":
+    case "percent":
+      parent.createSpan({ cls: "csvd-num", text: displayValue(value, field, ctx.fmt) });
+      return true;
+    default:
+      if (MEDIA_TYPES.includes(field.type)) {
+        const kind = field.type as "image" | "audio" | "video" | "file";
+        renderMedia(ctx.app, parent, value, ctx.file.path, kind, {
+          compact: opts.compact,
+          cls: opts.compact ? "csvd-thumb" : "csvd-media",
+        });
+        return true;
+      }
+      parent.createSpan({ text: displayValue(value, field, ctx.fmt) });
+      return true;
+  }
+}
+
+/** Linked records as clickable chips with their titles. */
+export function renderRelation(
+  ctx: ViewContext,
+  parent: HTMLElement,
+  field: FieldSchema,
+  value: string,
+): boolean {
+  const ids = splitList(value);
+  if (ids.length === 0) return false;
+  const target = field.relation?.target ? ctx.related(field.relation.target) : null;
+  const wrap = parent.createSpan({ cls: "csvd-chips" });
+  for (const id of ids) {
+    const chip = wrap.createEl("a", { cls: "csvd-chip csvd-chip-link" });
+    setIcon(chip.createSpan({ cls: "csvd-chip-icon" }), target?.db.schema.icon ?? "link-2");
+    if (!target) {
+      chip.createSpan({ text: id });
+      chip.addClass("is-unresolved");
+      continue;
+    }
+    const row = target.db.rowById(id);
+    if (row < 0) {
+      chip.createSpan({ text: `${id} (not found)` });
+      chip.addClass("is-unresolved");
+      continue;
+    }
+    chip.createSpan({ text: target.db.title(row, ctx.fmt, field.relation?.displayField) });
+    chip.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      ctx.openRecord(target.file, id, "card");
+    });
+  }
+  return true;
+}

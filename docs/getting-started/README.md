@@ -1,0 +1,30 @@
+<!-- guide:header -->
+
+[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · **[Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md)** · [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md) · [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
+
+📍 [User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) › **Getting started**
+
+<!-- /guide:header -->
+
+# Getting started
+
+Install CSV Dashboard, open a CSV file as a database and look around the sample vault, _Mia's Kitchen_. After these three pages you know the basics.
+
+<!-- guide:pages -->
+
+- **[Install CSV Dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/install.md)** — Install and enable the plugin, and see your CSV files appear.
+- **[Your first database](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/first-database.md)** — Open a CSV or start from a template, add records and set up fields.
+- **[The sample vault: Mia's Kitchen](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md)** — A made-up food creator's brands, packages, collaborations and messages — linked, with a dashboard.
+
+<!-- /guide:pages -->
+
+<!-- guide:footer -->
+
+---
+
+<table><tr>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md"><b>User Guide</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/install.md"><b>Install CSV Dashboard</b></a></td>
+</tr></table>
+
+<!-- /guide:footer -->

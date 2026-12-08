@@ -1,0 +1,441 @@
+/* Grid, card view and form view. */
+
+/* --- Responsive 12-column grid (form + card) --- */
+.csvd-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.csvd-cell {
+  grid-column: span var(--csvd-span, 12);
+  min-width: 0;
+}
+
+/* Tablets and narrow panes: small fields pair up, wide ones fill the row. */
+@container csvd-view (max-width: 760px) {
+  .csvd-cell[data-span="3"],
+  .csvd-cell[data-span="4"] {
+    grid-column: span 6;
+  }
+
+  .csvd-cell[data-span="8"],
+  .csvd-cell[data-span="9"] {
+    grid-column: span 12;
+  }
+}
+
+/* Phones: one column. */
+@container csvd-view (max-width: 480px) {
+  .csvd-cell.csvd-cell {
+    grid-column: span 12;
+  }
+}
+
+.csvd-section-title {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.csvd-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+}
+
+/* --- Card view --- */
+.csvd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.csvd-card-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--csvd-border);
+  border-radius: var(--csvd-radius-l);
+  background: var(--csvd-surface);
+  background-image: linear-gradient(135deg, var(--csvd-accent-soft), transparent 60%);
+}
+
+.csvd-card-image {
+  flex: 0 0 auto;
+}
+
+.csvd-card-img {
+  width: 112px;
+  height: 112px;
+  border-radius: 24px;
+  object-fit: cover;
+  box-shadow: var(--shadow-s);
+}
+
+.csvd-card-img.csvd-avatar-default {
+  font-size: 36px;
+}
+
+.csvd-card-img.csvd-media-missing {
+  padding: 6px;
+}
+
+.csvd-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.csvd-card-title {
+  margin: 0;
+  font-size: 1.6em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.csvd-card-subtitle {
+  color: var(--text-muted);
+}
+
+.csvd-card-chips {
+  margin-top: 6px;
+}
+
+.csvd-card-section {
+  padding: 18px 20px;
+  border: 1px solid var(--csvd-border);
+  border-radius: var(--csvd-radius-l);
+  background: var(--csvd-surface);
+}
+
+.csvd-card-field .csvd-label {
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-value {
+  overflow-wrap: anywhere;
+}
+
+.csvd-card-field.is-media .csvd-media-image {
+  max-height: 420px;
+}
+
+.csvd-markdown > :first-child {
+  margin-top: 0;
+}
+
+.csvd-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.csvd-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.csvd-card-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  --icon-size: 14px;
+}
+
+@container csvd-view (max-width: 480px) {
+  .csvd-card-hero {
+    flex-direction: column;
+    text-align: center;
+    padding: 18px 14px;
+  }
+
+  .csvd-card-chips {
+    justify-content: center;
+  }
+
+  .csvd-card-section {
+    padding: 14px;
+  }
+}
+
+/* Records linking here */
+.csvd-backlinks-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.csvd-backlinks-icon {
+  display: inline-flex;
+  --icon-size: 14px;
+}
+
+.csvd-backlinks-add {
+  margin-left: auto;
+}
+
+.csvd-backlinks-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -8px;
+}
+
+.csvd-backlink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: var(--csvd-radius);
+  cursor: pointer;
+}
+
+.csvd-backlink:hover {
+  background: var(--background-modifier-hover);
+}
+
+.csvd-backlink-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.csvd-backlink-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-backlink-meta {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-backlink-go {
+  display: inline-flex;
+  color: var(--text-faint);
+  --icon-size: 16px;
+}
+
+/* --- Form view --- */
+.csvd-form-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.csvd-form-section {
+  padding: 18px 20px 20px;
+  border: 1px solid var(--csvd-border);
+  border-radius: var(--csvd-radius-l);
+  background: var(--csvd-surface);
+}
+
+@container csvd-view (max-width: 480px) {
+  .csvd-form-section {
+    padding: 14px;
+  }
+}
+
+.csvd-label-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.csvd-required {
+  color: var(--text-error);
+}
+
+.csvd-help {
+  display: inline-flex;
+  margin-bottom: 4px;
+  color: var(--text-faint);
+  --icon-size: 13px;
+  cursor: help;
+}
+
+.csvd-description {
+  margin-top: 4px;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-error {
+  display: none;
+  margin-top: 4px;
+  color: var(--text-error);
+  font-size: var(--font-ui-smaller);
+}
+
+.has-error > .csvd-error {
+  display: block;
+}
+
+.has-error .csvd-input,
+.has-error .csvd-input-wrap {
+  border-color: var(--text-error);
+}
+
+/* Layout mode */
+.csvd-layout-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  --icon-size: 16px;
+}
+
+.csvd-form.is-layout-mode .csvd-form-section {
+  border-style: dashed;
+}
+
+.csvd-form.is-layout-mode .csvd-form-field {
+  position: relative;
+  padding: 6px 8px 10px;
+  border: 1px solid var(--csvd-border);
+  border-radius: var(--csvd-radius);
+  background: var(--csvd-surface-alt);
+}
+
+.csvd-form.is-layout-mode .csvd-form-field > :not(.csvd-field-tools):not(.csvd-label-row) {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.csvd-field-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  --icon-size: 14px;
+}
+
+.csvd-field-tools-spacer {
+  flex: 1 1 auto;
+}
+
+.csvd-field-handle,
+.csvd-section-handle {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.csvd-field-handle:hover,
+.csvd-section-handle:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.csvd-field-type {
+  display: inline-flex;
+  color: var(--text-faint);
+}
+
+.csvd-width-btn {
+  height: 24px;
+  min-width: 44px;
+  padding: 0 8px;
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-section-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.csvd-section-input.csvd-section-input {
+  flex: 1 1 auto;
+  font-weight: var(--font-semibold);
+}
+
+.csvd-grid-empty {
+  grid-column: span 12;
+  padding: 18px;
+  border: 1px dashed var(--csvd-border);
+  border-radius: var(--csvd-radius);
+  color: var(--text-faint);
+  text-align: center;
+  font-size: var(--font-ui-small);
+}
+
+.csvd-add-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 12px;
+  border: 1px dashed var(--csvd-border);
+  background: transparent;
+  box-shadow: none;
+  --icon-size: 14px;
+}
+
+.csvd-tray {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px dashed var(--csvd-border);
+  border-radius: var(--csvd-radius-l);
+}
+
+.csvd-tray-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  --icon-size: 14px;
+}
+
+.csvd-tray-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 40px;
+}
+
+.csvd-tray-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 2px;
+  border: 1px solid var(--csvd-border);
+  border-radius: 999px;
+  background: var(--csvd-surface);
+  font-size: var(--font-ui-small);
+  --icon-size: 13px;
+}
+
+.csvd-tray-show {
+  height: 22px;
+  padding: 0 8px;
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-drag-ghost {
+  opacity: 0.35;
+}
+
+.csvd-drag-chosen {
+  box-shadow: var(--shadow-l);
+}
+
+/* The tray's items become full cells when dropped into a grid. */
+.csvd-form-grid > .csvd-tray-item {
+  grid-column: span 6;
+}
