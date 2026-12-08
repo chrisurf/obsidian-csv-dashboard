@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting, setIcon } from "obsidian";
+import { App, PluginSettingTab, Setting, SettingDefinitionItem, setIcon } from "obsidian";
 import type CsvDashboardPlugin from "../plugin";
 import { DISPLAY_DATE_FORMATS, formatDate, today } from "../schema/dates";
 import { ViewMode } from "../schema/types";
@@ -21,7 +21,22 @@ const CURRENCIES = [
   "BRL",
 ];
 
+type ControlKey =
+  | "defaultView"
+  | "openDashboards"
+  | "autoSave"
+  | "storeSchemaOnSave"
+  | "autoStoreSchemaInAllFiles"
+  | "locale"
+  | "currency"
+  | "dateDisplay";
+
+type Item = SettingDefinitionItem<ControlKey>;
+
 export class CsvDashboardSettingTab extends PluginSettingTab {
+  /** The list of databases, re-rendered after "Configure all CSV files". */
+  private databasesEl: HTMLElement | null = null;
+
   constructor(
     app: App,
     private plugin: CsvDashboardPlugin,
@@ -29,133 +44,193 @@ export class CsvDashboardSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
 
-  display(): void {
-    this.build();
+  /**
+   * Declarative settings (Obsidian 1.13+): the app renders the tab from these
+   * definitions and lists them in the settings search; display() isn't called.
+   */
+  getSettingDefinitions(): Item[] {
+    const s = this.plugin.settings;
+    const sample = today();
+    const locale = this.plugin.formatContext().locale;
+    const currencies: Record<string, string> = {};
+    for (const c of CURRENCIES) currencies[c] = c;
+    if (!CURRENCIES.includes(s.currency)) currencies[s.currency] = s.currency;
+    const dates: Record<string, string> = {};
+    for (const f of DISPLAY_DATE_FORMATS) dates[f] = formatDate(sample, f, locale);
+    if (!DISPLAY_DATE_FORMATS.includes(s.dateDisplay)) dates[s.dateDisplay] = s.dateDisplay;
+
+    return [
+      {
+        type: "group",
+        heading: "Views",
+        items: [
+          {
+            name: "Open databases as",
+            desc: "The view a CSV file shows first. You can switch at any time at the top of the view.",
+            control: {
+              type: "dropdown",
+              key: "defaultView",
+              options: {
+                card: "Cards — read and browse",
+                table: "Table — overview and quick edits",
+                form: "Form — enter and edit",
+              },
+            },
+          },
+          {
+            name: "Open dashboards as dashboards",
+            desc: "Notes marked as a dashboard in their properties open as a dashboard. Off: they open as normal notes, and you switch from the tab's menu.",
+            control: { type: "toggle", key: "openDashboards" },
+          },
+        ],
+      },
+      {
+        type: "group",
+        heading: "Saving",
+        items: [
+          {
+            name: "Save automatically",
+            desc: "Every valid change is written to the CSV right away. Off: the form shows save and discard buttons, and checks the whole record before saving.",
+            control: { type: "toggle", key: "autoSave" },
+          },
+          {
+            name: "Store the configuration in the CSV",
+            desc: "When a database is saved, its field types, layout and relations are written into one line at the top of the file, so they travel with it.",
+            control: { type: "toggle", key: "storeSchemaOnSave" },
+          },
+          {
+            name: "Configure all CSV files automatically",
+            desc: "On start, write the detected configuration into every CSV that has none yet. Leave this off if other tools read your CSV files.",
+            control: { type: "toggle", key: "autoStoreSchemaInAllFiles" },
+          },
+        ],
+      },
+      {
+        type: "group",
+        heading: "Formats",
+        items: [
+          {
+            name: "Language for numbers and dates",
+            desc: "A locale code for your language and region. Empty: Obsidian's language.",
+            control: { type: "text", key: "locale", placeholder: "Obsidian's language" },
+          },
+          {
+            name: "Currency",
+            desc: "Used for currency fields that don't name their own.",
+            control: { type: "dropdown", key: "currency", options: currencies },
+          },
+          {
+            name: "Date display",
+            desc: "How dates are shown when a field has no format of its own. The file keeps its own format.",
+            control: { type: "dropdown", key: "dateDisplay", options: dates },
+          },
+        ],
+      },
+      {
+        type: "group",
+        heading: "Databases",
+        items: [
+          {
+            name: "Databases",
+            desc: "Every CSV file in your vault. Configure its fields or open it.",
+            aliases: ["csv", "files"],
+            render: (setting) => {
+              const el = setting.settingEl;
+              el.empty();
+              el.removeClass("setting-item");
+              this.renderDatabases(el);
+            },
+          },
+        ],
+      },
+    ];
   }
 
-  private build(): void {
+  getControlValue(key: string): unknown {
+    const s = this.plugin.settings;
+    return key in s ? s[key as ControlKey] : undefined;
+  }
+
+  async setControlValue(key: string, value: unknown): Promise<void> {
+    const s = this.plugin.settings;
+    switch (key as ControlKey) {
+      case "defaultView":
+        s.defaultView = value as ViewMode;
+        break;
+      case "locale":
+        s.locale = typeof value === "string" ? value.trim() : "";
+        break;
+      case "currency":
+      case "dateDisplay":
+        s[key as "currency" | "dateDisplay"] = String(value);
+        break;
+      case "openDashboards":
+      case "autoSave":
+      case "storeSchemaOnSave":
+      case "autoStoreSchemaInAllFiles":
+        s[key as "openDashboards"] = value === true;
+        break;
+      default:
+        return;
+    }
+    await this.plugin.saveSettings();
+    if (key === "autoStoreSchemaInAllFiles" && value === true) {
+      await this.plugin.storeSchemaInAllFiles(true);
+      if (this.databasesEl) this.renderDatabases(this.databasesEl);
+    }
+  }
+
+  /** Obsidian before 1.13: render the same definitions imperatively. */
+  display(): void {
     const { containerEl } = this;
     containerEl.empty();
     containerEl.addClass("csvd-settings");
-    const s = this.plugin.settings;
-    const save = () => void this.plugin.saveSettings();
+    for (const item of this.getSettingDefinitions()) this.renderItem(containerEl, item);
+  }
 
-    new Setting(containerEl).setName("Views").setHeading();
-    new Setting(containerEl)
-      .setName("Open databases as")
-      .setDesc(
-        "The view a CSV file shows first. You can switch at any time at the top of the view.",
-      )
-      .addDropdown((d) =>
+  private renderItem(el: HTMLElement, item: Item): void {
+    if ("type" in item) {
+      if (item.type === "page") return;
+      if (item.heading) new Setting(el).setName(item.heading).setHeading();
+      for (const child of item.items ?? []) this.renderItem(el, child);
+      return;
+    }
+    if ("render" in item && item.render) {
+      this.renderDatabases(el.createDiv());
+      return;
+    }
+    if (!("control" in item) || !item.control) return;
+    const setting = new Setting(el).setName(item.name);
+    if (typeof item.desc === "string") setting.setDesc(item.desc);
+    const c = item.control;
+    const key = c.key;
+    const current = this.getControlValue(key);
+    const change = (v: unknown) => void this.setControlValue(key, v);
+    if (c.type === "toggle") {
+      setting.addToggle((t) => t.setValue(current === true).onChange(change));
+    } else if (c.type === "dropdown") {
+      setting.addDropdown((d) =>
         d
-          .addOptions({
-            card: "Cards — read and browse",
-            table: "Table — overview and quick edits",
-            form: "Form — enter and edit",
-          })
-          .setValue(s.defaultView)
-          .onChange((v) => {
-            s.defaultView = v as ViewMode;
-            save();
-          }),
+          .addOptions(c.options)
+          .setValue(typeof current === "string" ? current : "")
+          .onChange(change),
       );
-    new Setting(containerEl)
-      .setName("Open dashboards as dashboards")
-      .setDesc(
-        "Notes marked as a dashboard in their properties open as a dashboard. Off: they open as normal notes, and you switch from the tab's menu.",
-      )
-      .addToggle((t) =>
-        t.setValue(s.openDashboards).onChange((v) => {
-          s.openDashboards = v;
-          save();
-        }),
-      );
-
-    new Setting(containerEl).setName("Saving").setHeading();
-    new Setting(containerEl)
-      .setName("Save automatically")
-      .setDesc(
-        "Every valid change is written to the CSV right away. Off: the form shows save and discard buttons, and checks the whole record before saving.",
-      )
-      .addToggle((t) =>
-        t.setValue(s.autoSave).onChange((v) => {
-          s.autoSave = v;
-          save();
-        }),
-      );
-    new Setting(containerEl)
-      .setName("Store the configuration in the CSV")
-      .setDesc(
-        "When a database is saved, its field types, layout and relations are written into one line at the top of the file, so they travel with it.",
-      )
-      .addToggle((t) =>
-        t.setValue(s.storeSchemaOnSave).onChange((v) => {
-          s.storeSchemaOnSave = v;
-          save();
-        }),
-      );
-    new Setting(containerEl)
-      .setName("Configure all CSV files automatically")
-      .setDesc(
-        "On start, write the detected configuration into every CSV that has none yet. Leave this off if other tools read your CSV files.",
-      )
-      .addToggle((t) =>
-        t.setValue(s.autoStoreSchemaInAllFiles).onChange((v) => {
-          s.autoStoreSchemaInAllFiles = v;
-          save();
-          if (v) void this.plugin.storeSchemaInAllFiles(true).then(() => this.build());
-        }),
-      );
-
-    new Setting(containerEl).setName("Formats").setHeading();
-    new Setting(containerEl)
-      .setName("Language for numbers and dates")
-      .setDesc("A locale code for your language and region. Empty: Obsidian's language.")
-      .addText((t) =>
+    } else if (c.type === "text") {
+      setting.addText((t) =>
         t
-          .setPlaceholder("Obsidian's language")
-          .setValue(s.locale)
-          .onChange((v) => {
-            s.locale = v.trim();
-            save();
-          }),
+          .setPlaceholder(c.placeholder ?? "")
+          .setValue(typeof current === "string" ? current : "")
+          .onChange(change),
       );
-    new Setting(containerEl)
-      .setName("Currency")
-      .setDesc("Used for currency fields that don't name their own.")
-      .addDropdown((d) => {
-        for (const c of CURRENCIES) d.addOption(c, c);
-        if (!CURRENCIES.includes(s.currency)) d.addOption(s.currency, s.currency);
-        d.setValue(s.currency).onChange((v) => {
-          s.currency = v;
-          save();
-        });
-      });
-    const sample = today();
-    new Setting(containerEl)
-      .setName("Date display")
-      .setDesc(
-        "How dates are shown when a field has no format of its own. The file keeps its own format.",
-      )
-      .addDropdown((d) => {
-        const locale = this.plugin.formatContext().locale;
-        for (const f of DISPLAY_DATE_FORMATS) d.addOption(f, formatDate(sample, f, locale));
-        if (!DISPLAY_DATE_FORMATS.includes(s.dateDisplay))
-          d.addOption(s.dateDisplay, s.dateDisplay);
-        d.setValue(s.dateDisplay).onChange((v) => {
-          s.dateDisplay = v;
-          save();
-        });
-      });
-
-    this.renderDatabases(containerEl);
+    }
   }
 
   private renderDatabases(containerEl: HTMLElement): void {
-    new Setting(containerEl)
-      .setName("Databases")
-      .setHeading()
-      .setDesc("Every CSV file in your vault. Configure its fields or open it.");
+    this.databasesEl = containerEl;
+    containerEl.empty();
+    new Setting(containerEl).setDesc(
+      "Every CSV file in your vault. Configure its fields or open it.",
+    );
     const files = this.plugin.store.allCsvFiles();
     if (files.length === 0) {
       containerEl.createDiv({

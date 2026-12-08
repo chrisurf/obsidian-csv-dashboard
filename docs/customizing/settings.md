@@ -8,7 +8,7 @@
 
 # Settings
 
-Open **Settings → CSV Dashboard**. Every change applies right away, and open databases and dashboards update.
+Open **Settings → CSV Dashboard**. Every change applies right away, and open databases and dashboards update. From Obsidian 1.13 on, the search box at the top of the settings finds these settings too — type _currency_ or _save_, for example.
 
 ![The CSV Dashboard settings: views, saving, formats and the list of databases](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/settings.png)
 

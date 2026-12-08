@@ -89,7 +89,7 @@ export class NewDatabaseModal extends Modal {
       });
     });
 
-    contentEl.createEl("div", { cls: "csvd-template-label", text: "Start from" });
+    contentEl.createDiv({ cls: "csvd-template-label", text: "Start from" });
     const grid = contentEl.createDiv({ cls: "csvd-template-grid" });
     const buttons: HTMLElement[] = [];
     for (const t of TEMPLATES) {
