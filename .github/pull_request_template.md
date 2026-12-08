@@ -46,7 +46,7 @@ Closes #
 
 ## How to test
 
-<!-- Concrete steps a reviewer can follow, e.g. with the sample vault test/vaults/crm. -->
+<!-- Concrete steps a reviewer can follow, e.g. with the sample vault test/vaults/sample. -->
 
 1.
 

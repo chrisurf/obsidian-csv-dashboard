@@ -7,7 +7,7 @@ up the project, the conventions we follow, and how to get a change merged.
 
 - **Node.js 24** and **npm** (the CI uses Node 24; see `.nvmrc`).
 - An Obsidian vault for manual testing (the plugin runs on desktop and mobile).
-  The sample vault in `test/vaults/crm` is a good start.
+  The sample vault in `test/vaults/sample` is a good start.
 
 ## Getting started
 

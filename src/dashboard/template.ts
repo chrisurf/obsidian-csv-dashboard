@@ -24,7 +24,10 @@ export function guessIcon(name: string, db?: Database): string {
   const n = name.toLowerCase();
   const table: [RegExp, string][] = [
     [/customer|client|contact|people|person|member|kunde|kontakt/, "users"],
-    [/product|item|inventory|stock|artikel|produkt/, "package"],
+    [/brand|partner|sponsor|marke/, "store"],
+    [/product|item|inventory|stock|package|offer|artikel|produkt|angebot/, "package"],
+    [/collab|deal|booking|buchung|kooperation/, "handshake"],
+    [/message|request|inbox|mail|nachricht/, "mail"],
     [/order|sale|purchase|invoice|bestell|auftrag|rechnung/, "shopping-cart"],
     [/support|ticket|issue|bug|case|anfrage/, "life-buoy"],
     [/task|todo|aufgabe/, "list-checks"],

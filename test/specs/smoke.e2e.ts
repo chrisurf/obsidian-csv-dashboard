@@ -1,6 +1,6 @@
 /**
  * End-to-end smoke test in a sandboxed Obsidian with the sample CRM vault
- * (test/vaults/crm — all data made up). Opens every view, edits a record,
+ * (test/vaults/sample — all data made up). Opens every view, edits a record,
  * checks validation and the schema line, and saves screenshots to
  * test/artifacts/ for a visual check.
  */
@@ -15,7 +15,7 @@ declare function it(title: string, fn: () => Promise<void>): void;
 declare function before(fn: () => Promise<void>): void;
 
 const OUT = path.resolve("test/artifacts");
-const FOLDER = "Sample CRM";
+const FOLDER = "Mia's Kitchen";
 const DB = ".workspace-leaf.mod-active .csvd-view";
 
 async function shot(name: string): Promise<void> {
@@ -53,28 +53,28 @@ describe("CSV Dashboard smoke test", () => {
   before(async () => {
     await obsidian(`app.workspace.getLeaf(true); return true;`);
     // Fresh copy of the customers each run (the test edits it).
-    await browser.reloadObsidian({ vault: "test/vaults/crm" });
+    await browser.reloadObsidian({ vault: "test/vaults/sample" });
   });
 
   it("shows CSV files in the explorer", async () => {
     const files: string[] = await obsidian(
       `return app.vault.getFiles().filter(f => f.extension === "csv").map(f => f.name).sort();`,
     );
-    expect(files).toEqual(["Customers.csv", "Orders.csv", "Products.csv", "Support.csv"]);
+    expect(files).toEqual(["Brands.csv", "Collaborations.csv", "Messages.csv", "Packages.csv"]);
   });
 
-  it("renders the card view with image, chips and linked tickets", async () => {
-    await open("Customers.csv", "card", "1");
-    await expect(browser.$(`${DB} .csvd-card-title`)).toHaveText("Amelia Hart");
+  it("renders the card view with logo, chips and linked records", async () => {
+    await open("Brands.csv", "card", "1");
+    await expect(browser.$(`${DB} .csvd-card-title`)).toHaveText("Bloom Oat Drinks");
     await expect(browser.$(`${DB} .csvd-backlinks`)).toExist();
     await shot("card");
-    await open("Customers.csv", "card", "7");
+    await open("Brands.csv", "card", "6");
     await expect(browser.$(`${DB} .csvd-media-missing`)).toExist();
     await shot("card-missing-image");
   });
 
   it("renders the table and sorts it", async () => {
-    await open("Customers.csv", "table");
+    await open("Brands.csv", "table");
     const rows = await browser.$$(`${DB} tr.csvd-tr`);
     expect(rows.length).toBe(10);
     await shot("table");
@@ -83,7 +83,7 @@ describe("CSV Dashboard smoke test", () => {
   });
 
   it("renders the form and refuses an invalid email", async () => {
-    await open("Customers.csv", "form", "2");
+    await open("Brands.csv", "form", "2");
     await shot("form");
     const email = await browser.$(`${DB} .csvd-form-field[data-key="Email"] input`);
     await email.setValue("not-an-email");
@@ -92,36 +92,36 @@ describe("CSV Dashboard smoke test", () => {
     await shot("form-error");
     const stored: string = await obsidian(
       `const f = app.vault.getAbstractFileByPath(args[0]); const db = await plugin.store.load(f); return db.get(1, "Email");`,
-      `${FOLDER}/Customers.csv`,
+      `${FOLDER}/Brands.csv`,
     );
     expect(stored).not.toBe("not-an-email");
   });
 
   it("saves a valid change with the schema line on top", async () => {
     const email = await browser.$(`${DB} .csvd-form-field[data-key="Email"] input`);
-    await email.setValue("jonas@example.org");
+    await email.setValue("tom@goldencrumb.example.org");
     await browser.keys("Tab");
     await browser.pause(2600);
     const text: string = await obsidian(
       `return app.vault.read(app.vault.getAbstractFileByPath(args[0]));`,
-      `${FOLDER}/Customers.csv`,
+      `${FOLDER}/Brands.csv`,
     );
     expect(text.split("\n")[0]).toMatch(/^#csv-dashboard:v1:/);
-    expect(text).toContain("jonas@example.org");
+    expect(text).toContain("tom@goldencrumb.example.org");
   });
 
   it("searches and jumps to a record", async () => {
-    await open("Customers.csv", "card", "1");
+    await open("Brands.csv", "card", "1");
     await browser.$(`${DB} .csvd-action[aria-label^="Search"]`).click();
-    await browser.$(`${DB} .csvd-search-input`).setValue("lotus");
+    await browser.$(`${DB} .csvd-search-input`).setValue("maple");
     await browser.pause(300);
     await shot("search");
     await browser.keys("Enter");
-    await expect(browser.$(`${DB} .csvd-card-title`)).toHaveText("Priya Nair");
+    await expect(browser.$(`${DB} .csvd-card-title`)).toHaveText("Maple & Oak Kitchen");
   });
 
   it("edits the form layout", async () => {
-    await open("Customers.csv", "form", "1");
+    await open("Brands.csv", "form", "1");
     await browser.$(`${DB} .csvd-action[aria-label="Edit form layout"]`).click();
     await shot("layout");
   });
@@ -129,7 +129,7 @@ describe("CSV Dashboard smoke test", () => {
   it("opens the field configurator", async () => {
     await obsidian(
       `await plugin.configureFields(app.vault.getAbstractFileByPath(args[0]));`,
-      `${FOLDER}/Customers.csv`,
+      `${FOLDER}/Brands.csv`,
     );
     await browser.pause(600);
     await shot("configure");
@@ -148,26 +148,26 @@ describe("CSV Dashboard smoke test", () => {
   });
 
   it("edits a table cell in place", async () => {
-    await open("Products.csv", "table");
+    await open("Packages.csv", "table");
     const cell = await browser.$(`${DB} tr[data-row="0"] td[data-key="Price"]`);
     await cell.doubleClick();
     await browser.$(`${DB} td.is-editing input`).waitForExist();
     // Type like a person: select the value and overwrite it.
     await browser.keys([process.platform === "darwin" ? "Meta" : "Control", "a"]);
-    await browser.keys("21.50");
+    await browser.keys("675.00");
     await browser.keys("Enter");
     await browser.pause(300);
     const price: string = await obsidian(`return plugin.activeDatabaseView().db.get(0, "Price");`);
-    expect(price).toBe("21.50");
+    expect(price).toBe("675.00");
   });
 
   it("adds a new record once a value is entered", async () => {
-    await open("Products.csv", "form", "1");
+    await open("Packages.csv", "form", "1");
     const before: number = await obsidian(`return plugin.activeDatabaseView().db.size;`);
     await browser.$(`${DB} .csvd-action-primary`).click();
     await browser.$(`${DB} .csvd-banner`).waitForExist();
-    const name = await browser.$(`${DB} .csvd-form-field[data-key="Product"] input`);
-    await name.setValue("Support add-on");
+    const name = await browser.$(`${DB} .csvd-form-field[data-key="Package"] input`);
+    await name.setValue("Holiday special");
     await browser.keys("Tab");
     await browser.pause(300);
     const after: number = await obsidian(`return plugin.activeDatabaseView().db.size;`);
@@ -176,55 +176,55 @@ describe("CSV Dashboard smoke test", () => {
   });
 
   it("creates a linked record from a card", async () => {
-    await open("Customers.csv", "card", "2");
+    await open("Brands.csv", "card", "2");
     for (const s of await browser.$$(`${DB} .csvd-backlinks`)) {
-      if (/support/i.test(await s.$(".csvd-backlinks-head").getText())) {
+      if (/messages/i.test(await s.$(".csvd-backlinks-head").getText())) {
         await s.$(".csvd-backlinks-add").click();
         break;
       }
     }
     await browser.$(`${DB}[data-mode="form"] .csvd-banner`).waitForExist();
-    const chip = await browser.$(`${DB} .csvd-form-field[data-key="Customer"] .csvd-chip`);
-    await expect(chip).toHaveText(expect.stringContaining("Jonas Weber"));
+    const chip = await browser.$(`${DB} .csvd-form-field[data-key="Brand"] .csvd-chip`);
+    await expect(chip).toHaveText(expect.stringContaining("Golden Crumb Bakery"));
     await shot("linked-new-record");
   });
 
   it("asks before saving when auto-save is off", async () => {
     await obsidian(`plugin.settings.autoSave = false; await plugin.saveSettings(); return true;`);
-    await open("Customers.csv", "form", "3");
-    const company = await browser.$(`${DB} .csvd-form-field[data-key="Company"] input`);
-    await company.setValue("Lotus Analytics Ltd");
+    await open("Brands.csv", "form", "3");
+    const contact = await browser.$(`${DB} .csvd-form-field[data-key="Contact person"] input`);
+    await contact.setValue("Giulia Conti-Rossi");
     await browser.keys("Tab");
     await browser.$(`${DB} .csvd-savebar`).waitForExist();
     const unsaved: string = await obsidian(
-      `return plugin.activeDatabaseView().db.get(2, "Company");`,
+      `return plugin.activeDatabaseView().db.get(2, "Contact person");`,
     );
-    expect(unsaved).toBe("Lotus Analytics");
+    expect(unsaved).toBe("Giulia Conti");
     await shot("form-manual-save");
     await browser.$(`${DB} .csvd-savebar button.mod-cta`).click();
     await browser.pause(300);
     const saved: string = await obsidian(
-      `return plugin.activeDatabaseView().db.get(2, "Company");`,
+      `return plugin.activeDatabaseView().db.get(2, "Contact person");`,
     );
-    expect(saved).toBe("Lotus Analytics Ltd");
+    expect(saved).toBe("Giulia Conti-Rossi");
     await obsidian(`plugin.settings.autoSave = true; await plugin.saveSettings(); return true;`);
   });
 
   it("reloads when the file changes outside", async () => {
-    await open("Products.csv", "card", "2");
+    await open("Packages.csv", "card", "2");
     await obsidian(
-      `const f = app.vault.getAbstractFileByPath(args[0]); await app.vault.process(f, (t) => t.replace("Team plan", "Team plan Plus")); return true;`,
-      `${FOLDER}/Products.csv`,
+      `const f = app.vault.getAbstractFileByPath(args[0]); await app.vault.process(f, (t) => t.replace("Story Set,", "Story Set Plus,")); return true;`,
+      `${FOLDER}/Packages.csv`,
     );
     await browser.pause(1500);
-    await expect(browser.$(`${DB} .csvd-card-title`)).toHaveText("Team plan Plus");
+    await expect(browser.$(`${DB} .csvd-card-title`)).toHaveText("Story Set Plus");
   });
 
   it("looks right in the light theme", async () => {
     await obsidian(`app.changeTheme("moonstone"); return true;`);
-    await open("Customers.csv", "card", "1");
+    await open("Brands.csv", "card", "1");
     await shot("light-card");
-    await open("Support.csv", "form", "3");
+    await open("Messages.csv", "form", "3");
     await shot("light-form");
     await obsidian(
       `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,

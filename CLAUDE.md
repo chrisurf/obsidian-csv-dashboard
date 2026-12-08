@@ -153,7 +153,7 @@ src/
 ├── settings/               # settings model and tab
 └── styles/                 # *.css joined into styles.css
 tests/                      # Jest unit tests, mocks/obsidian.ts
-test/                       # e2e specs (wdio) and the sample vault test/vaults/crm
+test/                       # e2e specs (wdio) and the sample vault test/vaults/sample (Mia's Kitchen)
 docs/                       # User Guide (see below)
 scripts/                    # guide.ts (User Guide), hero.py (README hero image)
 ```
@@ -284,7 +284,15 @@ use-case-led entry that links into the guide.
   a new API surface. There is no DOM in Jest — favour tests on the pure
   modules over view tests.
 - End-to-end specs live in `test/specs/` and run against
-  `test/vaults/crm` (made-up data).
+  `test/vaults/sample` (made-up data).
+- **The sample vault is the product's showcase.** `test/vaults/sample/Mia's Kitchen`
+  is a made-up food creator: `Brands`, `Packages`, `Collaborations` (brand +
+  package = who booked what) and `Messages`, plus `Dashboard.md`. Keep its
+  examples everyday and non-technical. `tests/sample-vault.unit.test.ts` pins
+  what detection and the dashboard must make of it — change both together, then
+  rerun `npm run docs:screenshots` and `python3 scripts/hero.py`.
+- `tests/fixtures/crm/` holds the older CRM CSVs that the dashboard unit tests
+  compute against; they are test data only, not shown to users.
 
 ### Releases
 

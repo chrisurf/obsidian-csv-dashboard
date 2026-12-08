@@ -11,26 +11,32 @@ export const TEMPLATES: { id: string; name: string; description: string; csv: st
   {
     id: "contacts",
     name: "Contacts",
-    description: "People with email, phone, company and photo.",
-    csv: "id,Name,Company,Email,Phone,Status,Birthday,Photo,Notes\n",
+    description: "People with email, phone, birthday and photo.",
+    csv: "id,Name,Email,Phone,Status,Birthday,Photo,Notes\n",
   },
   {
-    id: "companies",
-    name: "Companies",
-    description: "Organizations with industry, website and address.",
-    csv: "id,Company,Industry,Website,Phone,Street,City,Country,Customer since\n",
+    id: "clients",
+    name: "Clients",
+    description: "Brands or companies you work with, with logo and website.",
+    csv: "id,Client,Logo,Contact person,Email,Phone,Status,Website,Client since,Notes\n",
   },
   {
-    id: "products",
-    name: "Products",
-    description: "A catalog with SKU, price, stock and image.",
-    csv: "id,Product,SKU,Category,Price,In stock,Active,Image\n",
+    id: "offers",
+    name: "Offers",
+    description: "What you sell: services or products with price and picture.",
+    csv: "id,Offer,Image,Category,Price,Active,Description\n",
   },
   {
-    id: "tickets",
-    name: "Support tickets",
-    description: "Requests with status, priority and dates.",
-    csv: "id,Subject,Status,Priority,Opened,Closed,Description\n",
+    id: "orders",
+    name: "Orders",
+    description: "Who booked what, when, for how much — and if it's paid.",
+    csv: "id,Title,Date,Status,Amount,Paid,Notes\n",
+  },
+  {
+    id: "requests",
+    name: "Requests",
+    description: "Questions from clients with status and dates.",
+    csv: "id,Subject,Channel,Status,Received,Answered,Message\n",
   },
 ];
 
@@ -40,19 +46,22 @@ export const TEMPLATE_TYPES: Record<string, string> = {
   Phone: "phone",
   Birthday: "date",
   Photo: "image",
+  Logo: "image",
   Image: "image",
   Notes: "longtext",
   Description: "longtext",
+  Message: "longtext",
   Website: "url",
-  "Customer since": "date",
+  "Client since": "date",
   Price: "currency",
-  "In stock": "number",
+  Amount: "currency",
   Active: "boolean",
-  Opened: "date",
-  Closed: "date",
+  Paid: "boolean",
+  Date: "date",
+  Received: "date",
+  Answered: "date",
   Status: "select",
-  Priority: "select",
-  Industry: "select",
+  Channel: "select",
   Category: "select",
 };
 
@@ -73,7 +82,7 @@ export class NewDatabaseModal extends Modal {
     const { contentEl } = this;
 
     new Setting(contentEl).setName("Name").addText((t) => {
-      t.setPlaceholder("Customers").onChange((v) => (this.name = v.trim()));
+      t.setPlaceholder("Clients").onChange((v) => (this.name = v.trim()));
       window.setTimeout(() => t.inputEl.focus(), 50);
       t.inputEl.addEventListener("keydown", (e) => {
         if (e.key === "Enter") this.submit();

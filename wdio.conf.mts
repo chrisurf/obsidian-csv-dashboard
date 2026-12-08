@@ -25,7 +25,7 @@ export const config: WebdriverIO.Config = {
       appVersion,
       installerVersion,
       plugins: ["."],
-      vault: "test/vaults/crm",
+      vault: "test/vaults/sample",
     },
     "goog:chromeOptions": { args: ["--window-size=1280,860"] },
   })),

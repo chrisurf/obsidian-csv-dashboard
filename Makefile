@@ -12,7 +12,7 @@
 SHELL     := /bin/bash
 VERSION   ?= latest
 CACHE     := .obsidian-cache
-SAMPLE    := test/vaults/crm
+SAMPLE    := test/vaults/sample
 SANDBOX   := .demo-vault
 PLUGIN_ID := csv-dashboard
 LAUNCHER  := npx obsidian-launcher

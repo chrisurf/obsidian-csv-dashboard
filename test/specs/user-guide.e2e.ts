@@ -1,6 +1,6 @@
 /**
  * Takes every screenshot of the User Guide (docs/) in a sandboxed Obsidian
- * with the sample vault (test/vaults/crm — made-up data only). Run with
+ * with the sample vault (test/vaults/sample — made-up data only). Run with
  * `npm run docs:screenshots`; images go straight into docs/images/, so a
  * `git diff` shows what changed. The vault is a temporary copy, so the edits
  * made here never touch the repository.
@@ -15,7 +15,7 @@ declare function it(title: string, fn: () => Promise<void>): void;
 declare function before(fn: () => Promise<void>): void;
 
 const OUT = path.resolve("docs/images");
-const FOLDER = "Sample CRM";
+const FOLDER = "Mia's Kitchen";
 const ROOT = ".workspace-split.mod-root";
 const DB = ".workspace-leaf.mod-active .csvd-view";
 let mobile = false;
@@ -39,6 +39,12 @@ function obsidian<T>(source: string, ...args: unknown[]): Promise<T> {
 /** Saves a screenshot of an element (default: the main editor area). */
 async function shot(name: string, selector = ROOT): Promise<void> {
   fs.mkdirSync(OUT, { recursive: true });
+  // Park the pointer in a corner so no tooltip or hover state shows up.
+  await browser
+    .action("pointer")
+    .move({ x: 1, y: 1 })
+    .perform()
+    .catch(() => undefined);
   await pause(500);
   const file = path.join(OUT, `${mobile ? "mobile-" : ""}${name}.png`);
   if (mobile && selector === ROOT) await browser.saveScreenshot(file);
@@ -75,28 +81,28 @@ describe("User Guide screenshots", () => {
   });
 
   it("card view", async () => {
-    await open("Customers.csv", "card", "1");
+    await open("Brands.csv", "card", "1");
     await shot("card");
-    await open("Customers.csv", "card", "5");
+    await open("Brands.csv", "card", "5");
     await obsidian(
       `document.querySelector(".workspace-leaf.mod-active .csvd-body").scrollTop = 10000; return true;`,
     );
     await shot("card-related");
-    await open("Customers.csv", "card", "7");
+    await open("Brands.csv", "card", "6");
     await shot("card-missing-image");
-    await open("Customers.csv", "card", "3");
+    await open("Brands.csv", "card", "9");
     await shot("card-default-image");
   });
 
   it("table view", async () => {
-    await open("Customers.csv", "table");
+    await open("Brands.csv", "table");
     await shot("table");
-    await open("Support.csv", "table");
+    await open("Collaborations.csv", "table");
     await shot("table-relations");
   });
 
   it("form view and validation", async () => {
-    await open("Customers.csv", "form", "4");
+    await open("Brands.csv", "form", "4");
     await shot("form");
     const email = await browser.$(`${DB} .csvd-form-field[data-key="Email"] input`);
     await email.click();
@@ -106,21 +112,21 @@ describe("User Guide screenshots", () => {
     await pause(300);
     await shot("form-validation");
     await obsidian(
-      `document.querySelector('.workspace-leaf.mod-active .csvd-form-field[data-key="Email"] input').value = "lucas.moreau@example.com"; return true;`,
+      `document.querySelector('.workspace-leaf.mod-active .csvd-form-field[data-key="Email"] input').value = "daniel@copperpan.example.com"; return true;`,
     );
-    await open("Support.csv", "form", "4");
+    await open("Messages.csv", "form", "4");
     await shot("form-relation");
   });
 
   it("new record", async () => {
-    await open("Support.csv", "form", "1");
+    await open("Messages.csv", "form", "1");
     await browser.$(`${DB} .csvd-action-primary`).click();
     await pause(500);
     await shot("form-new");
   });
 
   it("form layout editor", async () => {
-    await open("Customers.csv", "form", "1");
+    await open("Brands.csv", "form", "1");
     await browser.$(`${DB} .csvd-action[aria-label="Edit form layout"]`).click();
     await pause(500);
     await shot("layout-editor");
@@ -128,9 +134,9 @@ describe("User Guide screenshots", () => {
   });
 
   it("search", async () => {
-    await open("Customers.csv", "table");
+    await open("Brands.csv", "table");
     await browser.$(`${DB} .csvd-action[aria-label^="Search"]`).click();
-    await browser.$(`${DB} .csvd-search-input`).setValue("consult");
+    await browser.$(`${DB} .csvd-search-input`).setValue("green");
     await pause(400);
     await shot("search");
     await browser.keys("Escape");
@@ -140,7 +146,7 @@ describe("User Guide screenshots", () => {
   it("field configurator", async () => {
     await obsidian(
       `await plugin.configureFields(app.vault.getAbstractFileByPath(args[0])); return true;`,
-      `${FOLDER}/Customers.csv`,
+      `${FOLDER}/Collaborations.csv`,
     );
     await pause(800);
     await shot("configure-database", ".modal");
@@ -148,7 +154,7 @@ describe("User Guide screenshots", () => {
     const target = rows.find ? rows : [];
     for (const r of target) {
       const text = await r.getText();
-      if (/Annual revenue/.test(text)) {
+      if (/^Fee/.test(text)) {
         await r.click();
         break;
       }
@@ -188,7 +194,7 @@ describe("User Guide screenshots", () => {
 
   it("dialogs and settings", async () => {
     if (mobile) return;
-    await open("Customers.csv", "card", "1");
+    await open("Brands.csv", "card", "1");
     await obsidian(
       `plugin.newDatabase(app.vault.getAbstractFileByPath(args[0])); return true;`,
       FOLDER,

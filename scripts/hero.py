@@ -70,10 +70,10 @@ def main() -> None:
 
     d.text((140, 280), "CSV Dashboard", font=font(118, bold=True), fill=(255, 255, 255))
     d.rounded_rectangle((146, 440, 146 + 120, 448), 4, fill=ACCENT)
-    lines = ["Your CSV files as databases —", "with cards, tables, forms", "and dashboards in Obsidian."]
+    lines = ["Clients, bookings and earnings —", "who booked what, at a glance.", "Plain CSV files, in Obsidian."]
     for i, line in enumerate(lines):
         d.text((146, 500 + i * 74), line, font=font(56), fill=(214, 208, 240))
-    chips = ["Typed fields", "Validation", "Relations", "Mobile"]
+    chips = ["Linked records", "Forms", "Dashboards", "Mobile"]
     x = 146
     for c in chips:
         f = font(34)

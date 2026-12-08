@@ -16,7 +16,7 @@ import { parseDashboard, splitRow, stripFrontmatter, WidgetBlock } from "../src/
 import { buildDashboardMarkdown, guessIcon } from "../src/dashboard/template";
 
 const ctx = { locale: "en-US", currency: "EUR", dateDisplay: "YYYY-MM-DD" };
-const DIR = join(__dirname, "../test/vaults/crm/Sample CRM");
+const DIR = join(__dirname, "fixtures/crm");
 const load = (name: string) =>
   Database.parse(readFileSync(join(DIR, name), "utf8"), { currency: "EUR", siblings: [] });
 
@@ -358,6 +358,9 @@ describe("Unit: dashboard template", () => {
   it("guesses icons from names", () => {
     expect(guessIcon("Customers")).toBe("users");
     expect(guessIcon("Support tickets")).toBe("life-buoy");
+    expect(guessIcon("Brands")).toBe("store");
+    expect(guessIcon("Collaborations")).toBe("handshake");
+    expect(guessIcon("Messages")).toBe("mail");
     expect(guessIcon("Misc")).toBe("table-2");
   });
 });

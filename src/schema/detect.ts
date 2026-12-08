@@ -56,7 +56,7 @@ const TAGS_HINT = /(tags|labels|categories|kategorien|skills|interests|schlagwor
 const TITLE_HINT =
   /^(name|fullname|title|subject|company|firma|titel|betreff|product|produkt|productname|companyname)$/;
 const SUBTITLE_HINT =
-  /(company|firma|email|role|position|status|category|kategorie|city|stadt|organization)/;
+  /(contact|format|company|firma|email|role|position|status|category|kategorie|city|stadt|organization)/;
 const ID_NAMES = new Set(["id", "key", "uuid", "nr", "no", "number", "recordid"]);
 
 const BOOLEAN_PAIRS: [string, string][] = [
@@ -280,7 +280,10 @@ function detectNumber(values: string[]): { type: "number" | "decimal"; sep: "." 
     const allThree = stripped.every((v) => /\.\d{3}$/.test(v));
     return { type: "decimal", sep: allThree ? "," : "." };
   }
-  if (stripped.every((v) => parseNumber(v) !== null)) return { type: "decimal", sep: "." };
+  // Only digits, signs, separators and spaces — "MIA10" is a code, not a number.
+  if (stripped.every((v) => /^[-+\d.,\s']+$/.test(v) && parseNumber(v) !== null)) {
+    return { type: "decimal", sep: "." };
+  }
   return null;
 }
 
