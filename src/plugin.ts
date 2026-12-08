@@ -1,12 +1,13 @@
 import { Menu, moment, Notice, Plugin, TAbstractFile, TFile, TFolder, normalizePath } from "obsidian";
 import { Database } from "./data/database";
 import { DatabaseStore, isCsv } from "./data/store";
-import { registerDashboards, createDashboardFor } from "./dashboard";
+import { registerDashboards, createDashboardFor, DashboardView } from "./dashboard";
 import { openSchemaEditor } from "./schemaEditor";
 import { FormatContext } from "./schema/format";
 import { ViewMode } from "./schema/types";
 import {
   DEFAULT_SETTINGS,
+  VIEW_TYPE_DASHBOARD,
   VIEW_TYPE_DATABASE,
   WidgetBaseSettings,
 } from "./settings/settings";
@@ -84,6 +85,9 @@ export default class WidgetBasePlugin extends Plugin {
 
   refreshViews(): void {
     this.openDatabaseViews().forEach((v) => v.render());
+    this.app.workspace.getLeavesOfType(VIEW_TYPE_DASHBOARD).forEach((l) => {
+      if (l.view instanceof DashboardView) void l.view.render();
+    });
   }
 
   /** Opens a database in the given view, optionally at a record. */
