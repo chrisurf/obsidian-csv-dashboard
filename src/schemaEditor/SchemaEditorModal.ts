@@ -241,7 +241,8 @@ export class SchemaEditorModal extends Modal implements EditorHost {
     el.tabIndex = 0;
     el.setAttr("role", "button");
     el.addEventListener("click", (e) => {
-      if (ignore && e.target instanceof Element && e.target.closest(ignore)) return;
+      const target = e.target as Node | null;
+      if (ignore && target?.instanceOf(Element) && target.closest(ignore)) return;
       fn();
     });
     el.addEventListener("keydown", (e) => {

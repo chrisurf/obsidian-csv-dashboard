@@ -136,7 +136,10 @@ stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
 ### Settings (`src/settings/`)
 
 `settings.ts` (interface, defaults, view-type ids, `csv-dashboard: true`
-key) and `SettingTab.ts` (Views, Saving, Formats, Databases list).
+key) and `SettingTab.ts` (Views, Saving, Formats, Databases list). The tab is
+declarative: `getSettingDefinitions()` (Obsidian 1.13+, searchable) with
+`get/setControlValue`; `display()` renders the same definitions for older
+versions. Add a setting there once, not twice.
 
 ### Directory map
 
@@ -178,6 +181,12 @@ scripts/                    # guide.ts (User Guide), hero.py (README hero image)
 - **Keep `\uXXXX` escapes as escapes.** The Write tool turns `\uXXXX` in
   source into literal characters; write such strings with an editor/shell
   or check the diff.
+- **Lint like Obsidian's community scan.** `eslint-plugin-obsidianmd` and
+  `typescript-eslint` stay current (the scan uses the latest), `no-unsafe-*`
+  and `ui/sentence-case` are errors, and `tsconfig.json` has `"types": []`
+  and `lib` ES2019 — the scan has no `@types/node`, so an API outside `lib`
+  (e.g. `flatMap` under ES2018) turns into "unsafe any" warnings there.
+  Tests use `tsconfig.test.json` (Jest and Node types).
 - **Use Obsidian-friendly APIs the linter enforces:** `window.setTimeout`,
   CSS classes / `setCssProps` instead of inline styles, Obsidian CSS
   variables only (light and dark themes).

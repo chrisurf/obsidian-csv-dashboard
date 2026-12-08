@@ -136,9 +136,12 @@ function textareaInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput
     text: opts.value,
     attr: { placeholder: opts.field.placeholder ?? "", rows: opts.compact ? "2" : "3" },
   });
+  // Measure at natural height (class), then fit the content (CSS variable).
   const grow = () => {
-    ta.setCssProps({ height: "auto" });
-    ta.setCssProps({ height: `${Math.min(ta.scrollHeight + 2, 480)}px` });
+    ta.addClass("is-measuring");
+    const height = Math.min(ta.scrollHeight + 2, 480);
+    ta.removeClass("is-measuring");
+    ta.setCssProps({ "--csvd-textarea-height": `${height}px` });
   };
   ta.addEventListener("input", () => {
     grow();

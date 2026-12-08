@@ -35,8 +35,8 @@ export function registerDashboards(plugin: CsvDashboardPlugin): void {
   // become dashboard view states, unless the user chose the note in this leaf.
   plugin.register(
     around(WorkspaceLeaf.prototype, {
-      setViewState(next) {
-        return function (this: WorkspaceLeaf, state: ViewState, eState?: unknown) {
+      setViewState(next: WorkspaceLeaf["setViewState"]) {
+        return function (this: WorkspaceLeaf, state: ViewState, eState?: unknown): Promise<void> {
           const path = state.state?.file;
           if (
             state.type === "markdown" &&
@@ -47,7 +47,7 @@ export function registerDashboards(plugin: CsvDashboardPlugin): void {
             const file = app.vault.getAbstractFileByPath(path);
             if (isDashboardFile(app, file)) state = { ...state, type: VIEW_TYPE_DASHBOARD };
           }
-          return next.call(this, state, eState);
+          return next.call(this, state, eState) as Promise<void>;
         };
       },
     }),

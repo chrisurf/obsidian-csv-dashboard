@@ -243,6 +243,33 @@ describe("CSV Dashboard smoke test", () => {
     await obsidian(`app.changeTheme("obsidian"); return true;`);
   });
 
+  it("shows its settings and saves a change", async () => {
+    // Obsidian 1.13+ renders the declarative definitions (searchable);
+    // older versions call display(), which renders the same definitions.
+    const info: { declarative: boolean | null; text: string } = await obsidian(`
+      app.setting.open();
+      app.setting.openTabById("csv-dashboard");
+      await new Promise((r) => setTimeout(r, 1000));
+      const tab = app.setting.pluginTabs.find((t) => t.id === "csv-dashboard");
+      const declarative = "settingItems" in tab ? tab.getSettingDefinitions().length > 0 : null;
+      return { declarative, text: app.setting.activeTab?.containerEl?.textContent ?? "" };
+    `);
+    for (const name of ["Open databases as", "Save automatically", "Currency", "Brands", "Books"]) {
+      expect(info.text).toContain(name);
+    }
+    expect(info.declarative).not.toBe(false);
+    await shot("settings");
+    const saved: boolean = await obsidian(`
+      const tab = app.setting.pluginTabs.find((t) => t.id === "csv-dashboard");
+      await tab.setControlValue("currency", "USD");
+      const ok = plugin.settings.currency === "USD" && tab.getControlValue("currency") === "USD";
+      await tab.setControlValue("currency", "EUR");
+      app.setting.close();
+      return ok;
+    `);
+    expect(saved).toBe(true);
+  });
+
   it("has no errors in the console", async () => {
     const logs: any[] = await browser.getLogs("browser").catch(() => []);
     const errors = logs.filter((l) => l.level === "SEVERE" && !/favicon|net::/.test(l.message));

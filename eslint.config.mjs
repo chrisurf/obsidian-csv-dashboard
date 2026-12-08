@@ -75,15 +75,13 @@ export default [
       // ui/sentence-case stays on, as in the recommended config the scanner
       // uses. Word UI text so it passes rather than disabling the rule.
       //
-      // Disabled deliberately:
-      // - The general "no-unsafe-* on any" family is broad type strictness,
-      //   not an Obsidian guideline; it mostly flags catch values.
-      //   We keep the Obsidian-relevant typed rules (e.g. no-floating-promises).
-      "@typescript-eslint/no-unsafe-member-access": "off",
-      "@typescript-eslint/no-unsafe-assignment": "off",
-      "@typescript-eslint/no-unsafe-call": "off",
-      "@typescript-eslint/no-unsafe-return": "off",
-      "@typescript-eslint/no-unsafe-argument": "off",
+      // The scanner reports the "no-unsafe-* on any" family as warnings on
+      // the community page, so they are errors here.
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
+      "@typescript-eslint/no-unsafe-argument": "error",
     },
   },
 ];
