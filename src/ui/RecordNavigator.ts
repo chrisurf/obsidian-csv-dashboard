@@ -13,10 +13,16 @@ export interface NavigatorOptions {
 }
 
 export function renderNavigator(parent: HTMLElement, opts: NavigatorOptions): HTMLElement {
-  const nav = parent.createDiv({ cls: "wb-nav", attr: { role: "navigation", "aria-label": "Records" } });
+  const nav = parent.createDiv({
+    cls: "wb-nav",
+    attr: { role: "navigation", "aria-label": "Records" },
+  });
   const { index, total } = opts;
   const btn = (icon: string, label: string, target: number, disabled: boolean) => {
-    const b = nav.createEl("button", { cls: "wb-nav-btn clickable-icon", attr: { "aria-label": label, type: "button" } });
+    const b = nav.createEl("button", {
+      cls: "wb-nav-btn clickable-icon",
+      attr: { "aria-label": label, type: "button" },
+    });
     setIcon(b, icon);
     b.toggleClass("is-disabled", disabled);
     if (disabled) b.setAttr("disabled", "true");
@@ -28,7 +34,10 @@ export function renderNavigator(parent: HTMLElement, opts: NavigatorOptions): HT
   btn("chevron-left", "Previous record", isNew ? total - 1 : index - 1, total === 0 || index === 0);
 
   const pos = nav.createDiv({ cls: "wb-nav-pos" });
-  const label = pos.createEl("button", { cls: "wb-nav-label", attr: { type: "button", "aria-label": "Go to record number" } });
+  const label = pos.createEl("button", {
+    cls: "wb-nav-label",
+    attr: { type: "button", "aria-label": "Go to record number" },
+  });
   if (isNew) label.setText(total ? `New · ${total} saved` : "New record");
   else if (total === 0) label.setText("No records");
   else {

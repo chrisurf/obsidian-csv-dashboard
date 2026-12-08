@@ -3,7 +3,15 @@
  * how each opens; writes a dashboard note and opens it.
  */
 
-import { App, ButtonComponent, DropdownComponent, Modal, Setting, TextComponent, TFile } from "obsidian";
+import {
+  App,
+  ButtonComponent,
+  DropdownComponent,
+  Modal,
+  Setting,
+  TextComponent,
+  TFile,
+} from "obsidian";
 import { Database } from "../data/database";
 import { ViewMode, VIEW_MODES } from "../schema/types";
 import { TemplateEntry } from "./template";
@@ -40,7 +48,10 @@ export class CreateDashboardModal extends Modal {
 
     const rows = this.candidates.map((c) => ({ ...c, include: true, openAs: this.defaultView }));
 
-    contentEl.createDiv({ cls: "setting-item-description", text: "Choose the databases to show and how a click opens them." });
+    contentEl.createDiv({
+      cls: "setting-item-description",
+      text: "Choose the databases to show and how a click opens them.",
+    });
     const list = contentEl.createDiv({ cls: "wb-create-dashboard-list" });
     const head = list.createDiv({ cls: "wb-create-dashboard-row wb-create-dashboard-head" });
     head.createSpan();
@@ -52,7 +63,10 @@ export class CreateDashboardModal extends Modal {
 
     for (const r of rows) {
       const row = list.createDiv({ cls: "wb-create-dashboard-row" });
-      const check = row.createEl("input", { type: "checkbox", attr: { "aria-label": `Include ${r.file.name}` } });
+      const check = row.createEl("input", {
+        type: "checkbox",
+        attr: { "aria-label": `Include ${r.file.name}` },
+      });
       check.checked = true;
       const nameCell = row.createDiv({ cls: "wb-create-dashboard-name" });
       const text = new TextComponent(nameCell).setValue(r.name).onChange((v) => (r.name = v));

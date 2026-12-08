@@ -194,13 +194,7 @@ export const TYPE_INFO: Record<FieldType, TypeInfo> = {
 };
 
 export const MEDIA_TYPES: FieldType[] = ["image", "audio", "video", "file"];
-export const NUMERIC_TYPES: FieldType[] = [
-  "number",
-  "decimal",
-  "currency",
-  "percent",
-  "rating",
-];
+export const NUMERIC_TYPES: FieldType[] = ["number", "decimal", "currency", "percent", "rating"];
 export const DATE_TYPES: FieldType[] = ["date", "datetime", "time"];
 
 export const ALL_VISIBLE: FieldVisibility = {

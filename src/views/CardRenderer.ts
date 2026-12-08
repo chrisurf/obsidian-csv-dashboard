@@ -28,11 +28,18 @@ export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): 
       fallbackName: title,
     });
   } else if (!imageField) {
-    renderMedia(ctx.app, hero.createDiv({ cls: "wb-card-image is-avatar-only" }), "", ctx.file.path, "image", {
-      cls: "wb-card-img",
-      avatar: true,
-      fallbackName: title,
-    });
+    renderMedia(
+      ctx.app,
+      hero.createDiv({ cls: "wb-card-image is-avatar-only" }),
+      "",
+      ctx.file.path,
+      "image",
+      {
+        cls: "wb-card-img",
+        avatar: true,
+        fallbackName: title,
+      },
+    );
   }
   const head = hero.createDiv({ cls: "wb-card-head" });
   head.createEl("h2", { cls: "wb-card-title", text: title });
@@ -40,19 +47,26 @@ export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): 
   const subField = subKey ? db.field(subKey) : undefined;
   if (subField) {
     const v = db.get(row, subField.key);
-    if (v.trim()) head.createDiv({ cls: "wb-card-subtitle", text: displayValue(v, subField, ctx.fmt) });
+    if (v.trim())
+      head.createDiv({ cls: "wb-card-subtitle", text: displayValue(v, subField, ctx.fmt) });
   }
   // Choice fields as status chips under the title.
   const chips = head.createDiv({ cls: "wb-chips wb-card-chips" });
   for (const f of schema.fields) {
     if (f.type !== "select" || !f.visible.card) continue;
     const v = db.get(row, f.key).trim();
-    if (v) renderChip(chips, v, f.options?.find((o) => o.value === v)?.color).setAttr("aria-label", fieldLabel(f));
+    if (v)
+      renderChip(chips, v, f.options?.find((o) => o.value === v)?.color).setAttr(
+        "aria-label",
+        fieldLabel(f),
+      );
   }
   if (!chips.childElementCount) chips.remove();
 
   // --- Sections ------------------------------------------------------------------
-  const skip = new Set([schema.titleField, schema.subtitleField, schema.imageField].filter(Boolean));
+  const skip = new Set(
+    [schema.titleField, schema.subtitleField, schema.imageField].filter(Boolean),
+  );
   for (const section of schema.layout.sections) {
     const items = section.items
       .map((it) => ({ it, f: db.field(it.key) }))
@@ -83,7 +97,9 @@ function renderBacklinks(ctx: ViewContext, parent: HTMLElement, row: number): vo
   if (!ctx.db.schema.idField) return;
   for (const link of ctx.backlinks()) {
     const { db, field, file } = link;
-    const rows = [...Array(db.size).keys()].filter((r) => splitList(db.get(r, field.key)).includes(myId));
+    const rows = [...Array(db.size).keys()].filter((r) =>
+      splitList(db.get(r, field.key)).includes(myId),
+    );
     const sec = parent.createDiv({ cls: "wb-card-section wb-backlinks" });
     const head = sec.createDiv({ cls: "wb-section-title wb-backlinks-head" });
     setIcon(head.createSpan({ cls: "wb-backlinks-icon" }), db.schema.icon ?? "link-2");
@@ -91,7 +107,10 @@ function renderBacklinks(ctx: ViewContext, parent: HTMLElement, row: number): vo
     head.createSpan({ cls: "wb-count", text: String(rows.length) });
     const add = head.createEl("button", {
       cls: "clickable-icon wb-backlinks-add",
-      attr: { "aria-label": `New ${db.schema.recordName?.toLowerCase() ?? "record"} for this ${ctx.db.schema.recordName?.toLowerCase() ?? "record"}`, type: "button" },
+      attr: {
+        "aria-label": `New ${db.schema.recordName?.toLowerCase() ?? "record"} for this ${ctx.db.schema.recordName?.toLowerCase() ?? "record"}`,
+        type: "button",
+      },
     });
     setIcon(add, "plus");
     add.addEventListener("click", () => ctx.newLinkedRecord(file, { [field.key]: myId }));
@@ -102,12 +121,16 @@ function renderBacklinks(ctx: ViewContext, parent: HTMLElement, row: number): vo
     }
     const list = sec.createDiv({ cls: "wb-backlinks-list" });
     const sub = db.schema.subtitleField ? db.field(db.schema.subtitleField) : undefined;
-    const status = db.schema.fields.find((f) => f.type === "select" && f.visible.card && f.key !== sub?.key);
+    const status = db.schema.fields.find(
+      (f) => f.type === "select" && f.visible.card && f.key !== sub?.key,
+    );
     const titleKey = db.schema.titleField;
     const date = db.schema.fields.find(
       (f) => (f.type === "date" || f.type === "datetime") && f.visible.card && f.key !== titleKey,
     );
-    const amount = db.schema.fields.find((f) => f.type === "currency" && f.visible.card && f.key !== titleKey);
+    const amount = db.schema.fields.find(
+      (f) => f.type === "currency" && f.visible.card && f.key !== titleKey,
+    );
     for (const r of rows.slice(0, 50)) {
       const item = list.createDiv({ cls: "wb-backlink" });
       const main = item.createDiv({ cls: "wb-backlink-main" });

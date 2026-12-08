@@ -3,7 +3,16 @@
  * and Markdown. Read-only — the note itself is edited in the Markdown view.
  */
 
-import { Component, Keymap, MarkdownRenderer, Menu, setIcon, TextFileView, TFile, WorkspaceLeaf } from "obsidian";
+import {
+  Component,
+  Keymap,
+  MarkdownRenderer,
+  Menu,
+  setIcon,
+  TextFileView,
+  TFile,
+  WorkspaceLeaf,
+} from "obsidian";
 import { Database } from "../data/database";
 import { isCsv } from "../data/store";
 import type WidgetBasePlugin from "../plugin";
@@ -21,7 +30,14 @@ import {
   topRecords,
   WidgetError,
 } from "./aggregate";
-import { DatabaseEntry, DashboardBlock, linkText, parseDashboard, stripFrontmatter, WidgetBlock } from "./parse";
+import {
+  DatabaseEntry,
+  DashboardBlock,
+  linkText,
+  parseDashboard,
+  stripFrontmatter,
+  WidgetBlock,
+} from "./parse";
 import { showAsNote } from "./switch";
 
 const PALETTE = CHOICE_COLORS.filter((c) => c !== "gray");
@@ -41,7 +57,11 @@ interface Source {
   name: string;
 }
 
-function clickable(el: HTMLElement, label: string, onClick: (evt: MouseEvent | KeyboardEvent) => void): void {
+function clickable(
+  el: HTMLElement,
+  label: string,
+  onClick: (evt: MouseEvent | KeyboardEvent) => void,
+): void {
   el.addClass("wb-clickable");
   el.setAttr("tabindex", "0");
   el.setAttr("role", "button");
@@ -76,7 +96,8 @@ export class DashboardView extends TextFileView {
       if (!a) return;
       evt.preventDefault();
       const href = a.getAttribute("data-href") ?? a.getAttribute("href");
-      if (href) void this.app.workspace.openLinkText(href, this.file?.path ?? "", Keymap.isModEvent(evt));
+      if (href)
+        void this.app.workspace.openLinkText(href, this.file?.path ?? "", Keymap.isModEvent(evt));
     });
     this.registerDomEvent(this.contentEl, "mouseover", (evt) => {
       const a = (evt.target as HTMLElement).closest("a.internal-link");
@@ -175,12 +196,20 @@ export class DashboardView extends TextFileView {
       if (blocks.length === 0) {
         const empty = root.createDiv({ cls: "wb-dashboard-empty" });
         setIcon(empty.createDiv({ cls: "wb-dashboard-empty-icon" }), "layout-dashboard");
-        empty.createDiv({ text: "This dashboard is empty. Open it as a note to add databases and widgets." });
+        empty.createDiv({
+          text: "This dashboard is empty. Open it as a note to add databases and widgets.",
+        });
       }
       let grid: HTMLElement | null = null;
       for (const block of blocks) {
         if (block.kind !== "widget") grid = null;
-        await this.renderBlock(block, root, file, child, () => (grid ??= root.createDiv({ cls: "wb-widgets" })));
+        await this.renderBlock(
+          block,
+          root,
+          file,
+          child,
+          () => (grid ??= root.createDiv({ cls: "wb-widgets" })),
+        );
         if (id !== this.renderId) break;
       }
     } catch (e) {
@@ -249,8 +278,19 @@ export class DashboardView extends TextFileView {
     return { file, db, name: db.schema.name?.trim() || file.basename };
   }
 
-  private openDatabase(file: TFile, mode: ViewMode, evt?: MouseEvent | KeyboardEvent, record?: string, newRecord?: boolean): void {
-    void this.plugin.openDatabase(file, { mode, record, newRecord, newLeaf: !!Keymap.isModEvent(evt) });
+  private openDatabase(
+    file: TFile,
+    mode: ViewMode,
+    evt?: MouseEvent | KeyboardEvent,
+    record?: string,
+    newRecord?: boolean,
+  ): void {
+    void this.plugin.openDatabase(file, {
+      mode,
+      record,
+      newRecord,
+      newLeaf: !!Keymap.isModEvent(evt),
+    });
   }
 
   // --- Database tiles --------------------------------------------------------
@@ -282,7 +322,10 @@ export class DashboardView extends TextFileView {
 
     const actions = tile.createDiv({ cls: "wb-db-tile-actions" });
     const action = (icon: string, label: string, run: (evt: MouseEvent) => void) => {
-      const b = actions.createEl("button", { cls: "clickable-icon wb-db-tile-action", attr: { "aria-label": label } });
+      const b = actions.createEl("button", {
+        cls: "clickable-icon wb-db-tile-action",
+        attr: { "aria-label": label },
+      });
       setIcon(b, icon);
       b.addEventListener("click", (evt) => {
         evt.stopPropagation();
@@ -342,47 +385,81 @@ export class DashboardView extends TextFileView {
     this.header(card, title, w.props.icon);
     card.createDiv({ cls: "wb-metric-value", text: formatResult(res, ctx) });
     card.createDiv({ cls: "wb-widget-caption", text: w.props.caption ?? this.caption(res, src) });
-    clickable(card, `Open ${src.name} as table`, (evt) => this.openDatabase(src.file, "table", evt));
+    clickable(card, `Open ${src.name} as table`, (evt) =>
+      this.openDatabase(src.file, "table", evt),
+    );
   }
 
   private caption(res: AggregateResult, src: Source): string {
     const nf = new Intl.NumberFormat(this.ctx().locale);
     const noun = res.total === 1 ? "record" : "records";
-    if (res.op === "count") return res.filtered ? `of ${nf.format(res.total)} ${noun} in ${src.name}` : `${noun} in ${src.name}`;
+    if (res.op === "count")
+      return res.filtered
+        ? `of ${nf.format(res.total)} ${noun} in ${src.name}`
+        : `${noun} in ${src.name}`;
     const what = `${OP_LABEL[res.op] ?? res.op} of ${res.field ? fieldLabel(res.field) : "values"}`;
-    return res.filtered ? `${what} · ${nf.format(res.matched)} of ${nf.format(res.total)} ${noun}` : what;
+    return res.filtered
+      ? `${what} · ${nf.format(res.matched)} of ${nf.format(res.total)} ${noun}`
+      : what;
   }
 
   /** ID → record title of a relation's target database, for labels. */
-  private async relationTitles(field: FieldSchema, src: Source): Promise<Map<string, string> | null> {
+  private async relationTitles(
+    field: FieldSchema,
+    src: Source,
+  ): Promise<Map<string, string> | null> {
     if (field.type !== "relation" || !field.relation?.target) return null;
     try {
       const target = await this.source(field.relation.target, src.file);
       const map = new Map<string, string>();
       const show = field.relation.displayField;
-      for (let r = 0; r < target.db.size; r++) map.set(target.db.idOf(r).trim(), target.db.title(r, this.ctx(), show));
+      for (let r = 0; r < target.db.size; r++)
+        map.set(target.db.idOf(r).trim(), target.db.title(r, this.ctx(), show));
       return map;
     } catch {
       return null;
     }
   }
 
-  private async renderChart(card: HTMLElement, w: WidgetBlock, title: string, src: Source): Promise<void> {
+  private async renderChart(
+    card: HTMLElement,
+    w: WidgetBlock,
+    title: string,
+    src: Source,
+  ): Promise<void> {
     const ctx = this.ctx();
     const limit = Number(w.props.limit) || 8;
-    const res = groupBy(src.db, { group: w.props.group ?? w.props.by ?? "", value: w.props.value, where: w.props.where, limit }, ctx);
+    const res = groupBy(
+      src.db,
+      {
+        group: w.props.group ?? w.props.by ?? "",
+        value: w.props.value,
+        where: w.props.where,
+        limit,
+      },
+      ctx,
+    );
     const titles = await this.relationTitles(res.field, src);
     const groups: Group[] = res.groups.map((g) => ({ ...g, label: titles?.get(g.key) ?? g.label }));
     const shown = groups.reduce((s, g) => s + g.value, 0);
     if (res.hidden > 0 && (res.op === "count" || res.op === "sum") && res.total > shown) {
-      groups.push({ key: "__other__", label: `Other (${res.hidden})`, value: res.total - shown, color: "gray" });
+      groups.push({
+        key: "__other__",
+        label: `Other (${res.hidden})`,
+        value: res.total - shown,
+        color: "gray",
+      });
     }
-    const colors = groups.map((g, i) => (g.key === "" ? "gray" : (g.color ?? PALETTE[i % PALETTE.length])));
+    const colors = groups.map((g, i) =>
+      g.key === "" ? "gray" : (g.color ?? PALETTE[i % PALETTE.length]),
+    );
     const fmt = (n: number) => formatNumber(n, res.valueField, ctx);
 
     this.header(card, title, w.props.icon);
     const kind = (w.props.type ?? "bar").toLowerCase();
-    clickable(card, `Open ${src.name} as table`, (evt) => this.openDatabase(src.file, "table", evt));
+    clickable(card, `Open ${src.name} as table`, (evt) =>
+      this.openDatabase(src.file, "table", evt),
+    );
     if (groups.length === 0) {
       card.createDiv({ cls: "wb-widget-caption", text: "No records" });
       return;
@@ -393,7 +470,10 @@ export class DashboardView extends TextFileView {
       const body = card.createDiv({ cls: "wb-donut-body" });
       const figure = body.createDiv({ cls: "wb-donut" });
       const total = groups.reduce((s, g) => s + Math.max(0, g.value), 0);
-      const svg = figure.createSvg("svg", { cls: "wb-donut-svg", attr: { viewBox: "0 0 42 42", role: "img", "aria-label": title } });
+      const svg = figure.createSvg("svg", {
+        cls: "wb-donut-svg",
+        attr: { viewBox: "0 0 42 42", role: "img", "aria-label": title },
+      });
       const circle = { cx: "21", cy: "21", r: "15.9155", fill: "none" };
       svg.createSvg("circle", { cls: "wb-donut-track", attr: circle });
       let offset = 0;
@@ -402,14 +482,21 @@ export class DashboardView extends TextFileView {
         if (pct <= 0) return;
         const seg = svg.createSvg("circle", {
           cls: ["wb-donut-segment", `wb-color-${colors[i]}`],
-          attr: { ...circle, "stroke-dasharray": `${pct} ${100 - pct}`, "stroke-dashoffset": String(25 - offset) },
+          attr: {
+            ...circle,
+            "stroke-dasharray": `${pct} ${100 - pct}`,
+            "stroke-dashoffset": String(25 - offset),
+          },
         });
         seg.createSvg("title").textContent = `${g.label}: ${fmt(g.value)}`;
         offset += pct;
       });
       const center = figure.createDiv({ cls: "wb-donut-center" });
       center.createDiv({ cls: "wb-donut-total", text: fmt(res.total) });
-      center.createDiv({ cls: "wb-donut-label", text: res.op === "count" ? (res.total === 1 ? "record" : "records") : "total" });
+      center.createDiv({
+        cls: "wb-donut-label",
+        text: res.op === "count" ? (res.total === 1 ? "record" : "records") : "total",
+      });
 
       const legend = body.createDiv({ cls: "wb-legend" });
       groups.forEach((g, i) => {
@@ -434,7 +521,12 @@ export class DashboardView extends TextFileView {
     });
   }
 
-  private async renderList(card: HTMLElement, w: WidgetBlock, title: string, src: Source): Promise<void> {
+  private async renderList(
+    card: HTMLElement,
+    w: WidgetBlock,
+    title: string,
+    src: Source,
+  ): Promise<void> {
     const ctx = this.ctx();
     const { db, file } = src;
     const res = topRecords(db, {
@@ -444,7 +536,10 @@ export class DashboardView extends TextFileView {
       where: w.props.where,
     });
     const head = this.header(card, title, w.props.icon);
-    const more = head.createEl("button", { cls: "clickable-icon wb-widget-head-action", attr: { "aria-label": `Open ${src.name} as table` } });
+    const more = head.createEl("button", {
+      cls: "clickable-icon wb-widget-head-action",
+      attr: { "aria-label": `Open ${src.name} as table` },
+    });
     setIcon(more, "table");
     more.addEventListener("click", (evt) => this.openDatabase(file, "table", evt));
 
@@ -454,7 +549,8 @@ export class DashboardView extends TextFileView {
     }
     const columns = res.columns.map((key) => ({ key, field: db.field(key) }));
     const relations = new Map<string, Map<string, string> | null>();
-    for (const c of columns) if (c.field) relations.set(c.key, await this.relationTitles(c.field, src));
+    for (const c of columns)
+      if (c.field) relations.set(c.key, await this.relationTitles(c.field, src));
 
     const list = card.createDiv({ cls: "wb-list" });
     for (const row of res.rows) {
@@ -474,7 +570,11 @@ export class DashboardView extends TextFileView {
             ? displayValue(raw, c.field, ctx)
             : raw;
         if (!text) continue;
-        cells.createSpan({ cls: "wb-list-cell", text, attr: { title: c.field ? fieldLabel(c.field) : c.key } });
+        cells.createSpan({
+          cls: "wb-list-cell",
+          text,
+          attr: { title: c.field ? fieldLabel(c.field) : c.key },
+        });
       }
     }
     if (res.matched > res.rows.length) {
@@ -493,10 +593,17 @@ export class DashboardView extends TextFileView {
     let goalText: string;
     if (fixed !== null) {
       goal = fixed;
-      goalText = formatNumber(fixed, value.op === "count" || value.op === "unique" ? undefined : value.field, ctx);
+      goalText = formatNumber(
+        fixed,
+        value.op === "count" || value.op === "unique" ? undefined : value.field,
+        ctx,
+      );
     } else {
       // Without a goal: the same value over all records (e.g. closed of all tickets).
-      const goalRes = aggregate(src.db, w.props.goal || (value.op === "count" ? "count" : w.props.value));
+      const goalRes = aggregate(
+        src.db,
+        w.props.goal || (value.op === "count" ? "count" : w.props.value),
+      );
       goal = goalRes.value;
       goalText = formatResult(goalRes, ctx);
     }
@@ -511,11 +618,18 @@ export class DashboardView extends TextFileView {
     line.createSpan({ cls: "wb-progress-pct", text: `${pct} %` });
     const track = card.createDiv({
       cls: "wb-progress-track",
-      attr: { role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct) },
+      attr: {
+        role: "progressbar",
+        "aria-valuemin": "0",
+        "aria-valuemax": "100",
+        "aria-valuenow": String(pct),
+      },
     });
     const fill = track.createDiv({ cls: `wb-progress-fill${ratio >= 1 ? " is-complete" : ""}` });
     fill.setCssProps({ "--wb-bar-size": `${Math.max(0, Math.min(100, ratio * 100))}%` });
     if (w.props.caption) card.createDiv({ cls: "wb-widget-caption", text: w.props.caption });
-    clickable(card, `Open ${src.name} as table`, (evt) => this.openDatabase(src.file, "table", evt));
+    clickable(card, `Open ${src.name} as table`, (evt) =>
+      this.openDatabase(src.file, "table", evt),
+    );
   }
 }

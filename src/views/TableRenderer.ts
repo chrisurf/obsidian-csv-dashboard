@@ -84,7 +84,10 @@ export class TableRenderer {
       const ind = inner.createSpan({ cls: "wb-th-sort" });
       if (sort) setIcon(ind, sort === "asc" ? "arrow-up" : "arrow-down");
       th.toggleClass("is-sorted", !!sort);
-      th.setAttr("aria-sort", sort === "asc" ? "ascending" : sort === "desc" ? "descending" : "none");
+      th.setAttr(
+        "aria-sort",
+        sort === "asc" ? "ascending" : sort === "desc" ? "descending" : "none",
+      );
       th.addEventListener("click", () => {
         const next = !sort ? "asc" : sort === "asc" ? "desc" : null;
         this.host.setSort(next ? { key: f.key, dir: next } : null);
@@ -102,7 +105,9 @@ export class TableRenderer {
     const shown = this.order.length;
     foot.createSpan({
       cls: "wb-table-count",
-      text: this.host.filter ? `${shown} of ${db.size} records` : `${db.size} ${db.size === 1 ? "record" : "records"}`,
+      text: this.host.filter
+        ? `${shown} of ${db.size} records`
+        : `${db.size} ${db.size === 1 ? "record" : "records"}`,
     });
 
     if (this.host.focusRow !== null) this.scrollToRow(this.host.focusRow);
@@ -131,7 +136,10 @@ export class TableRenderer {
     this.observer?.disconnect();
     if (this.rendered < this.order.length) {
       const sentinel = this.tbody.createEl("tr", { cls: "wb-sentinel" });
-      sentinel.createEl("td", { attr: { colspan: String(this.fields.length + 1) }, text: "Loading more…" });
+      sentinel.createEl("td", {
+        attr: { colspan: String(this.fields.length + 1) },
+        text: "Loading more…",
+      });
       this.observer = new IntersectionObserver((entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           sentinel.remove();
@@ -150,7 +158,10 @@ export class TableRenderer {
 
     const num = tr.createEl("td", { cls: "wb-td-num" });
     num.createSpan({ cls: "wb-row-num", text: String(row + 1) });
-    const open = num.createEl("button", { cls: "wb-row-open clickable-icon", attr: { "aria-label": "Open record", type: "button" } });
+    const open = num.createEl("button", {
+      cls: "wb-row-open clickable-icon",
+      attr: { "aria-label": "Open record", type: "button" },
+    });
     setIcon(open, "maximize-2");
     open.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -176,7 +187,11 @@ export class TableRenderer {
     const v = this.ctx.db.get(row, f.key);
     if (f.type === "boolean" && !f.readonly) {
       const b = fieldBoolean(v, f) ?? false;
-      const box = td.createEl("input", { type: "checkbox", cls: "wb-checkbox", attr: { "aria-label": fieldLabel(f) } });
+      const box = td.createEl("input", {
+        type: "checkbox",
+        cls: "wb-checkbox",
+        attr: { "aria-label": fieldLabel(f) },
+      });
       box.checked = b;
       box.addEventListener("click", (e) => e.stopPropagation());
       box.addEventListener("change", () => {
@@ -252,10 +267,25 @@ export class TableRenderer {
   private rowMenu(row: number): Menu {
     const name = this.ctx.db.schema.recordName?.toLowerCase() ?? "record";
     const menu = new Menu();
-    menu.addItem((i) => i.setTitle("Open as card").setIcon("id-card").onClick(() => this.host.open(row, "card")));
-    menu.addItem((i) => i.setTitle("Edit in form").setIcon("pencil").onClick(() => this.host.open(row, "form")));
+    menu.addItem((i) =>
+      i
+        .setTitle("Open as card")
+        .setIcon("id-card")
+        .onClick(() => this.host.open(row, "card")),
+    );
+    menu.addItem((i) =>
+      i
+        .setTitle("Edit in form")
+        .setIcon("pencil")
+        .onClick(() => this.host.open(row, "form")),
+    );
     menu.addSeparator();
-    menu.addItem((i) => i.setTitle(`Duplicate ${name}`).setIcon("copy").onClick(() => this.host.duplicate(row)));
+    menu.addItem((i) =>
+      i
+        .setTitle(`Duplicate ${name}`)
+        .setIcon("copy")
+        .onClick(() => this.host.duplicate(row)),
+    );
     menu.addItem((i) => {
       i.setTitle(`Delete ${name}`)
         .setIcon("trash-2")

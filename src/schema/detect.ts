@@ -53,8 +53,10 @@ const CURRENCY_SYMBOL: Record<string, string> = {
   GBP: "GBP",
 };
 const TAGS_HINT = /(tags|labels|categories|kategorien|skills|interests|schlagworte)/;
-const TITLE_HINT = /^(name|fullname|title|subject|company|firma|titel|betreff|product|produkt|productname|companyname)$/;
-const SUBTITLE_HINT = /(company|firma|email|role|position|status|category|kategorie|city|stadt|organization)/;
+const TITLE_HINT =
+  /^(name|fullname|title|subject|company|firma|titel|betreff|product|produkt|productname|companyname)$/;
+const SUBTITLE_HINT =
+  /(company|firma|email|role|position|status|category|kategorie|city|stadt|organization)/;
 const ID_NAMES = new Set(["id", "key", "uuid", "nr", "no", "number", "recordid"]);
 
 const BOOLEAN_PAIRS: [string, string][] = [
@@ -175,7 +177,8 @@ export function detectField(key: string, values: string[], opts: DetectOptions =
   if (currency || (number && CURRENCY_HINT.test(n) && number.type !== "number")) {
     field.type = "currency";
     field.currency = currency ?? opts.currency;
-    field.decimalSeparator = number?.sep ?? (filled.some((v) => /\d,\d{1,2}\b/.test(v)) ? "," : ".");
+    field.decimalSeparator =
+      number?.sep ?? (filled.some((v) => /\d,\d{1,2}\b/.test(v)) ? "," : ".");
     field.decimals = 2;
     return field;
   }
@@ -255,7 +258,8 @@ function detectDateFormat(values: string[], formats: string[]): string | null {
 function detectCurrency(values: string[]): string | null {
   let code: string | null = null;
   for (const v of values) {
-    const m = /^(€|\$|£|¥|CHF|EUR|USD|GBP)\s?[-\d.,\s]+$|^[-\d.,\s]+\s?(€|\$|£|¥|CHF|EUR|USD|GBP)$/.exec(v);
+    const m =
+      /^(€|\$|£|¥|CHF|EUR|USD|GBP)\s?[-\d.,\s]+$|^[-\d.,\s]+\s?(€|\$|£|¥|CHF|EUR|USD|GBP)$/.exec(v);
     if (!m) return null;
     const sym = m[1] ?? m[2];
     code = CURRENCY_SYMBOL[sym] ?? code;
@@ -283,7 +287,10 @@ function detectNumber(values: string[]): { type: "number" | "decimal"; sep: "." 
 /** Singular/plural-insensitive base name of a CSV file, e.g. "customer". */
 export function entityName(file: string): string {
   const base = norm(file.replace(/^.*\//, "").replace(/\.csv$/i, ""));
-  return base.replace(/(ies)$/, "y").replace(/(ses|xes)$/, (m) => m.slice(0, -2)).replace(/s$/, "");
+  return base
+    .replace(/(ies)$/, "y")
+    .replace(/(ses|xes)$/, (m) => m.slice(0, -2))
+    .replace(/s$/, "");
 }
 
 function detectRelation(

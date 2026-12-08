@@ -72,7 +72,10 @@ export function parseDashboard(body: string): DashboardBlock[] {
   let fence: string | null = null;
 
   const flush = () => {
-    const text = markdown.join("\n").replace(/^\s*\n/, "").trimEnd();
+    const text = markdown
+      .join("\n")
+      .replace(/^\s*\n/, "")
+      .trimEnd();
     if (text.trim() !== "") blocks.push({ kind: "markdown", text });
     markdown = [];
   };
@@ -85,7 +88,8 @@ export function parseDashboard(body: string): DashboardBlock[] {
     const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line);
     if (fence) {
       markdown.push(line);
-      if (fenceMatch && fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length) fence = null;
+      if (fenceMatch && fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length)
+        fence = null;
       i++;
       continue;
     }
@@ -278,7 +282,9 @@ function parseDatabaseTable(lines: string[]): DatabaseEntry[] | null {
     const nameCell = nameCol >= 0 && nameCol !== fileCol ? (cells[nameCol] ?? "") : "";
     const nameLink = cellLink(nameCell);
     const name =
-      (nameLink ? (nameLink.alias ?? baseName(nameLink.target)) : nameCell.replace(/[*_`]/g, "").trim()) ||
+      (nameLink
+        ? (nameLink.alias ?? baseName(nameLink.target))
+        : nameCell.replace(/[*_`]/g, "").trim()) ||
       link.alias ||
       baseName(link.target);
     const entry: DatabaseEntry = { name, target: link.target };

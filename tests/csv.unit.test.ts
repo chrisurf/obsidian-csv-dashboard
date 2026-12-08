@@ -19,9 +19,14 @@ describe("Unit: csv", () => {
   });
 
   it("round-trips the format: BOM, CRLF, no trailing newline", () => {
-    const text = "\ufeffa;b\r\n1;\"x;y\"";
+    const text = '\ufeffa;b\r\n1;"x;y"';
     const parsed = parseCsv(text);
-    expect(parsed.format).toEqual({ delimiter: ";", newline: "\r\n", bom: true, trailingNewline: false });
+    expect(parsed.format).toEqual({
+      delimiter: ";",
+      newline: "\r\n",
+      bom: true,
+      trailingNewline: false,
+    });
     expect(serializeCsv(parsed.rows, parsed.format)).toBe(text);
   });
 

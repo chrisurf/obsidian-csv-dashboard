@@ -1,4 +1,4 @@
-# CSV Dashboard — Concept
+# WidgetBase — Concept
 
 > Turn CSV files in your Obsidian vault into small relational databases with a
 > table, a form and a card view — and tie them together with a dashboard
@@ -21,12 +21,12 @@ field, readable by every spreadsheet and script. What is missing in Obsidian is
 the **database experience** around it:
 
 - the CSV is not even visible in the file explorer by default,
-- there is no way to say *what* a column is (a date, an amount in EUR, a phone
+- there is no way to say _what_ a column is (a date, an amount in EUR, a phone
   number, a link to another table),
 - there is no comfortable way to enter or browse records on a phone,
 - and there is no overview across several related tables.
 
-CSV Dashboard adds exactly that, while the data stays a plain CSV file.
+WidgetBase adds exactly that, while the data stays a plain CSV file.
 
 **Scope of the first version:** CSV files only. Rendering folders of Markdown
 notes as records is intentionally left out.
@@ -42,7 +42,7 @@ Plain text cannot truly hide anything, so the plugin uses the least intrusive
 form there is: **one single first line**
 
 ```
-#csv-dashboard:v1:eyJ2ZXJzaW9uIjoxLCJmaWVsZHMiOlt7…
+#widgetbase:v1:eyJ2ZXJzaW9uIjoxLCJmaWVsZHMiOlt7…
 ```
 
 - It is compact base64 (URL-safe) of a JSON document, so it contains no comma,
@@ -55,14 +55,14 @@ form there is: **one single first line**
 
 ## 3. Views of a database
 
-Opening a `.csv` file shows the CSV Dashboard view. A segmented switch at the top
+Opening a `.csv` file shows the WidgetBase view. A segmented switch at the top
 changes between three views; the default view is a setting.
 
-| View      | Purpose                                                         | Editable |
-| --------- | --------------------------------------------------------------- | -------- |
-| **Table** | Spreadsheet-like overview: sort, scan, edit cells inline.       | yes      |
-| **Form**  | One record at a time, laid out as a responsive form for quick entry. | yes |
-| **Card**  | One record at a time as a clean, read-only profile with images, audio and video rendered. | no |
+| View      | Purpose                                                                                   | Editable |
+| --------- | ----------------------------------------------------------------------------------------- | -------- |
+| **Table** | Spreadsheet-like overview: sort, scan, edit cells inline.                                 | yes      |
+| **Form**  | One record at a time, laid out as a responsive form for quick entry.                      | yes      |
+| **Card**  | One record at a time as a clean, read-only profile with images, audio and video rendered. | no       |
 
 Shared by all three:
 
@@ -70,10 +70,10 @@ Shared by all three:
   across all fields, see how many records match, step through matches, jump to
   the record (table: scroll + highlight the row; form/card: show the record).
 - **Record navigator** at the bottom (form and card): first · previous ·
-  "12 of 240" (tap to jump to a number) · next · last, plus *New record*.
+  "12 of 240" (tap to jump to a number) · next · last, plus _New record_.
 - The **⋯ menu** of the tab (and the file's context menu in the explorer)
-  offers *Configure fields*, *Edit form layout*, *Create dashboard*, *Export
-  clean CSV*.
+  offers _Configure fields_, _Edit form layout_, _Create dashboard_, _Export
+  clean CSV_.
 - Fully responsive: desktop, tablet and phone, using container queries so the
   layout follows the width of the pane, not of the screen.
 
@@ -81,38 +81,38 @@ Shared by all three:
 
 ### 4.1 Types
 
-| Type          | Stored as                         | Form input              | Card / table display         |
-| ------------- | --------------------------------- | ----------------------- | ---------------------------- |
-| Text          | text                              | text box                | text                         |
-| Long text     | text (may contain line breaks)    | auto-growing text area  | paragraph(s)                 |
-| Number        | integer                           | numeric                 | grouped digits               |
-| Decimal       | number, configurable separator    | numeric                 | locale format                |
-| Currency      | number, configurable separator    | numeric + currency sign | `€ 1,250.00` per locale      |
-| Percent       | number                            | numeric + `%`           | `12.5 %`                     |
-| Yes / No      | configurable pair (true/false, yes/no, 1/0, ja/nein …) | toggle | ✓ / – |
-| Date          | configurable format (ISO default) | date picker             | configurable display format  |
-| Date & time   | configurable format               | date-time picker        | configurable display format  |
-| Time          | `HH:mm`                           | time picker             | `HH:mm`                      |
-| Email         | text                              | email keyboard          | mailto link                  |
-| Phone         | text                              | phone keyboard          | tel link                     |
-| URL           | text                              | url keyboard            | link                         |
-| Choice        | one value                         | dropdown with search, *add new value* | colored chip   |
-| Multiple choice | values separated by `, `        | chip picker with search, *add new* | chips             |
-| Rating        | 0–5                               | stars                   | stars                        |
-| Image / Audio / Video / File | vault path, `[[wikilink]]` or URL | path + *pick from vault* + preview | rendered media |
-| Relation      | ID(s) of records in another CSV   | searchable record picker | link to the record          |
-| ID            | unique key, generated             | read-only               | text                         |
+| Type                         | Stored as                                              | Form input                            | Card / table display        |
+| ---------------------------- | ------------------------------------------------------ | ------------------------------------- | --------------------------- |
+| Text                         | text                                                   | text box                              | text                        |
+| Long text                    | text (may contain line breaks)                         | auto-growing text area                | paragraph(s)                |
+| Number                       | integer                                                | numeric                               | grouped digits              |
+| Decimal                      | number, configurable separator                         | numeric                               | locale format               |
+| Currency                     | number, configurable separator                         | numeric + currency sign               | `€ 1,250.00` per locale     |
+| Percent                      | number                                                 | numeric + `%`                         | `12.5 %`                    |
+| Yes / No                     | configurable pair (true/false, yes/no, 1/0, ja/nein …) | toggle                                | ✓ / –                       |
+| Date                         | configurable format (ISO default)                      | date picker                           | configurable display format |
+| Date & time                  | configurable format                                    | date-time picker                      | configurable display format |
+| Time                         | `HH:mm`                                                | time picker                           | `HH:mm`                     |
+| Email                        | text                                                   | email keyboard                        | mailto link                 |
+| Phone                        | text                                                   | phone keyboard                        | tel link                    |
+| URL                          | text                                                   | url keyboard                          | link                        |
+| Choice                       | one value                                              | dropdown with search, _add new value_ | colored chip                |
+| Multiple choice              | values separated by `, `                               | chip picker with search, _add new_    | chips                       |
+| Rating                       | 0–5                                                    | stars                                 | stars                       |
+| Image / Audio / Video / File | vault path, `[[wikilink]]` or URL                      | path + _pick from vault_ + preview    | rendered media              |
+| Relation                     | ID(s) of records in another CSV                        | searchable record picker              | link to the record          |
+| ID                           | unique key, generated                                  | read-only                             | text                        |
 
 Choice options are the configured list **plus** every value already present in
 the column; a new value can be added right in the form.
 
 ### 4.2 Automatic detection
 
-When a CSV has no stored schema, CSV Dashboard looks at the header names and the
+When a CSV has no stored schema, WidgetBase looks at the header names and the
 values and proposes types: `id`/`key` columns become the ID, `email`/`phone`/
 `url` by name or content, dates in ISO or common European/US formats, numbers
 and decimals (dot or comma), yes/no pairs, image/audio/video by file
-extension, and columns with few distinct repeating values become *Choice*.
+extension, and columns with few distinct repeating values become _Choice_.
 
 - By default the detected schema is used in memory and written into the file
   the first time something is saved (a record or the configuration).
@@ -140,7 +140,7 @@ extension, and columns with few distinct repeating values become *Choice*.
 - **Auto-save** (default on): every valid change is written to the CSV
   immediately. Invalid values are never written; the field keeps your input and
   shows what is wrong.
-- With auto-save **off**, the form shows *Save* and *Discard*. *Save* validates
+- With auto-save **off**, the form shows _Save_ and _Discard_. _Save_ validates
   the whole record and only writes it when everything is valid.
 - A new record is a draft until it is valid (e.g. required fields filled in).
 
@@ -178,13 +178,13 @@ A read-only, easy-to-read profile of one record:
 
 Databases in the **same folder** form one data set.
 
-- Each database can have an **ID field**. If there is none, CSV Dashboard offers
+- Each database can have an **ID field**. If there is none, WidgetBase offers
   to add an `id` column; new records get the next number (or a short unique
   key for text IDs).
 - A **Relation** field points to another CSV in the folder and stores the ID of
   the linked record (or several IDs for to-many). The form shows a searchable
   picker displaying the target's title field; the card shows a link.
-- Reverse relations are derived automatically (see *Related records* above).
+- Reverse relations are derived automatically (see _Related records_ above).
 
 ## 8. Dashboards
 
@@ -192,28 +192,28 @@ A dashboard is a **Markdown note** with the frontmatter property
 
 ```yaml
 ---
-csv-dashboard: true
+widgetbase: dashboard
 ---
 ```
 
-It stays a perfectly readable note in Obsidian's normal views, and CSV Dashboard
+It stays a perfectly readable note in Obsidian's normal views, and WidgetBase
 renders it as a dashboard (by default, configurable; switch any time from the
 tab's actions).
 
 ### 8.1 Databases
 
 A Markdown table whose rows link to CSV files becomes a row of database tiles
-with icons for *card*, *table* and *form* and the number of records:
+with icons for _card_, _table_ and _form_ and the number of records:
 
 ```markdown
-| Database  | File                | Open as | Icon      |
-| --------- | ------------------- | ------- | --------- |
-| Customers | [[Customers.csv]]   | card    | users     |
-| Products  | [[Products.csv]]    | table   | package   |
-| Tickets   | [[Tickets.csv]]     | form    | life-buoy |
+| Database  | File              | Open as | Icon      |
+| --------- | ----------------- | ------- | --------- |
+| Customers | [[Customers.csv]] | card    | users     |
+| Products  | [[Products.csv]]  | table   | package   |
+| Tickets   | [[Tickets.csv]]   | form    | life-buoy |
 ```
 
-The name in the table is the database's display name; *Open as* is what a
+The name in the table is the database's display name; _Open as_ is what a
 click on the tile opens.
 
 ### 8.2 Widgets
@@ -223,21 +223,23 @@ note view they render as readable callouts; in the dashboard view as widgets.
 
 ```markdown
 > [!metric] Customers
+>
 > - source: [[Customers.csv]]
 > - value: count
 
 > [!chart] Tickets by status
+>
 > - source: [[Tickets.csv]]
 > - type: donut
 > - group: Status
 ```
 
-| Widget     | Shows                                                        |
-| ---------- | ------------------------------------------------------------ |
+| Widget     | Shows                                                                                                          |
+| ---------- | -------------------------------------------------------------------------------------------------------------- |
 | `metric`   | One number: `count`, `sum(Field)`, `avg(Field)`, `min(…)`, `max(…)`, `unique(Field)`, optional `where` filter. |
-| `chart`    | Bar or donut chart of records grouped by a field (count or sum). |
-| `list`     | The top records by a sort field, with chosen columns.        |
-| `progress` | A value against a goal, e.g. closed tickets of all tickets.   |
+| `chart`    | Bar or donut chart of records grouped by a field (count or sum).                                               |
+| `list`     | The top records by a sort field, with chosen columns.                                                          |
+| `progress` | A value against a goal, e.g. closed tickets of all tickets.                                                    |
 
 Everything else in the note (headings, text, links) is rendered as normal
 Markdown, so the dashboard can be written by hand.
@@ -245,7 +247,7 @@ Markdown, so the dashboard can be written by hand.
 ### 8.3 Creating a dashboard
 
 Right-click a CSV (or a folder) → **Create dashboard**: choose which CSV files
-of the folder to include and their names; CSV Dashboard writes the note with a
+of the folder to include and their names; WidgetBase writes the note with a
 database table and a starter metric per database.
 
 ## 9. Settings

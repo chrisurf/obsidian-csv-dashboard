@@ -254,7 +254,9 @@ export class Database {
       const v = this.get(row, key);
       if (v.trim()) return f && ctx ? displayValue(v, f, ctx) : v;
     }
-    const first = this.rows[row]?.find((v, i) => v.trim() && this.header[i] !== this.schema.idField);
+    const first = this.rows[row]?.find(
+      (v, i) => v.trim() && this.header[i] !== this.schema.idField,
+    );
     return first ?? `${this.schema.recordName ?? "Record"} ${row + 1}`;
   }
 
@@ -290,7 +292,9 @@ export class Database {
     const fields = this.schema.fields;
     const hits: SearchHit[] = [];
     for (let row = 0; row < this.rows.length; row++) {
-      const texts = fields.map((f) => normalizeText(displayValue(this.get(row, f.key), f, ctx) || this.get(row, f.key)));
+      const texts = fields.map((f) =>
+        normalizeText(displayValue(this.get(row, f.key), f, ctx) || this.get(row, f.key)),
+      );
       let score = 0;
       let bestKey = "";
       let bestScore = -1;

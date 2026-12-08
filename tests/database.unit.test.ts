@@ -40,7 +40,10 @@ describe("Unit: database", () => {
 
   it("keeps a stored schema in step with new columns", () => {
     const db = Database.parse(CSV);
-    const text = db.serialize().replace("id;Name;City", "id;Name;City;Email").replace(/London\n/, "London;ada@example.com\n");
+    const text = db
+      .serialize()
+      .replace("id;Name;City", "id;Name;City;Email")
+      .replace(/London\n/, "London;ada@example.com\n");
     const next = Database.parse(text);
     expect(next.field("Email")?.type).toBe("email");
   });

@@ -7,7 +7,14 @@
 import { Menu, setIcon } from "obsidian";
 import Sortable from "sortablejs";
 import { newSectionId } from "../schema/detect";
-import { FieldSchema, fieldLabel, LayoutSection, TYPE_INFO, WIDTH_LABELS, WIDTHS } from "../schema/types";
+import {
+  FieldSchema,
+  fieldLabel,
+  LayoutSection,
+  TYPE_INFO,
+  WIDTH_LABELS,
+  WIDTHS,
+} from "../schema/types";
 import { createFieldInput, FieldInput } from "../ui/fieldInput";
 import { ViewContext } from "./context";
 
@@ -55,7 +62,9 @@ export class FormRenderer {
     if (this.host.layoutMode) {
       const hint = form.createDiv({ cls: "wb-layout-hint" });
       setIcon(hint.createSpan(), "move");
-      hint.createSpan({ text: "Drag fields by their handle, change widths, hide fields or add sections." });
+      hint.createSpan({
+        text: "Drag fields by their handle, change widths, hide fields or add sections.",
+      });
     }
 
     const sectionsEl = form.createDiv({ cls: "wb-form-sections" });
@@ -102,14 +111,25 @@ export class FormRenderer {
       return;
     }
     const head = sec.createDiv({ cls: "wb-section-head" });
-    setIcon(head.createSpan({ cls: "wb-section-handle", attr: { "aria-label": "Drag section" } }), "grip-vertical");
-    const title = head.createEl("input", { cls: "wb-section-input", type: "text", value: section.title, attr: { "aria-label": "Section title" } });
+    setIcon(
+      head.createSpan({ cls: "wb-section-handle", attr: { "aria-label": "Drag section" } }),
+      "grip-vertical",
+    );
+    const title = head.createEl("input", {
+      cls: "wb-section-input",
+      type: "text",
+      value: section.title,
+      attr: { "aria-label": "Section title" },
+    });
     title.addEventListener("change", () => {
       section.title = title.value.trim();
       this.host.layoutChanged();
     });
     if (db.schema.layout.sections.length > 1) {
-      const del = head.createEl("button", { cls: "clickable-icon", attr: { "aria-label": "Remove section (keeps its fields)", type: "button" } });
+      const del = head.createEl("button", {
+        cls: "clickable-icon",
+        attr: { "aria-label": "Remove section (keeps its fields)", type: "button" },
+      });
       setIcon(del, "trash-2");
       del.addEventListener("click", () => {
         const sections = db.schema.layout.sections;
@@ -132,9 +152,13 @@ export class FormRenderer {
 
     const labelRow = cell.createDiv({ cls: "wb-label-row" });
     const label = labelRow.createEl("label", { cls: "wb-label", text: fieldLabel(field) });
-    if (field.required) label.createSpan({ cls: "wb-required", text: " *", attr: { "aria-label": "required" } });
+    if (field.required)
+      label.createSpan({ cls: "wb-required", text: " *", attr: { "aria-label": "required" } });
     if (field.description) {
-      const help = labelRow.createSpan({ cls: "wb-help", attr: { "aria-label": field.description } });
+      const help = labelRow.createSpan({
+        cls: "wb-help",
+        attr: { "aria-label": field.description },
+      });
       setIcon(help, "info");
     }
 
@@ -157,17 +181,31 @@ export class FormRenderer {
       onCommit: (v) => showError(this.host.edit(field.key, v)),
     });
     cell.appendChild(error);
-    if (field.description && !this.host.layoutMode) cell.createDiv({ cls: "wb-description", text: field.description });
+    if (field.description && !this.host.layoutMode)
+      cell.createDiv({ cls: "wb-description", text: field.description });
     showError(this.host.errors[field.key] ?? null);
     this.inputs.set(field.key, input);
   }
 
   private renderFieldTools(cell: HTMLElement, field: FieldSchema, width: number): void {
     const tools = cell.createDiv({ cls: "wb-field-tools" });
-    setIcon(tools.createSpan({ cls: "wb-field-handle", attr: { "aria-label": "Drag to move" } }), "grip-vertical");
-    setIcon(tools.createSpan({ cls: "wb-field-type", attr: { "aria-label": TYPE_INFO[field.type].label } }), TYPE_INFO[field.type].icon);
+    setIcon(
+      tools.createSpan({ cls: "wb-field-handle", attr: { "aria-label": "Drag to move" } }),
+      "grip-vertical",
+    );
+    setIcon(
+      tools.createSpan({
+        cls: "wb-field-type",
+        attr: { "aria-label": TYPE_INFO[field.type].label },
+      }),
+      TYPE_INFO[field.type].icon,
+    );
     tools.createDiv({ cls: "wb-field-tools-spacer" });
-    const w = tools.createEl("button", { cls: "wb-width-btn", text: WIDTH_LABELS[width] ?? String(width), attr: { "aria-label": "Width", type: "button" } });
+    const w = tools.createEl("button", {
+      cls: "wb-width-btn",
+      text: WIDTH_LABELS[width] ?? String(width),
+      attr: { "aria-label": "Width", type: "button" },
+    });
     w.addEventListener("click", (e) => {
       const menu = new Menu();
       for (const opt of WIDTHS) {
@@ -180,7 +218,10 @@ export class FormRenderer {
       }
       menu.showAtMouseEvent(e);
     });
-    const hide = tools.createEl("button", { cls: "clickable-icon", attr: { "aria-label": "Hide in form", type: "button" } });
+    const hide = tools.createEl("button", {
+      cls: "clickable-icon",
+      attr: { "aria-label": "Hide in form", type: "button" },
+    });
     setIcon(hide, "eye-off");
     hide.addEventListener("click", () => {
       field.visible.form = false;
@@ -204,14 +245,19 @@ export class FormRenderer {
     head.createSpan({ text: `Hidden in form (${hidden.length})` });
     const list = tray.createDiv({ cls: "wb-tray-list" });
     list.dataset.section = "__hidden";
-    if (hidden.length === 0) list.createDiv({ cls: "wb-grid-empty", text: "Drag a field here to hide it" });
+    if (hidden.length === 0)
+      list.createDiv({ cls: "wb-grid-empty", text: "Drag a field here to hide it" });
     for (const f of hidden) {
       const item = list.createDiv({ cls: "wb-tray-item" });
       item.dataset.key = f.key;
       setIcon(item.createSpan({ cls: "wb-field-handle" }), "grip-vertical");
       setIcon(item.createSpan({ cls: "wb-field-type" }), TYPE_INFO[f.type].icon);
       item.createSpan({ cls: "wb-tray-label", text: fieldLabel(f) });
-      const show = item.createEl("button", { cls: "wb-tray-show", text: "Show", attr: { type: "button" } });
+      const show = item.createEl("button", {
+        cls: "wb-tray-show",
+        text: "Show",
+        attr: { type: "button" },
+      });
       show.addEventListener("click", () => {
         f.visible.form = true;
         this.host.layoutChanged();
@@ -250,13 +296,17 @@ export class FormRenderer {
   private readLayoutFromDom(form: HTMLElement): void {
     const { schema } = this.ctx.db;
     const byId = new Map(schema.layout.sections.map((s) => [s.id, s]));
-    const widths = new Map(schema.layout.sections.flatMap((s) => s.items.map((i) => [i.key, i.width] as const)));
-    const keysIn = (el: Element) => Array.from(el.querySelectorAll<HTMLElement>("[data-key]")).map((x) => x.dataset.key ?? "");
+    const widths = new Map(
+      schema.layout.sections.flatMap((s) => s.items.map((i) => [i.key, i.width] as const)),
+    );
+    const keysIn = (el: Element) =>
+      Array.from(el.querySelectorAll<HTMLElement>("[data-key]")).map((x) => x.dataset.key ?? "");
     const grids = Array.from(form.querySelectorAll<HTMLElement>(".wb-form-grid"));
     const gridKeys = new Set(grids.flatMap(keysIn));
     const tray = form.querySelector(".wb-tray-list");
     const trayKeys = new Set(tray ? keysIn(tray) : []);
-    const isHidden = (key: string) => trayKeys.has(key) || !schema.fields.find((f) => f.key === key)?.visible.form;
+    const isHidden = (key: string) =>
+      trayKeys.has(key) || !schema.fields.find((f) => f.key === key)?.visible.form;
 
     const placed = new Set<string>();
     const sections: LayoutSection[] = [];
@@ -270,7 +320,8 @@ export class FormRenderer {
       sections.push({ ...old, items });
     }
     for (const s of schema.layout.sections) {
-      for (const it of s.items) if (!placed.has(it.key)) sections[sections.length - 1]?.items.push(it);
+      for (const it of s.items)
+        if (!placed.has(it.key)) sections[sections.length - 1]?.items.push(it);
     }
     for (const f of schema.fields) {
       if (trayKeys.has(f.key)) f.visible.form = false;

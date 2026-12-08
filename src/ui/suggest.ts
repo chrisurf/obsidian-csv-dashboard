@@ -3,7 +3,14 @@
  * vault. They use Obsidian's suggestion UI, which works well with touch.
  */
 
-import { AbstractInputSuggest, App, FuzzySuggestModal, SuggestModal, TFile, setIcon } from "obsidian";
+import {
+  AbstractInputSuggest,
+  App,
+  FuzzySuggestModal,
+  SuggestModal,
+  TFile,
+  setIcon,
+} from "obsidian";
 import { Database } from "../data/database";
 import { FormatContext, displayValue, mediaKind, normalizeText } from "../schema/format";
 import { ChoiceOption } from "../schema/types";
@@ -80,7 +87,10 @@ export class RecordSuggestModal extends SuggestModal<number> {
 
   renderSuggestion(row: number, el: HTMLElement): void {
     el.addClass("wb-record-suggestion");
-    el.createDiv({ cls: "wb-record-suggestion-title", text: this.db.title(row, this.fmt, this.displayField) });
+    el.createDiv({
+      cls: "wb-record-suggestion-title",
+      text: this.db.title(row, this.fmt, this.displayField),
+    });
     const sub = this.db.schema.subtitleField;
     const subField = sub ? this.db.field(sub) : undefined;
     const meta = [`#${this.db.idOf(row)}`];
@@ -101,7 +111,11 @@ export class FilePickModal extends FuzzySuggestModal<TFile> {
     private onPick: (file: TFile) => void,
   ) {
     super(app);
-    this.setPlaceholder(kind === "file" ? "Choose a file…" : `Choose ${kind === "image" ? "an image" : `a ${kind} file`}…`);
+    this.setPlaceholder(
+      kind === "file"
+        ? "Choose a file…"
+        : `Choose ${kind === "image" ? "an image" : `a ${kind} file`}…`,
+    );
   }
 
   getItems(): TFile[] {

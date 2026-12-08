@@ -37,13 +37,85 @@ describe("Unit: schema line", () => {
 });
 
 describe("Unit: detection", () => {
-  const header = ["id", "Name", "Email", "Phone", "Status", "Since", "Revenue", "Active", "Photo", "Tags", "Zip"];
+  const header = [
+    "id",
+    "Name",
+    "Email",
+    "Phone",
+    "Status",
+    "Since",
+    "Revenue",
+    "Active",
+    "Photo",
+    "Tags",
+    "Zip",
+  ];
   const rows = [
-    ["1", "Ada", "ada@example.com", "+1 555 0101", "Lead", "2024-01-05", "1,250.00", "yes", "[[ada.png]]", "vip, tech", "01234"],
-    ["2", "Ben", "ben@example.com", "+1 555 0102", "Customer", "2024-02-11", "300.50", "no", "", "tech", "02345"],
-    ["3", "Cleo", "cleo@example.com", "+1 555 0103", "Customer", "2024-03-20", "99.00", "yes", "cleo.jpg", "retail", "03456"],
-    ["4", "Dan", "dan@example.com", "+1 555 0104", "Lead", "2024-04-02", "10.00", "no", "", "vip", "04567"],
-    ["5", "Eve", "eve@example.com", "+1 555 0105", "Partner", "2024-05-15", "5.00", "yes", "", "", "05678"],
+    [
+      "1",
+      "Ada",
+      "ada@example.com",
+      "+1 555 0101",
+      "Lead",
+      "2024-01-05",
+      "1,250.00",
+      "yes",
+      "[[ada.png]]",
+      "vip, tech",
+      "01234",
+    ],
+    [
+      "2",
+      "Ben",
+      "ben@example.com",
+      "+1 555 0102",
+      "Customer",
+      "2024-02-11",
+      "300.50",
+      "no",
+      "",
+      "tech",
+      "02345",
+    ],
+    [
+      "3",
+      "Cleo",
+      "cleo@example.com",
+      "+1 555 0103",
+      "Customer",
+      "2024-03-20",
+      "99.00",
+      "yes",
+      "cleo.jpg",
+      "retail",
+      "03456",
+    ],
+    [
+      "4",
+      "Dan",
+      "dan@example.com",
+      "+1 555 0104",
+      "Lead",
+      "2024-04-02",
+      "10.00",
+      "no",
+      "",
+      "vip",
+      "04567",
+    ],
+    [
+      "5",
+      "Eve",
+      "eve@example.com",
+      "+1 555 0105",
+      "Partner",
+      "2024-05-15",
+      "5.00",
+      "yes",
+      "",
+      "",
+      "05678",
+    ],
   ];
   const s = detectSchema(header, rows, { currency: "EUR" });
   const type = (k: string) => s.fields.find((f) => f.key === k)?.type;
@@ -71,19 +143,29 @@ describe("Unit: detection", () => {
   });
 
   it("detects relations to sibling files", () => {
-    const t = detectSchema(["Ticket", "Customer ID"], [["T1", "2"], ["T2", "1"]], {
-      siblings: [{ file: "Customers.csv", ids: ["1", "2", "3"] }],
-    });
+    const t = detectSchema(
+      ["Ticket", "Customer ID"],
+      [
+        ["T1", "2"],
+        ["T2", "1"],
+      ],
+      {
+        siblings: [{ file: "Customers.csv", ids: ["1", "2", "3"] }],
+      },
+    );
     expect(t.fields[1].type).toBe("relation");
     expect(t.fields[1].relation?.target).toBe("Customers.csv");
     expect(entityName("Companies.csv")).toBe("company");
   });
 
   it("detects German formats", () => {
-    const g = detectSchema(["Datum", "Betrag"], [
-      ["05.01.2024", "1.250,00"],
-      ["11.02.2024", "300,50"],
-    ]);
+    const g = detectSchema(
+      ["Datum", "Betrag"],
+      [
+        ["05.01.2024", "1.250,00"],
+        ["11.02.2024", "300,50"],
+      ],
+    );
     expect(g.fields[0]).toMatchObject({ type: "date", dateFormat: "DD.MM.YYYY" });
     expect(g.fields[1]).toMatchObject({ type: "currency", decimalSeparator: "," });
   });
@@ -106,7 +188,9 @@ describe("Unit: formatting", () => {
   });
 
   it("shows values in their display format", () => {
-    expect(displayValue("1250.5", field({ type: "currency", currency: "USD" }), ctx)).toBe("$1,250.50");
+    expect(displayValue("1250.5", field({ type: "currency", currency: "USD" }), ctx)).toBe(
+      "$1,250.50",
+    );
     expect(displayValue("2024-03-01", field({ type: "date" }), ctx)).toBe("1 Mar 2024");
     expect(displayValue("yes", field({ type: "boolean" }), ctx)).toBe("Yes");
     expect(displayValue("3", field({ type: "rating" }), ctx)).toBe("★★★☆☆");
@@ -121,8 +205,12 @@ describe("Unit: validation", () => {
     expect(validateValue("12a", field({ type: "phone" }))).toMatch(/phone/);
     expect(validateValue("2024-13-01", field({ type: "date" }))).toMatch(/date/);
     expect(validateValue("5", field({ type: "number", max: 3 }))).toMatch(/at most 3/);
-    expect(validateValue("AB", field({ pattern: "^[A-Z]{3}$", patternMessage: "Three letters" }))).toBe("Three letters");
-    expect(validateValue("a", field({ unique: true }), { column: ["a", "a"], row: 0 })).toMatch(/already used/);
+    expect(
+      validateValue("AB", field({ pattern: "^[A-Z]{3}$", patternMessage: "Three letters" })),
+    ).toBe("Three letters");
+    expect(validateValue("a", field({ unique: true }), { column: ["a", "a"], row: 0 })).toMatch(
+      /already used/,
+    );
     expect(validateValue("a", field({ unique: true }), { column: ["a", "b"], row: 0 })).toBeNull();
   });
 });

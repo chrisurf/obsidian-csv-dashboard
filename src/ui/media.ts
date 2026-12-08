@@ -31,7 +31,12 @@ export function resolveVaultFile(app: App, target: string, sourcePath: string): 
   return app.metadataCache.getFirstLinkpathDest(clean, sourcePath);
 }
 
-export function resolveMedia(app: App, raw: string, sourcePath: string, kind?: MediaKind): ResolvedMedia {
+export function resolveMedia(
+  app: App,
+  raw: string,
+  sourcePath: string,
+  kind?: MediaKind,
+): ResolvedMedia {
   const target = linkTarget(raw);
   const detected = kind && kind !== "file" ? kind : (mediaKind(target) ?? "file");
   if (isUrl(target)) return { src: target, file: null, target, kind: detected };
@@ -113,7 +118,10 @@ export function renderMedia(
   if (!m.src) return renderMissing(parent, m.target, cls);
 
   if (m.kind === "image") {
-    const img = parent.createEl("img", { cls: `${cls} wb-media-image`, attr: { src: m.src, alt: m.target, loading: "lazy" } });
+    const img = parent.createEl("img", {
+      cls: `${cls} wb-media-image`,
+      attr: { src: m.src, alt: m.target, loading: "lazy" },
+    });
     img.addEventListener("error", () => {
       const missing = renderMissing(createDiv(), m.target, cls);
       img.replaceWith(missing);
@@ -122,15 +130,22 @@ export function renderMedia(
   }
   if (opts.compact) {
     const el = parent.createDiv({ cls: "wb-media-chip" });
-    setIcon(el.createSpan(), m.kind === "audio" ? "music" : m.kind === "video" ? "video" : "paperclip");
+    setIcon(
+      el.createSpan(),
+      m.kind === "audio" ? "music" : m.kind === "video" ? "video" : "paperclip",
+    );
     el.createSpan({ text: m.target.split("/").pop() ?? m.target });
     return el;
   }
   if (m.kind === "audio") {
     const wrap = parent.createDiv({ cls: `${cls} wb-media-audio` });
     wrap.createDiv({ cls: "wb-media-caption", text: m.target.split("/").pop() ?? "" });
-    const audio = wrap.createEl("audio", { attr: { src: m.src, controls: "", preload: "metadata" } });
-    audio.addEventListener("error", () => wrap.replaceWith(renderMissing(createDiv(), m.target, cls)));
+    const audio = wrap.createEl("audio", {
+      attr: { src: m.src, controls: "", preload: "metadata" },
+    });
+    audio.addEventListener("error", () =>
+      wrap.replaceWith(renderMissing(createDiv(), m.target, cls)),
+    );
     return wrap;
   }
   if (m.kind === "video") {
@@ -138,7 +153,9 @@ export function renderMedia(
       cls: `${cls} wb-media-video`,
       attr: { src: m.src, controls: "", preload: "metadata", playsinline: "" },
     });
-    video.addEventListener("error", () => video.replaceWith(renderMissing(createDiv(), m.target, cls)));
+    video.addEventListener("error", () =>
+      video.replaceWith(renderMissing(createDiv(), m.target, cls)),
+    );
     return video;
   }
   const link = parent.createEl("a", { cls: "wb-media-file", href: m.src });

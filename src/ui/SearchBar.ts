@@ -29,14 +29,21 @@ export class SearchBar {
   /** Highlighted suggestion while the list is open. */
   private active = -1;
 
-  constructor(parent: HTMLElement, private opts: SearchBarOptions) {
+  constructor(
+    parent: HTMLElement,
+    private opts: SearchBarOptions,
+  ) {
     this.el = parent.createDiv({ cls: "wb-search" });
     const box = this.el.createDiv({ cls: "wb-search-box" });
     setIcon(box.createSpan({ cls: "wb-search-icon" }), "search");
     this.input = box.createEl("input", {
       cls: "wb-search-input",
       type: "search",
-      attr: { placeholder: "Search records…", "aria-label": "Search records", enterkeyhint: "search" },
+      attr: {
+        placeholder: "Search records…",
+        "aria-label": "Search records",
+        enterkeyhint: "search",
+      },
     });
     this.counter = box.createSpan({ cls: "wb-search-count" });
     const prev = this.button(box, "chevron-up", "Previous match", () => this.step(-1));
@@ -53,7 +60,10 @@ export class SearchBar {
   }
 
   private button(parent: HTMLElement, icon: string, label: string, fn: () => void): HTMLElement {
-    const b = parent.createEl("button", { cls: "clickable-icon wb-search-btn", attr: { "aria-label": label, type: "button" } });
+    const b = parent.createEl("button", {
+      cls: "clickable-icon wb-search-btn",
+      attr: { "aria-label": label, type: "button" },
+    });
     setIcon(b, icon);
     b.addEventListener("click", fn);
     return b;
@@ -99,14 +109,18 @@ export class SearchBar {
       const item = this.list.createDiv({ cls: "wb-search-item", attr: { role: "option" } });
       item.toggleClass("is-active", i === this.active);
       item.createDiv({ cls: "wb-search-item-title", text: db.title(h.row, fmt) });
-      if (h.key !== db.schema.titleField) item.createDiv({ cls: "wb-search-item-snippet", text: h.snippet });
+      if (h.key !== db.schema.titleField)
+        item.createDiv({ cls: "wb-search-item-snippet", text: h.snippet });
       item.addEventListener("mousedown", (e) => {
         e.preventDefault();
         this.go(i);
       });
     });
     if (this.hits.length > 8) {
-      this.list.createDiv({ cls: "wb-search-more", text: `${this.hits.length - 8} more — use the arrows to step through all` });
+      this.list.createDiv({
+        cls: "wb-search-more",
+        text: `${this.hits.length - 8} more — use the arrows to step through all`,
+      });
     }
     if (activeDocument.activeElement === this.input) this.showList();
   }

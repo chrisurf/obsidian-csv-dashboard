@@ -1,4 +1,13 @@
-import { Menu, moment, Notice, Plugin, TAbstractFile, TFile, TFolder, normalizePath } from "obsidian";
+import {
+  Menu,
+  moment,
+  Notice,
+  Plugin,
+  TAbstractFile,
+  TFile,
+  TFolder,
+  normalizePath,
+} from "obsidian";
 import { Database } from "./data/database";
 import { DatabaseStore, isCsv } from "./data/store";
 import { registerDashboards, createDashboardFor, DashboardView } from "./dashboard";
@@ -41,7 +50,9 @@ export default class WidgetBasePlugin extends Plugin {
       // Shows CSV files in the explorer and opens them with WidgetBase.
       this.registerExtensions(["csv"], VIEW_TYPE_DATABASE);
     } catch {
-      new Notice("WidgetBase: another plugin already opens CSV files. Use “Open as database” from the file menu.");
+      new Notice(
+        "WidgetBase: another plugin already opens CSV files. Use “Open as database” from the file menu.",
+      );
     }
 
     registerDashboards(this);
@@ -57,7 +68,10 @@ export default class WidgetBasePlugin extends Plugin {
   // --- Settings --------------------------------------------------------------
 
   async loadSettings(): Promise<void> {
-    this.settings = { ...DEFAULT_SETTINGS, ...((await this.loadData()) as Partial<WidgetBaseSettings>) };
+    this.settings = {
+      ...DEFAULT_SETTINGS,
+      ...((await this.loadData()) as Partial<WidgetBaseSettings>),
+    };
   }
 
   async saveSettings(): Promise<void> {
@@ -92,7 +106,9 @@ export default class WidgetBasePlugin extends Plugin {
 
   /** Opens a database in the given view, optionally at a record. */
   async openDatabase(file: TFile, opts: OpenOptions = {}): Promise<void> {
-    const existing = opts.newLeaf ? undefined : this.openDatabaseViews().find((v) => v.file?.path === file.path);
+    const existing = opts.newLeaf
+      ? undefined
+      : this.openDatabaseViews().find((v) => v.file?.path === file.path);
     const leaf = existing?.leaf ?? this.app.workspace.getLeaf(opts.newLeaf ? "tab" : false);
     await leaf.setViewState({
       type: VIEW_TYPE_DATABASE,
@@ -260,7 +276,8 @@ export default class WidgetBasePlugin extends Plugin {
       const base = folder.isRoot() ? "" : `${folder.path}/`;
       let path = normalizePath(`${base}${name}.csv`);
       let n = 2;
-      while (this.app.vault.getAbstractFileByPath(path)) path = normalizePath(`${base}${name} ${n++}.csv`);
+      while (this.app.vault.getAbstractFileByPath(path))
+        path = normalizePath(`${base}${name} ${n++}.csv`);
       const db = Database.parse(csv, { currency: this.settings.currency });
       db.schema.name = name;
       for (const f of db.schema.fields) {
@@ -298,6 +315,7 @@ export default class WidgetBasePlugin extends Plugin {
       await this.store.save(file, db);
       count++;
     }
-    if (report) new Notice(`WidgetBase stored the schema in ${count} CSV file${count === 1 ? "" : "s"}.`);
+    if (report)
+      new Notice(`WidgetBase stored the schema in ${count} CSV file${count === 1 ? "" : "s"}.`);
   }
 }

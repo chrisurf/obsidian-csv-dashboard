@@ -78,7 +78,9 @@ export function parseValueExpr(text: string | undefined): ValueExpr {
   const m = /^([a-z]+)\s*(?:\(\s*(.*?)\s*\))?$/i.exec(s);
   const op = m?.[1].toLowerCase() as AggregateOp | undefined;
   if (!m || !op || !OPS.includes(op)) {
-    throw new WidgetError(`Unknown value “${s}” (use count, sum(…), avg(…), min(…), max(…) or unique(…))`);
+    throw new WidgetError(
+      `Unknown value “${s}” (use count, sum(…), avg(…), min(…), max(…) or unique(…))`,
+    );
   }
   const field = m[2]?.trim() || undefined;
   if (op !== "count" && !field) throw new WidgetError(`${op}(…) needs a field, e.g. ${op}(Amount)`);
@@ -87,7 +89,17 @@ export function parseValueExpr(text: string | undefined): ValueExpr {
 
 // --- Filters -----------------------------------------------------------------
 
-export type CompareOp = "=" | "!=" | ">" | "<" | ">=" | "<=" | "contains" | "not contains" | "empty" | "not empty";
+export type CompareOp =
+  | "="
+  | "!="
+  | ">"
+  | "<"
+  | ">="
+  | "<="
+  | "contains"
+  | "not contains"
+  | "empty"
+  | "not empty";
 
 export interface Condition {
   key: string;
@@ -130,7 +142,14 @@ function relativeDay(value: string, base: DateParts): DateParts | null {
   if (!m) return null;
   const d = new Date(Date.UTC(base.year, base.month - 1, base.day));
   if (m[1]) d.setUTCDate(d.getUTCDate() + (m[1] === "-" ? -1 : 1) * Number(m[2]));
-  return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(), hour: 0, minute: 0, second: 0 };
+  return {
+    year: d.getUTCFullYear(),
+    month: d.getUTCMonth() + 1,
+    day: d.getUTCDate(),
+    hour: 0,
+    minute: 0,
+    second: 0,
+  };
 }
 
 /** The comparable form of a value written in a filter. */
@@ -238,7 +257,11 @@ export interface AggregateResult {
   filtered: boolean;
 }
 
-function aggregateRows(db: Database, rows: number[], expr: ValueExpr): Omit<AggregateResult, "total" | "filtered"> {
+function aggregateRows(
+  db: Database,
+  rows: number[],
+  expr: ValueExpr,
+): Omit<AggregateResult, "total" | "filtered"> {
   if (expr.op === "count") return { op: "count", value: rows.length, matched: rows.length };
   const key = requireField(db, expr.field ?? "");
   const f = fieldOf(db, key);
@@ -267,10 +290,21 @@ function aggregateRows(db: Database, rows: number[], expr: ValueExpr): Omit<Aggr
   const numbers: number[] = [];
   for (const r of rows) {
     const raw = db.get(r, key);
-    const n = f.type === "boolean" ? (raw.trim() ? (fieldBoolean(raw, f) ? 1 : 0) : null) : fieldNumber(raw, f);
+    const n =
+      f.type === "boolean"
+        ? raw.trim()
+          ? fieldBoolean(raw, f)
+            ? 1
+            : 0
+          : null
+        : fieldNumber(raw, f);
     if (n !== null) numbers.push(n);
   }
-  if (numbers.length === 0 && db.column(key).some((v) => v.trim() !== "") && !NUMERIC_TYPES.includes(f.type)) {
+  if (
+    numbers.length === 0 &&
+    db.column(key).some((v) => v.trim() !== "") &&
+    !NUMERIC_TYPES.includes(f.type)
+  ) {
     throw new WidgetError(`“${fieldLabel(f)}” has no numbers to ${expr.op}`);
   }
   let value: number | null = null;
@@ -318,7 +352,11 @@ export function formatResult(result: AggregateResult, ctx: FormatContext): strin
 }
 
 /** A number formatted the way `field` shows its values. */
-export function formatNumber(value: number, field: FieldSchema | undefined, ctx: FormatContext): string {
+export function formatNumber(
+  value: number,
+  field: FieldSchema | undefined,
+  ctx: FormatContext,
+): string {
   const locale = field?.locale || ctx.locale;
   if (field?.type === "currency") return formatCurrency(value, field, ctx);
   const nf = (max: number) => {
@@ -380,7 +418,8 @@ export function groupBy(db: Database, o: GroupOptions, ctx: FormatContext): Grou
     const raw = db.get(r, key).trim();
     const values = isMulti(field) ? splitList(raw) : [raw];
     for (const v of values.length ? values : [""]) {
-      const id = field.type === "boolean" ? (v ? String(fieldBoolean(v, field)) : "") : normalizeText(v);
+      const id =
+        field.type === "boolean" ? (v ? String(fieldBoolean(v, field)) : "") : normalizeText(v);
       const b = buckets.get(id) ?? { key: v, rows: [] };
       b.rows.push(r);
       buckets.set(id, b);
@@ -393,10 +432,15 @@ export function groupBy(db: Database, o: GroupOptions, ctx: FormatContext): Grou
     const res = aggregateRows(db, b.rows, { op: expr.op, field: expr.field });
     valueField = res.field;
     const label = b.key === "" ? "None" : displayValue(b.key, field, ctx) || b.key;
-    const color = field.options?.find((opt) => normalizeText(opt.value) === normalizeText(b.key))?.color;
+    const color = field.options?.find(
+      (opt) => normalizeText(opt.value) === normalizeText(b.key),
+    )?.color;
     groups.push({ key: b.key, label, value: res.value ?? 0, ...(color ? { color } : {}) });
   }
-  groups.sort((a, b) => b.value - a.value || (a.key === "" ? 1 : b.key === "" ? -1 : a.label.localeCompare(b.label)));
+  groups.sort(
+    (a, b) =>
+      b.value - a.value || (a.key === "" ? 1 : b.key === "" ? -1 : a.label.localeCompare(b.label)),
+  );
   const total = groups.reduce((s, g) => s + g.value, 0);
   const limit = o.limit && o.limit > 0 ? o.limit : groups.length;
   return {

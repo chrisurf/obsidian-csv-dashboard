@@ -69,9 +69,13 @@ function validateType(value: string, field: FieldSchema): string | null {
     case "date":
     case "datetime":
     case "time":
-      return fieldDate(value, field) ? null : `Enter a valid ${field.type === "time" ? "time" : "date"}.`;
+      return fieldDate(value, field)
+        ? null
+        : `Enter a valid ${field.type === "time" ? "time" : "date"}.`;
     case "email":
-      return EMAIL_RE.test(value.trim()) ? null : "Enter a valid email address, e.g. name@example.com.";
+      return EMAIL_RE.test(value.trim())
+        ? null
+        : "Enter a valid email address, e.g. name@example.com.";
     case "url":
       return URL_RE.test(value.trim()) ? null : "Enter a web address starting with https://.";
     case "phone": {

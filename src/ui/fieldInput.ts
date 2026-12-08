@@ -91,7 +91,11 @@ function textInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
     cls: "wb-input",
     type: kind?.type ?? "text",
     value: opts.value,
-    attr: { placeholder: field.placeholder ?? "", inputmode: kind?.mode ?? "text", spellcheck: field.type === "text" ? "true" : "false" },
+    attr: {
+      placeholder: field.placeholder ?? "",
+      inputmode: kind?.mode ?? "text",
+      spellcheck: field.type === "text" ? "true" : "false",
+    },
   });
   if (field.type === "text") input.setAttr("autocapitalize", "sentences");
   input.addEventListener("input", () => opts.onInput?.(input.value));
@@ -101,7 +105,10 @@ function textInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   });
 
   if (kind?.icon && !opts.compact) {
-    const action = wrap.createEl("a", { cls: "wb-input-action clickable-icon", attr: { "aria-label": "Open" } });
+    const action = wrap.createEl("a", {
+      cls: "wb-input-action clickable-icon",
+      attr: { "aria-label": "Open" },
+    });
     setIcon(action, kind.icon);
     action.addEventListener("click", (e) => {
       const v = input.value.trim();
@@ -166,7 +173,8 @@ function currencySymbol(field: FieldSchema, ctx: ViewContext): string {
 function numberInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const { field, ctx } = opts;
   const wrap = parent.createDiv({ cls: "wb-input-wrap wb-number" });
-  if (field.type === "currency") wrap.createSpan({ cls: "wb-affix", text: currencySymbol(field, ctx) });
+  if (field.type === "currency")
+    wrap.createSpan({ cls: "wb-affix", text: currencySymbol(field, ctx) });
   const integer = field.type === "number";
   const input = wrap.createEl("input", {
     cls: "wb-input",
@@ -177,7 +185,9 @@ function numberInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   if (field.type === "percent") wrap.createSpan({ cls: "wb-affix", text: "%" });
 
   const normalize = (v: string): string => {
-    const n = fieldNumber(v, field) ?? fieldNumber(v, { ...field, decimalSeparator: field.decimalSeparator === "," ? "." : "," });
+    const n =
+      fieldNumber(v, field) ??
+      fieldNumber(v, { ...field, decimalSeparator: field.decimalSeparator === "," ? "." : "," });
     return n === null ? v : storeNumber(n, field);
   };
   input.addEventListener("input", () => opts.onInput?.(input.value));
@@ -200,7 +210,10 @@ function ratingInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const stars: HTMLElement[] = [];
   const paint = () => stars.forEach((s, i) => s.toggleClass("is-on", i < current));
   for (let i = 1; i <= max; i++) {
-    const b = el.createEl("button", { cls: "wb-star clickable-icon", attr: { "aria-label": `${i} of ${max}`, type: "button" } });
+    const b = el.createEl("button", {
+      cls: "wb-star clickable-icon",
+      attr: { "aria-label": `${i} of ${max}`, type: "button" },
+    });
     setIcon(b, "star");
     b.addEventListener("click", () => {
       current = current === i ? 0 : i;
@@ -266,11 +279,21 @@ function dateInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
     opts.onCommit(v);
   });
   if (!opts.compact) {
-    const today = wrap.createEl("button", { cls: "wb-input-action clickable-icon", attr: { "aria-label": kind === "time" ? "Now" : "Today", type: "button" } });
+    const today = wrap.createEl("button", {
+      cls: "wb-input-action clickable-icon",
+      attr: { "aria-label": kind === "time" ? "Now" : "Today", type: "button" },
+    });
     setIcon(today, kind === "time" ? "clock" : "calendar-check");
     today.addEventListener("click", () => {
       const d = new Date();
-      const p = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes(), second: 0 };
+      const p = {
+        year: d.getFullYear(),
+        month: d.getMonth() + 1,
+        day: d.getDate(),
+        hour: d.getHours(),
+        minute: d.getMinutes(),
+        second: 0,
+      };
       const v = storeDate(p, field);
       show(v);
       opts.onCommit(v);
@@ -318,7 +341,13 @@ function selectInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
       opts.onCommit(v);
     }
   };
-  const suggest = new ChoiceSuggest(ctx.app, input, choiceOptions(opts), field.allowNew !== false, commit);
+  const suggest = new ChoiceSuggest(
+    ctx.app,
+    input,
+    choiceOptions(opts),
+    field.allowNew !== false,
+    commit,
+  );
   input.addEventListener("focus", () => {
     input.select();
     suggest.open();
@@ -352,7 +381,11 @@ function multiselectInput(parent: HTMLElement, opts: FieldInputOptions): FieldIn
   const { field, ctx } = opts;
   const wrap = parent.createDiv({ cls: "wb-input wb-multi" });
   const chips = wrap.createDiv({ cls: "wb-chips" });
-  const input = wrap.createEl("input", { cls: "wb-multi-input", type: "text", attr: { placeholder: "Add…", autocomplete: "off" } });
+  const input = wrap.createEl("input", {
+    cls: "wb-multi-input",
+    type: "text",
+    attr: { placeholder: "Add…", autocomplete: "off" },
+  });
   let values = splitList(opts.value);
 
   const paint = () => {
@@ -377,7 +410,14 @@ function multiselectInput(parent: HTMLElement, opts: FieldInputOptions): FieldIn
     paint();
     opts.onCommit(joinList(values));
   };
-  const suggest = new ChoiceSuggest(ctx.app, input, choiceOptions(opts), field.allowNew !== false, add, () => values);
+  const suggest = new ChoiceSuggest(
+    ctx.app,
+    input,
+    choiceOptions(opts),
+    field.allowNew !== false,
+    add,
+    () => values,
+  );
   input.addEventListener("focus", () => suggest.open());
   input.addEventListener("keydown", (e) => {
     if (e.key === "Backspace" && input.value === "" && values.length > 0) {
@@ -417,21 +457,37 @@ function relationInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput
     const target = field.relation?.target ? ctx.related(field.relation.target) : null;
     add.empty();
     setIcon(add.createSpan(), ids.length && !multiple ? "arrow-left-right" : "plus");
-    add.createSpan({ text: ids.length && !multiple ? "Change" : `Link ${target?.db.schema.recordName?.toLowerCase() ?? "record"}` });
+    add.createSpan({
+      text:
+        ids.length && !multiple
+          ? "Change"
+          : `Link ${target?.db.schema.recordName?.toLowerCase() ?? "record"}`,
+    });
     if (!field.relation?.target) {
-      chips.createSpan({ cls: "wb-muted", text: "Choose the linked database in “Configure fields”." });
+      chips.createSpan({
+        cls: "wb-muted",
+        text: "Choose the linked database in “Configure fields”.",
+      });
       add.addClass("wb-hidden");
       return;
     }
     if (!target) {
-      chips.createSpan({ cls: "wb-muted", text: `${field.relation.target} not found in this folder.` });
+      chips.createSpan({
+        cls: "wb-muted",
+        text: `${field.relation.target} not found in this folder.`,
+      });
       return;
     }
     for (const id of ids) {
       const row = target.db.rowById(id);
       const chip = chips.createSpan({ cls: "wb-chip wb-chip-link" });
       setIcon(chip.createSpan({ cls: "wb-chip-icon" }), target.db.schema.icon ?? "link-2");
-      const label = chip.createSpan({ text: row < 0 ? `${id} (not found)` : target.db.title(row, ctx.fmt, field.relation.displayField) });
+      const label = chip.createSpan({
+        text:
+          row < 0
+            ? `${id} (not found)`
+            : target.db.title(row, ctx.fmt, field.relation.displayField),
+      });
       if (row >= 0) label.addEventListener("click", () => ctx.openRecord(target.file, id, "card"));
       const x = chip.createSpan({ cls: "wb-chip-remove", attr: { "aria-label": "Unlink" } });
       setIcon(x, "x");
@@ -476,7 +532,8 @@ function relationInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput
 /** Path to store for a picked file: relative to the CSV's folder when inside it. */
 export function mediaPathFor(file: TFile, csv: TFile): string {
   const folder = csv.parent?.path ?? "";
-  if (folder && folder !== "/" && file.path.startsWith(`${folder}/`)) return file.path.slice(folder.length + 1);
+  if (folder && folder !== "/" && file.path.startsWith(`${folder}/`))
+    return file.path.slice(folder.length + 1);
   return file.path;
 }
 
@@ -492,14 +549,21 @@ function mediaInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
     value: opts.value,
     attr: { placeholder: field.placeholder ?? "Path, [[link]] or https://…", spellcheck: "false" },
   });
-  const pick = row.createEl("button", { cls: "wb-input-action clickable-icon", attr: { "aria-label": "Choose from vault", type: "button" } });
+  const pick = row.createEl("button", {
+    cls: "wb-input-action clickable-icon",
+    attr: { "aria-label": "Choose from vault", type: "button" },
+  });
   setIcon(pick, "folder-open");
 
   const paint = (v: string) => {
     preview.empty();
     if (opts.compact) return;
     const title = opts.row !== null ? ctx.db.title(opts.row, ctx.fmt) : "";
-    renderMedia(ctx.app, preview, v, ctx.file.path, kind, { cls: "wb-media", avatar: kind === "image", fallbackName: title });
+    renderMedia(ctx.app, preview, v, ctx.file.path, kind, {
+      cls: "wb-media",
+      avatar: kind === "image",
+      fallbackName: title,
+    });
   };
   paint(opts.value);
   input.addEventListener("input", () => opts.onInput?.(input.value));

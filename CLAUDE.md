@@ -1,0 +1,291 @@
+# CLAUDE.md
+
+Guidance for Claude Code (and any AI assistant / contributor) working in this
+repository. This file is **self-contained** — architecture, conventions, and
+workflow all live here. Keep it up to date as the codebase evolves.
+
+---
+
+## 1. What this is
+
+**WidgetBase** — an Obsidian plugin that turns CSV files into small relational
+databases. A CSV opens in a view with three modes (**card**, **table**,
+**form**), fields have types, formats and validation, databases in the same
+folder link to each other (**relations**), and a Markdown note with
+`widgetbase: dashboard` in its frontmatter renders as a **dashboard** of tiles,
+metrics, charts, lists and progress bars. It runs on **desktop and mobile**
+(iOS / Android), theme-aware, with no network access and no account.
+
+All configuration of a database (types, formats, validation, layout,
+relations) is stored **in the CSV itself**, as one first line
+`#widgetbase:v1:<base64url JSON>`. The plugin hides it and keeps it intact;
+"Export clean CSV" writes a copy without it. `CONCEPT.md` is the product brief
+the implementation follows.
+
+### Tech stack
+
+- **TypeScript** (strict) — primary language.
+- **Obsidian API** (`obsidian` 1.13.x) — plugin framework; `minAppVersion` 1.7.2.
+- **esbuild** — bundler (`esbuild.config.mjs`, outputs `main.js`; joins
+  `src/styles/*.css` in name order into `styles.css`).
+- **ESLint** + `eslint-plugin-obsidianmd` — linting and Obsidian-specific rules;
+  **stylelint** for the CSS.
+- **Prettier** — formatting (`printWidth` 100).
+- **Jest** (`jest-environment-node`) + `ts-jest` — unit tests in `tests/`.
+- **WebdriverIO** + `wdio-obsidian-service` — end-to-end tests and the User
+  Guide screenshots in a sandboxed Obsidian with the sample vault.
+- **SortableJS** — drag and drop in the form layout editor and the field list.
+- **monkey-around** — the patch that opens dashboard notes in the dashboard view.
+
+---
+
+## 2. Architecture
+
+The rule throughout: **pure, unit-tested logic** (CSV, schema, detection,
+formatting, validation, the database model, dashboard parsing and
+aggregation, the schema editor's draft) is separated from **thin Obsidian
+glue** (views, modals, settings, the store).
+
+### Entry point
+
+- `src/main.ts` re-exports the plugin class — the manifest's entry.
+- `src/plugin.ts` (`WidgetBasePlugin`) loads settings, creates the store,
+  registers the database view for `.csv` (`registerExtensions`), the
+  dashboard view, commands, file-explorer menus (`file-menu`) and the
+  settings tab. It owns `openDatabase`, `configureFields`, `newDatabase`,
+  `exportClean` and `storeSchemaInAllFiles`.
+
+### CSV and schema (`src/csv/`, `src/schema/`) — pure
+
+| File                 | Responsibility                                                                                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `csv/csv.ts`         | RFC 4180 parse/serialize: quoting, multi-line cells, delimiter detection (`,` `;` tab `\|`), BOM and line endings kept.                                                                      |
+| `schema/types.ts`    | `FieldType`, `FieldSchema`, `DatabaseSchema`, layout types, `TYPE_INFO` (label, icon, default width), widths.                                                                                |
+| `schema/header.ts`   | Reads/writes the `#widgetbase:v1:` line (base64url JSON — no comma, semicolon or quote).                                                                                                     |
+| `schema/detect.ts`   | `detectSchema` (types from names + values, ID/title/subtitle/image, relations to sibling CSVs), `reconcileSchema` (keep a stored schema in step with the file's columns), `normalizeLayout`. |
+| `schema/dates.ts`    | Date/time parsing and formatting with storage and display formats.                                                                                                                           |
+| `schema/format.ts`   | Display values per type, number/currency/percent formatting, yes/no values, media kinds, sort values.                                                                                        |
+| `schema/validate.ts` | Per-type rules plus required, unique, min/max, pattern — plain-language messages.                                                                                                            |
+
+### Data (`src/data/`)
+
+- `database.ts` — **pure** model of one CSV: header, rows, schema, `get/set`,
+  `addRow/duplicateRow/deleteRow`, `nextId` (numbers, prefixed numbers, short
+  random keys), `validateRecord`, search (accent-insensitive, every word must
+  match), `serialize(withSchema)`.
+- `store.ts` — Obsidian glue: loads and caches databases, saves them,
+  finds CSV files, detects relations against sibling files in the same
+  folder, and emits change events so open views and dashboards update live.
+
+### Views (`src/views/`)
+
+- `DatabaseView.ts` — the `TextFileView` for `.csv`: toolbar (name + count,
+  view switch, search, layout, configure, +), mode switching, the draft /
+  auto-save logic for the form (new records are drafts until valid; Save /
+  Discard bar when auto-save is off or for a new record), the record
+  navigator, ←/→ keys, Mod+F search, related records for the card.
+- `CardRenderer.ts` — read-only profile: header (image or initials avatar,
+  title, subtitle, choice chips), fields in the layout's sections, media,
+  "File not found" placeholders, records of other databases linking here
+  (with + to create a linked record).
+- `TableRenderer.ts` — sortable columns, in-place editing (double click /
+  Enter / tap a selected cell), checkboxes for yes/no, row menu (open as card,
+  edit in form, duplicate, delete), rows rendered in chunks of 150.
+- `FormRenderer.ts` — the 12-column grid in sections and the **layout
+  editor** (SortableJS: drag fields within/between sections, widths ¼–Full,
+  hidden tray, add/rename/reorder/remove sections). Container queries make it
+  pair up / stack on narrow panes.
+- `context.ts` — `ViewContext` shared by the renderers (db, file, format
+  context, related lookups).
+
+### UI building blocks (`src/ui/`)
+
+`fieldInput.ts` (one input per type), `display.ts` (values as chips, links,
+stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
+`suggest.ts` (record and file pickers), `SearchBar.ts`, `RecordNavigator.ts`,
+`ConfirmModal.ts`, `NewDatabaseModal.ts` (templates).
+
+### Field configurator (`src/schemaEditor/`)
+
+- `draft.ts` — **pure** editable copy of the schema (fields keyed by uid,
+  renames, trash), `apply.ts` — **pure** `applyDraft` (renames columns,
+  adds/removes columns, writes the schema). Nothing touches the file until
+  Save.
+- `SchemaEditorModal.ts` (two panes; on phones list → details with "All
+  fields"), `databaseDetails.ts`, `fieldDetails.ts`, `optionsEditor.ts`
+  (choices with colors, drag to reorder, add values from the data),
+  `relationEditor.ts` (target, shown field, multiple; offers an ID column),
+  `controls.ts`, `confirm.ts`, `host.ts`.
+
+### Dashboards (`src/dashboard/`)
+
+- `parse.ts` — **pure**: frontmatter, database table → tiles, callouts →
+  widgets (`metric`, `chart`, `list`, `progress`), Markdown in between.
+- `aggregate.ts` — **pure**: values (`count`, `sum/avg/min/max/unique(F)`),
+  `where` filters (`= != > < >= <= contains`, `not contains`, `is empty`,
+  `is not empty`, joined by `and`; dates with `today ± N`), grouping, top
+  records, goals.
+- `template.ts` — **pure**: the starter dashboard Markdown.
+- `DashboardView.ts` — renders blocks, updates on store events; header
+  action "Open as note".
+- `switch.ts` — opens dashboard notes in the dashboard view via a
+  monkey-around patch of `setViewState`, remembers when the user chose the
+  note; `index.ts` registers the view, the "Open as dashboard" action and the
+  toggle command; `CreateDashboardModal.ts`.
+
+### Settings (`src/settings/`)
+
+`settings.ts` (interface, defaults, view-type ids, `widgetbase: dashboard`
+key) and `SettingTab.ts` (Views, Saving, Formats, Databases list).
+
+### Directory map
+
+```
+src/
+├── main.ts, plugin.ts      # entry, plugin class
+├── csv/                    # RFC 4180 CSV
+├── schema/                 # types, header line, detection, dates, format, validation
+├── data/                   # Database model (pure) + store (Obsidian glue)
+├── views/                  # DatabaseView + card/table/form renderers
+├── ui/                     # inputs, display, media, pickers, search, navigator, modals
+├── schemaEditor/           # field configurator (pure draft/apply + modal panes)
+├── dashboard/              # parse/aggregate/template (pure) + view, switch, modal
+├── settings/               # settings model and tab
+└── styles/                 # *.css joined into styles.css
+tests/                      # Jest unit tests, mocks/obsidian.ts
+test/                       # e2e specs (wdio) and the sample vault test/vaults/crm
+docs/                       # User Guide (see below)
+scripts/                    # guide.ts (User Guide), hero.py (README hero image)
+```
+
+---
+
+## 3. Best practices (patterns to keep)
+
+- **Pure logic in small modules, Obsidian glue thin.** New parsing,
+  formatting, validation or aggregation goes into a pure module with unit
+  tests; views only call it.
+- **Never rewrite the user's data.** Changing a field's type never changes
+  values; saving keeps delimiter, line endings, BOM, row and column order.
+  Only `applyDraft` renames or removes columns, and only on Save.
+- **The schema line is the single source of configuration.** Don't add a
+  second store for per-database settings. Respect `storeSchemaOnSave`.
+- **Desktop and mobile.** Every change must work with touch and at phone
+  width. Layout follows the pane via container queries, not the screen.
+- **Never name a method `open`, `close`, `load`, `onload`, `getState` … on a
+  `View` subclass** unless you mean to override it. A private `open()` once
+  shadowed `View.open()` and the dashboard never attached to its tab.
+- **Keep `\uXXXX` escapes as escapes.** The Write tool turns `\uXXXX` in
+  source into literal characters; write such strings with an editor/shell
+  or check the diff.
+- **Use Obsidian-friendly APIs the linter enforces:** `window.setTimeout`,
+  CSS classes / `setCssProps` instead of inline styles, Obsidian CSS
+  variables only (light and dark themes).
+- **Sentence case** for headings, setting names and UI text.
+- **Made-up data only** — samples, tests, screenshots and docs use
+  fictitious names and `example.com` addresses.
+- New user-facing behaviour is reflected in the **User Guide** (`docs/`) and,
+  when it changes what the plugin is about, the **README**.
+
+---
+
+## 4. Development workflow
+
+### Branch naming
+
+Always branch from an up-to-date `main`. **Never commit directly to `main`.**
+Use `type/short-kebab-description`:
+
+| Type        | Prefix     | Example                  |
+| ----------- | ---------- | ------------------------ |
+| Feature     | `feature/` | `feature/kanban-view`    |
+| Bug fix     | `fix/`     | `fix/table-sort-dates`   |
+| Docs only   | `docs/`    | `docs/dashboard-widgets` |
+| Chore/infra | `chore/`   | `chore/bump-deps`        |
+
+Lowercase, hyphen-separated, short and descriptive. One branch per logical
+change.
+
+### Commit messages — Conventional Commits
+
+```
+<type>(<optional-scope>): <summary>
+```
+
+- Types: `feat`, `fix`, `docs`, `refactor`, `chore`, `test`, `style`, `ci`.
+- Scope encouraged, e.g. `feat(dashboard):`, `fix(table):`, `docs(guide):`.
+- `fix` → patch, `feat` → minor, a `BREAKING CHANGE:` footer → major.
+- Imperative mood ("add", "fix" — not "added").
+- **No attribution lines** — no `Co-Authored-By: …` and no "Generated with …"
+  in commits or pull requests. Commits use the Git identity from the config.
+
+### Pull requests
+
+- Open PRs into `main`. The template at `.github/pull_request_template.md` is
+  applied automatically — fill it in, including **Area** and **Platform
+  impact**.
+- Link issues with a closing keyword: `Closes #123`.
+- Keep build, lint, tests, formatting and the guide check green before
+  requesting review. CI (`.github/workflows/feature.yml`) runs on PRs into
+  `main`: format check, lint, audit, build.
+
+### Commands
+
+| Task              | Command                                                                 |
+| ----------------- | ----------------------------------------------------------------------- |
+| Build (typecheck) | `npm run build` (tsc + esbuild)                                         |
+| Dev watch build   | `npm run dev`                                                           |
+| Lint              | `npm run lint:check` (or `npm run lint` to autofix), `npm run lint:css` |
+| Format            | `npm run format:check` (or `npm run format` to write)                   |
+| Test (unit)       | `npm test` / `npm run test:unit`                                        |
+| Test (e2e)        | `npm run test:e2e` (sandboxed Obsidian, sample vault)                   |
+| User Guide        | `npm run docs:build` / `docs:check` / `docs:screenshots`                |
+| README hero       | `python3 scripts/hero.py` (needs Pillow)                                |
+
+Run the full gate before pushing:
+
+```
+npm run build && npm run lint:check && npm test && npm run format:check && npm run docs:check
+```
+
+### User Guide (`docs/`)
+
+The user documentation lives in `docs/`: one Markdown page per feature,
+grouped in section folders, each with a `README.md` overview;
+`docs/README.md` is the start page. The root `README.md` is a short,
+use-case-led entry that links into the guide.
+
+- **Pages and their order** are in `docs/guide.json`. `npm run docs:build`
+  (`scripts/guide.ts`, then Prettier) writes what every page shares between
+  `<!-- guide:… -->` markers: the menu and breadcrumb (`header`), previous /
+  next (`footer`), the table of contents (`toc`, start page) and a section's
+  page list (`pages`). Never edit inside the markers.
+- **Every link is absolute** — pages as
+  `https://github.com/chrisurf/obsidian-widgets/blob/main/docs/…`, images as
+  `https://raw.githubusercontent.com/chrisurf/obsidian-widgets/main/docs/images/…`.
+  Obsidian shows the README in the plugin details and turns relative links
+  into broken internal links. `npm run docs:check` fails on relative links,
+  missing files or headings, images nobody uses and out-of-date navigation.
+- **Screenshots** come from `npm run docs:screenshots`
+  (`test/specs/user-guide.e2e.ts`, desktop and iPhone size, `mobile-` prefix):
+  a sandboxed Obsidian with a temporary copy of the sample vault — never
+  personal data. Images go straight into `docs/images/`; check the diff
+  before committing. `python3 scripts/hero.py` rebuilds `assets/hero.png`
+  from them.
+- Style: short sentences, sentence-case headings, second person, bold UI
+  names, italic command names, made-up examples.
+
+### Testing conventions
+
+- Unit tests live in `tests/`, named `*.unit.test.ts`; `describe` blocks
+  include **"Unit"** so `npm run test:unit` finds them.
+- Obsidian is mocked in `tests/mocks/obsidian.ts`; extend it when a test needs
+  a new API surface. There is no DOM in Jest — favour tests on the pure
+  modules over view tests.
+- End-to-end specs live in `test/specs/` and run against
+  `test/vaults/crm` (made-up data).
+
+### Releases
+
+Do not hand-edit `version`, `manifest.json` or `versions.json`;
+`npm version` runs `version-bump.mjs`, which updates them together.

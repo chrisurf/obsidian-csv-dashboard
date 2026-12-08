@@ -96,7 +96,12 @@ export class NewDatabaseModal extends Modal {
       buttons.push(b);
     }
 
-    new Setting(contentEl).addButton((b) => b.setButtonText("Create").setCta().onClick(() => this.submit()));
+    new Setting(contentEl).addButton((b) =>
+      b
+        .setButtonText("Create")
+        .setCta()
+        .onClick(() => this.submit()),
+    );
   }
 
   private submit(): void {

@@ -134,7 +134,9 @@ describe("Unit: dashboard parser", () => {
   });
 
   it("is lenient with tables without known headers", () => {
-    const b = parseDashboard("| What | Where |\n|---|---|\n| x | [[Orders.csv]] |\n| [[Data/Products.csv]] | |\n");
+    const b = parseDashboard(
+      "| What | Where |\n|---|---|\n| x | [[Orders.csv]] |\n| [[Data/Products.csv]] | |\n",
+    );
     expect(b).toEqual([
       {
         kind: "databases",
@@ -148,12 +150,19 @@ describe("Unit: dashboard parser", () => {
 
   it("uses the link alias or file name when there is no name column", () => {
     const b = parseDashboard("| Source | View |\n|---|---|\n| [[Orders.csv\\|Sales]] | cards |\n");
-    expect(b[0]).toEqual({ kind: "databases", rows: [{ name: "Sales", target: "Orders.csv", openAs: "card" }] });
+    expect(b[0]).toEqual({
+      kind: "databases",
+      rows: [{ name: "Sales", target: "Orders.csv", openAs: "card" }],
+    });
   });
 
   it("accepts settings without list markers", () => {
     const b = parseDashboard("> [!progress] Done\n> value: count\n> Goal: 10\n");
-    expect(b[0]).toMatchObject({ kind: "widget", type: "progress", props: { value: "count", goal: "10" } });
+    expect(b[0]).toMatchObject({
+      kind: "widget",
+      type: "progress",
+      props: { value: "count", goal: "10" },
+    });
   });
 });
 
@@ -167,15 +176,27 @@ describe("Unit: dashboard aggregation", () => {
 
   it("parses value expressions", () => {
     expect(parseValueExpr("count")).toEqual({ op: "count", field: undefined, where: undefined });
-    expect(parseValueExpr(" SUM( Amount ) ")).toEqual({ op: "sum", field: "Amount", where: undefined });
-    expect(parseValueExpr("count where Status = Open")).toEqual({ op: "count", where: "Status = Open" });
+    expect(parseValueExpr(" SUM( Amount ) ")).toEqual({
+      op: "sum",
+      field: "Amount",
+      where: undefined,
+    });
+    expect(parseValueExpr("count where Status = Open")).toEqual({
+      op: "count",
+      where: "Status = Open",
+    });
     expect(parseValueExpr(undefined).op).toBe("count");
     expect(() => parseValueExpr("median(Amount)")).toThrow(WidgetError);
     expect(() => parseValueExpr("sum")).toThrow(/needs a field/);
   });
 
   it("counts records, with and without a filter", () => {
-    expect(aggregate(customers, "count")).toMatchObject({ value: 10, matched: 10, total: 10, filtered: false });
+    expect(aggregate(customers, "count")).toMatchObject({
+      value: 10,
+      matched: 10,
+      total: 10,
+      filtered: false,
+    });
     const r = aggregate(customers, "count", "Status = customer");
     expect(r.value).toBe(customers.column("Status").filter((s) => s === "Customer").length);
     expect(r.filtered).toBe(true);
@@ -186,11 +207,15 @@ describe("Unit: dashboard aggregation", () => {
     const expected = orders.column("Amount").reduce((s, v) => s + Number(v), 0);
     expect(r.value).toBeCloseTo(expected);
     expect(r.field?.type).toBe("currency");
-    expect(formatResult(r, ctx)).toBe(new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR" }).format(expected));
+    expect(formatResult(r, ctx)).toBe(
+      new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR" }).format(expected),
+    );
   });
 
   it("computes avg, min, max and unique", () => {
-    expect(aggregate(products, "avg(Price)").value).toBeCloseTo((19 + 79 + 499 + 1200 + 2500 + 349) / 6);
+    expect(aggregate(products, "avg(Price)").value).toBeCloseTo(
+      (19 + 79 + 499 + 1200 + 2500 + 349) / 6,
+    );
     expect(aggregate(products, "min(Price)").value).toBe(19);
     expect(aggregate(products, "max(price)", "Active = yes").value).toBe(2500);
     expect(aggregate(products, "unique(Category)").value).toBe(3);
@@ -310,9 +335,24 @@ describe("Unit: dashboard template", () => {
       ],
     });
     const widgets = blocks.filter((b): b is WidgetBlock => b.kind === "widget");
-    expect(widgets.map((w) => w.type)).toEqual(["metric", "metric", "metric", "chart", "chart", "list"]);
-    expect(widgets[3].props).toEqual({ source: "[[Customers.csv]]", type: "donut", group: "Status" });
-    expect(widgets[5].props).toEqual({ source: "[[Customers.csv]]", sort: "Customer since desc", limit: "5" });
+    expect(widgets.map((w) => w.type)).toEqual([
+      "metric",
+      "metric",
+      "metric",
+      "chart",
+      "chart",
+      "list",
+    ]);
+    expect(widgets[3].props).toEqual({
+      source: "[[Customers.csv]]",
+      type: "donut",
+      group: "Status",
+    });
+    expect(widgets[5].props).toEqual({
+      source: "[[Customers.csv]]",
+      sort: "Customer since desc",
+      limit: "5",
+    });
   });
 
   it("guesses icons from names", () => {

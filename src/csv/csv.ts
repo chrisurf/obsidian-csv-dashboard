@@ -169,9 +169,7 @@ export function serializeCsv(
 ): string {
   const lines = [
     ...preamble,
-    ...rows.map((r) =>
-      r.map((c) => quoteCell(c ?? "", format.delimiter)).join(format.delimiter),
-    ),
+    ...rows.map((r) => r.map((c) => quoteCell(c ?? "", format.delimiter)).join(format.delimiter)),
   ];
   let out = lines.join(format.newline);
   if (format.trailingNewline && lines.length > 0) out += format.newline;

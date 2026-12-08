@@ -7,7 +7,15 @@
  * `getViewData()` — the CSV with its schema line — a moment later.
  */
 
-import { Menu, Notice, Scope, setIcon, TextFileView, ViewStateResult, WorkspaceLeaf } from "obsidian";
+import {
+  Menu,
+  Notice,
+  Scope,
+  setIcon,
+  TextFileView,
+  ViewStateResult,
+  WorkspaceLeaf,
+} from "obsidian";
 import { Database } from "../data/database";
 import { isCsv } from "../data/store";
 import type WidgetBasePlugin from "../plugin";
@@ -100,7 +108,8 @@ export class DatabaseView extends TextFileView {
     this.bodyEl = this.contentEl.createDiv({ cls: "wb-body" });
     this.footerEl = this.contentEl.createDiv({ cls: "wb-footer" });
     this.unsubscribe = this.plugin.store.onChange((path) => {
-      if (this.file && path !== this.file.path && this.isRelatedPath(path)) void this.loadRelated(true);
+      if (this.file && path !== this.file.path && this.isRelatedPath(path))
+        void this.loadRelated(true);
     });
     this.contentEl.addEventListener("keydown", (e) => this.onKey(e));
     await super.onOpen();
@@ -203,7 +212,8 @@ export class DatabaseView extends TextFileView {
       }
     }
     this.related = next;
-    const needs = this.db?.schema.fields.some((f) => f.type === "relation") || this.backlinks().length > 0;
+    const needs =
+      this.db?.schema.fields.some((f) => f.type === "relation") || this.backlinks().length > 0;
     if ((rerender || needs) && !this.isTyping()) this.render();
   }
 
@@ -213,7 +223,8 @@ export class DatabaseView extends TextFileView {
     const out: Backlink[] = [];
     for (const { file, db } of this.related.values()) {
       for (const field of db.schema.fields) {
-        if (field.type === "relation" && field.relation?.target === name) out.push({ file, db, field });
+        if (field.type === "relation" && field.relation?.target === name)
+          out.push({ file, db, field });
       }
     }
     return out;
@@ -239,7 +250,12 @@ export class DatabaseView extends TextFileView {
         else void this.plugin.openDatabase(f, { mode, record: id });
       },
       newLinkedRecord: (f, prefill) => {
-        void this.plugin.openDatabase(f, { mode: "form", newRecord: true, prefill, newLeaf: false });
+        void this.plugin.openDatabase(f, {
+          mode: "form",
+          newRecord: true,
+          prefill,
+          newLeaf: false,
+        });
       },
     };
   }
@@ -324,12 +340,18 @@ export class DatabaseView extends TextFileView {
     const db = this.db;
     const title = bar.createDiv({ cls: "wb-toolbar-title" });
     setIcon(title.createSpan({ cls: "wb-toolbar-icon" }), db?.schema.icon ?? "table-2");
-    title.createSpan({ cls: "wb-toolbar-name", text: db?.schema.name || this.file?.basename || "" });
+    title.createSpan({
+      cls: "wb-toolbar-name",
+      text: db?.schema.name || this.file?.basename || "",
+    });
     if (db) title.createSpan({ cls: "wb-count", text: String(db.size) });
 
     const sw = bar.createDiv({ cls: "wb-switch", attr: { role: "tablist" } });
     for (const m of MODES) {
-      const b = sw.createEl("button", { cls: "wb-switch-btn", attr: { role: "tab", "aria-label": `${m.label} view`, type: "button" } });
+      const b = sw.createEl("button", {
+        cls: "wb-switch-btn",
+        attr: { role: "tab", "aria-label": `${m.label} view`, type: "button" },
+      });
       b.toggleClass("is-active", this.mode === m.mode);
       b.setAttr("aria-selected", String(this.mode === m.mode));
       setIcon(b.createSpan({ cls: "wb-switch-icon" }), m.icon);
@@ -339,16 +361,36 @@ export class DatabaseView extends TextFileView {
 
     const actions = bar.createDiv({ cls: "wb-toolbar-actions" });
     const action = (icon: string, label: string, fn: () => void, active = false) => {
-      const b = actions.createEl("button", { cls: "clickable-icon wb-action", attr: { "aria-label": label, type: "button" } });
+      const b = actions.createEl("button", {
+        cls: "clickable-icon wb-action",
+        attr: { "aria-label": label, type: "button" },
+      });
       setIcon(b, icon);
       b.toggleClass("is-active", active);
       b.addEventListener("click", fn);
       return b;
     };
-    action("search", "Search records (Mod+F)", () => (this.searchOpen ? this.closeSearch() : this.openSearch()), this.searchOpen);
-    if (this.mode === "form") action("layout-grid", this.layoutMode ? "Done editing layout" : "Edit form layout", () => this.editLayout(), this.layoutMode);
-    action("sliders-horizontal", "Configure fields", () => this.file && void this.plugin.configureFields(this.file));
-    const add = action("plus", `New ${db?.schema.recordName?.toLowerCase() ?? "record"}`, () => this.newRecord());
+    action(
+      "search",
+      "Search records (Mod+F)",
+      () => (this.searchOpen ? this.closeSearch() : this.openSearch()),
+      this.searchOpen,
+    );
+    if (this.mode === "form")
+      action(
+        "layout-grid",
+        this.layoutMode ? "Done editing layout" : "Edit form layout",
+        () => this.editLayout(),
+        this.layoutMode,
+      );
+    action(
+      "sliders-horizontal",
+      "Configure fields",
+      () => this.file && void this.plugin.configureFields(this.file),
+    );
+    const add = action("plus", `New ${db?.schema.recordName?.toLowerCase() ?? "record"}`, () =>
+      this.newRecord(),
+    );
     add.addClass("wb-action-primary");
   }
 
@@ -459,7 +501,10 @@ export class DatabaseView extends TextFileView {
 
   private renderSaveBar(): void {
     const bar = this.footerEl.createDiv({ cls: "wb-savebar" });
-    bar.createSpan({ cls: "wb-savebar-text", text: this.draftIsNew ? "Not saved yet" : "Unsaved changes" });
+    bar.createSpan({
+      cls: "wb-savebar-text",
+      text: this.draftIsNew ? "Not saved yet" : "Unsaved changes",
+    });
     const discard = bar.createEl("button", { text: "Discard" });
     discard.addEventListener("click", () => this.discardDraft());
     const save = bar.createEl("button", { cls: "mod-cta", text: "Save" });
@@ -529,7 +574,9 @@ export class DatabaseView extends TextFileView {
 
   private isTyping(): boolean {
     const el = activeDocument.activeElement;
-    return !!el && this.contentEl.contains(el) && (el.tagName === "INPUT" || el.tagName === "TEXTAREA");
+    return (
+      !!el && this.contentEl.contains(el) && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")
+    );
   }
 
   /** Validation while typing. */
@@ -537,7 +584,10 @@ export class DatabaseView extends TextFileView {
     const db = this.db;
     const f = db?.field(key);
     if (!db || !f) return null;
-    return validateValue(value, f, { column: db.column(key), row: this.draftIsNew ? -1 : this.row });
+    return validateValue(value, f, {
+      column: db.column(key),
+      row: this.draftIsNew ? -1 : this.row,
+    });
   }
 
   /** A form value was finished: validate, then save or keep in the draft. */
@@ -598,7 +648,9 @@ export class DatabaseView extends TextFileView {
     if (Object.keys(errors).length > 0) {
       this.errors = errors;
       this.form?.showErrors(errors);
-      new Notice(`Please fix ${Object.keys(errors).length === 1 ? "1 field" : `${Object.keys(errors).length} fields`} before saving.`);
+      new Notice(
+        `Please fix ${Object.keys(errors).length === 1 ? "1 field" : `${Object.keys(errors).length} fields`} before saving.`,
+      );
       return;
     }
     this.commitDraft();
@@ -621,11 +673,18 @@ export class DatabaseView extends TextFileView {
       this.draft = null;
       return true;
     }
-    const choice = await confirm(this.app, "Unsaved changes", this.draftIsNew ? "This new record is not saved yet." : "This record has changes that are not saved.", [
-      { id: "cancel", label: "Keep editing" },
-      { id: "discard", label: "Discard", warning: true },
-      { id: "save", label: "Save", cta: true },
-    ]);
+    const choice = await confirm(
+      this.app,
+      "Unsaved changes",
+      this.draftIsNew
+        ? "This new record is not saved yet."
+        : "This record has changes that are not saved.",
+      [
+        { id: "cancel", label: "Keep editing" },
+        { id: "discard", label: "Discard", warning: true },
+        { id: "save", label: "Save", cta: true },
+      ],
+    );
     if (choice === "discard") {
       this.discardDraft();
       return true;
@@ -683,10 +742,15 @@ export class DatabaseView extends TextFileView {
     const db = this.db;
     if (!db) return;
     const name = db.title(row, this.plugin.formatContext());
-    const ok = await confirm(this.app, `Delete “${name}”?`, "The record is removed from the CSV file. This can't be undone.", [
-      { id: "cancel", label: "Cancel" },
-      { id: "delete", label: "Delete", warning: true },
-    ]);
+    const ok = await confirm(
+      this.app,
+      `Delete “${name}”?`,
+      "The record is removed from the CSV file. This can't be undone.",
+      [
+        { id: "cancel", label: "Cancel" },
+        { id: "delete", label: "Delete", warning: true },
+      ],
+    );
     if (ok !== "delete") return;
     db.deleteRow(row);
     this.clampRow();
@@ -727,7 +791,8 @@ export class DatabaseView extends TextFileView {
 
   private onKey(e: KeyboardEvent): void {
     if (this.mode === "table" || this.isTyping() || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === "ArrowRight" && this.db && this.row < this.db.size - 1) void this.showRecord(this.row + 1);
+    if (e.key === "ArrowRight" && this.db && this.row < this.db.size - 1)
+      void this.showRecord(this.row + 1);
     if (e.key === "ArrowLeft" && this.row > 0) void this.showRecord(this.row - 1);
   }
 

@@ -1,0 +1,91 @@
+<!-- guide:header -->
+
+**[🏠 User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md)** · [Getting started](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/README.md) · [Views](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md) · [Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/README.md)
+
+📍 **User Guide**
+
+<!-- /guide:header -->
+
+# WidgetBase — User Guide
+
+WidgetBase turns the CSV files in your Obsidian vault into small databases. Browse records as cards, scan them in a table, enter them in a form, link them across files and sum them up on a dashboard written in plain Markdown. This guide shows every feature, step by step and with pictures.
+
+![A customer record as a card in WidgetBase](https://raw.githubusercontent.com/chrisurf/obsidian-widgets/main/docs/images/card.png)
+
+## Where to start
+
+- **New to WidgetBase?** Begin with [Install WidgetBase](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/install.md), then open [your first database](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/first-database.md). It takes about five minutes.
+- **Want to look around first?** Open [the sample CRM](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/sample-vault.md): made-up customers, products, orders and support tickets, ready to click through.
+- **Setting up your data?** [Configure fields](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/configure-fields.md) says what each column is; [Relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/relations.md) links your databases.
+- **Want an overview?** [How dashboards work](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/overview.md) shows how a note becomes a dashboard.
+- **Something not working?** See [Troubleshooting](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/troubleshooting.md).
+
+## Contents
+
+<!-- guide:toc -->
+
+### [Getting started](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/README.md)
+
+Install WidgetBase, open your first database and try the sample CRM.
+
+- [Install WidgetBase](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/install.md) — Install and enable the plugin, and see your CSV files appear.
+- [Your first database](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/first-database.md) — Open a CSV or start from a template, add records and set up fields.
+- [The sample CRM](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/sample-vault.md) — A ready-made vault with customers, products, orders, support tickets and a dashboard.
+
+### [Views](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md)
+
+Browse, edit and find records as cards, in a table or in a form.
+
+- [Card view](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/card.md) — One record as a clean profile, with images, media and linked records.
+- [Table view](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/table.md) — All records at a glance: sort, edit cells in place and manage rows.
+- [Form view](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/form.md) — Enter and edit one record, with validation and automatic saving.
+- [Form layout](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/form-layout.md) — Arrange fields in sections, set widths and hide what you don't need.
+- [Search and navigation](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/search-and-navigation.md) — Find records across all fields and step through them.
+- [On iPhone, iPad and Android](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/mobile.md) — Every view on a phone, made for touch.
+
+### [Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md)
+
+Say what each column is, check what is entered and link databases.
+
+- [Field types](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/field-types.md) — All 22 types, from text and currency to choice, rating and relation.
+- [Configure fields](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/configure-fields.md) — Name, type, visibility and options of every field, and the database itself.
+- [Validation and formats](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/validation-and-formats.md) — Required and unique values, limits, patterns, dates, numbers and currencies.
+- [Automatic detection](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/automatic-detection.md) — How WidgetBase guesses the type of every column in a new CSV.
+- [Images, audio and video](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/media.md) — Show pictures, play audio and video, and spot broken links.
+- [Relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/relations.md) — Link records across databases, like the customer of a ticket.
+
+### [Dashboards](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/README.md)
+
+An overview of your databases, written as a plain Markdown note.
+
+- [How dashboards work](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/overview.md) — A note that turns into tiles, numbers, charts and lists.
+- [Widget reference](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/widgets.md) — Every widget, value and filter, with examples.
+- [Create a dashboard](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/create-a-dashboard.md) — Let WidgetBase write a starter dashboard for a folder.
+
+### [Customizing](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/README.md)
+
+Settings, commands and how your data is stored.
+
+- [Settings](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/settings.md) — Every setting explained, and the list of your databases.
+- [Commands and shortcuts](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/commands.md) — All commands, menus and keyboard shortcuts.
+- [Your data stays a CSV](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/csv-storage.md) — Where the configuration lives, and how to get a clean CSV.
+
+### [Help](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/README.md)
+
+Fix problems and find answers.
+
+- [Troubleshooting](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/troubleshooting.md) — Quick fixes for common problems.
+- [FAQ](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/faq.md) — Spreadsheets, privacy, sync, limits and where things are stored.
+
+<!-- /guide:toc -->
+
+<!-- guide:footer -->
+
+---
+
+<table><tr>
+<td></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/README.md"><b>Getting started</b></a></td>
+</tr></table>
+
+<!-- /guide:footer -->

@@ -26,7 +26,11 @@ function obsidian<T>(source: string, ...args: unknown[]): Promise<T> {
   return browser.executeObsidian(
     ({ app }: any, src: string, rest: unknown[]) =>
       // eslint-disable-next-line no-new-func
-      new Function("app", "plugin", "args", `return (async () => { ${src} })()`)(app, app.plugins.plugins.widgetbase, rest),
+      new Function("app", "plugin", "args", `return (async () => { ${src} })()`)(
+        app,
+        app.plugins.plugins.widgetbase,
+        rest,
+      ),
     source,
     args,
   );
@@ -74,7 +78,9 @@ describe("User Guide screenshots", () => {
     await open("Customers.csv", "card", "1");
     await shot("card");
     await open("Customers.csv", "card", "5");
-    await obsidian(`document.querySelector(".workspace-leaf.mod-active .wb-body").scrollTop = 10000; return true;`);
+    await obsidian(
+      `document.querySelector(".workspace-leaf.mod-active .wb-body").scrollTop = 10000; return true;`,
+    );
     await shot("card-related");
     await open("Customers.csv", "card", "7");
     await shot("card-missing-image");
@@ -99,7 +105,9 @@ describe("User Guide screenshots", () => {
     await browser.keys("Tab");
     await pause(300);
     await shot("form-validation");
-    await obsidian(`document.querySelector('.workspace-leaf.mod-active .wb-form-field[data-key="Email"] input').value = "lucas.moreau@example.com"; return true;`);
+    await obsidian(
+      `document.querySelector('.workspace-leaf.mod-active .wb-form-field[data-key="Email"] input').value = "lucas.moreau@example.com"; return true;`,
+    );
     await open("Support.csv", "form", "4");
     await shot("form-relation");
   });
@@ -130,7 +138,10 @@ describe("User Guide screenshots", () => {
   });
 
   it("field configurator", async () => {
-    await obsidian(`await plugin.configureFields(app.vault.getAbstractFileByPath(args[0])); return true;`, `${FOLDER}/Customers.csv`);
+    await obsidian(
+      `await plugin.configureFields(app.vault.getAbstractFileByPath(args[0])); return true;`,
+      `${FOLDER}/Customers.csv`,
+    );
     await pause(800);
     await shot("configure-database", ".modal");
     const rows = await browser.$$(".modal .wb-se-row[data-uid]");
@@ -157,13 +168,18 @@ describe("User Guide screenshots", () => {
   });
 
   it("dashboard", async () => {
-    await obsidian(`await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`, `${FOLDER}/Dashboard.md`);
+    await obsidian(
+      `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+      `${FOLDER}/Dashboard.md`,
+    );
     await browser.$(".wb-dashboard").waitForExist();
     await pause(1000);
     await shot("dashboard");
     await obsidian(`document.querySelector(".wb-dashboard-view").scrollTop = 10000; return true;`);
     await shot("dashboard-widgets");
-    await obsidian(`const l = app.workspace.getMostRecentLeaf(); await l.view.openAsNote(); return true;`);
+    await obsidian(
+      `const l = app.workspace.getMostRecentLeaf(); await l.view.openAsNote(); return true;`,
+    );
     await pause(800);
     await shot("dashboard-as-note");
   });
@@ -171,7 +187,10 @@ describe("User Guide screenshots", () => {
   it("dialogs and settings", async () => {
     if (mobile) return;
     await open("Customers.csv", "card", "1");
-    await obsidian(`plugin.newDatabase(app.vault.getAbstractFileByPath(args[0])); return true;`, FOLDER);
+    await obsidian(
+      `plugin.newDatabase(app.vault.getAbstractFileByPath(args[0])); return true;`,
+      FOLDER,
+    );
     await pause(500);
     await shot("new-database", ".modal");
     await closeModals();
@@ -179,7 +198,9 @@ describe("User Guide screenshots", () => {
     await pause(700);
     await shot("create-dashboard", ".modal");
     await closeModals();
-    await obsidian(`app.setting.open(); await new Promise((r) => setTimeout(r, 800)); app.setting.openTabById("widgetbase"); await new Promise((r) => setTimeout(r, 500)); return true;`);
+    await obsidian(
+      `app.setting.open(); await new Promise((r) => setTimeout(r, 800)); app.setting.openTabById("widgetbase"); await new Promise((r) => setTimeout(r, 500)); return true;`,
+    );
     const main = await browser.getWindowHandle();
     for (const h of await browser.getWindowHandles()) {
       await browser.switchToWindow(h);

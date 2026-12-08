@@ -4,13 +4,7 @@
  */
 
 import { MarkdownRenderer, setIcon } from "obsidian";
-import {
-  displayValue,
-  fieldBoolean,
-  fieldNumber,
-  isUrl,
-  splitList,
-} from "../schema/format";
+import { displayValue, fieldBoolean, fieldNumber, isUrl, splitList } from "../schema/format";
 import { FieldSchema, MEDIA_TYPES } from "../schema/types";
 import { ViewContext } from "../views/context";
 import { renderMedia } from "./media";
@@ -78,12 +72,23 @@ export function renderValue(
       parent.createEl("a", { cls: "wb-link", text: value, href: `mailto:${value.trim()}` });
       return true;
     case "phone":
-      parent.createEl("a", { cls: "wb-link", text: value, href: `tel:${value.replace(/[^\d+]/g, "")}` });
+      parent.createEl("a", {
+        cls: "wb-link",
+        text: value,
+        href: `tel:${value.replace(/[^\d+]/g, "")}`,
+      });
       return true;
     case "url": {
       const href = isUrl(value) ? value.trim() : `https://${value.trim()}`;
-      const text = opts.compact ? value.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : value;
-      parent.createEl("a", { cls: "wb-link external-link", text, href, attr: { target: "_blank", rel: "noopener" } });
+      const text = opts.compact
+        ? value.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")
+        : value;
+      parent.createEl("a", {
+        cls: "wb-link external-link",
+        text,
+        href,
+        attr: { target: "_blank", rel: "noopener" },
+      });
       return true;
     }
     case "relation":
@@ -117,7 +122,12 @@ export function renderValue(
 }
 
 /** Linked records as clickable chips with their titles. */
-export function renderRelation(ctx: ViewContext, parent: HTMLElement, field: FieldSchema, value: string): boolean {
+export function renderRelation(
+  ctx: ViewContext,
+  parent: HTMLElement,
+  field: FieldSchema,
+  value: string,
+): boolean {
   const ids = splitList(value);
   if (ids.length === 0) return false;
   const target = field.relation?.target ? ctx.related(field.relation.target) : null;

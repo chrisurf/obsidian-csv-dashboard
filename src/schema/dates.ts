@@ -172,7 +172,10 @@ export function toInputValue(p: DateParts, kind: "date" | "datetime" | "time"): 
   return `${date}T${time}`;
 }
 
-export function fromInputValue(value: string, kind: "date" | "datetime" | "time"): DateParts | null {
+export function fromInputValue(
+  value: string,
+  kind: "date" | "datetime" | "time",
+): DateParts | null {
   if (!value) return null;
   if (kind === "date") return parseDate(value, "YYYY-MM-DD");
   if (kind === "time") return parseDate(value.slice(0, 5), "HH:mm");

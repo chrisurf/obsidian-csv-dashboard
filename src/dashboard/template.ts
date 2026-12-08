@@ -43,7 +43,14 @@ function cell(text: string): string {
 
 /** The Markdown of a new dashboard note. */
 export function buildDashboardMarkdown(title: string, entries: TemplateEntry[]): string {
-  const out: string[] = ["---", `${DASHBOARD_KEY}: ${DASHBOARD_VALUE}`, "---", "", `# ${title}`, ""];
+  const out: string[] = [
+    "---",
+    `${DASHBOARD_KEY}: ${DASHBOARD_VALUE}`,
+    "---",
+    "",
+    `# ${title}`,
+    "",
+  ];
 
   out.push("## Databases", "");
   out.push("| Database | File | Open as | Icon |", "| --- | --- | --- | --- |");
@@ -76,9 +83,13 @@ export function buildDashboardMarkdown(title: string, entries: TemplateEntry[]):
     ]);
   }
 
-  const dated = entries.find((e) => e.db.schema.fields.some((f) => f.type === "date" || f.type === "datetime"));
+  const dated = entries.find((e) =>
+    e.db.schema.fields.some((f) => f.type === "date" || f.type === "datetime"),
+  );
   if (dated) {
-    const date = dated.db.schema.fields.find((f) => DATE_TYPES.includes(f.type) && f.type !== "time");
+    const date = dated.db.schema.fields.find(
+      (f) => DATE_TYPES.includes(f.type) && f.type !== "time",
+    );
     if (date) {
       widget("list", `Latest ${dated.name.toLowerCase()}`, [
         ["source", `[[${dated.link}]]`],

@@ -4,7 +4,17 @@
  * opens dashboard notes in it, and offers the switch back to the note.
  */
 
-import { MarkdownView, Menu, normalizePath, Notice, TAbstractFile, TFile, TFolder, ViewState, WorkspaceLeaf } from "obsidian";
+import {
+  MarkdownView,
+  Menu,
+  normalizePath,
+  Notice,
+  TAbstractFile,
+  TFile,
+  TFolder,
+  ViewState,
+  WorkspaceLeaf,
+} from "obsidian";
 import { around } from "monkey-around";
 import type WidgetBasePlugin from "../plugin";
 import { VIEW_TYPE_DASHBOARD } from "../settings/settings";
@@ -28,7 +38,12 @@ export function registerDashboards(plugin: WidgetBasePlugin): void {
       setViewState(next) {
         return function (this: WorkspaceLeaf, state: ViewState, eState?: unknown) {
           const path = state.state?.file;
-          if (state.type === "markdown" && plugin.settings.openDashboards && typeof path === "string" && !choseNote(this, path)) {
+          if (
+            state.type === "markdown" &&
+            plugin.settings.openDashboards &&
+            typeof path === "string" &&
+            !choseNote(this, path)
+          ) {
             const file = app.vault.getAbstractFileByPath(path);
             if (isDashboardFile(app, file)) state = { ...state, type: VIEW_TYPE_DASHBOARD };
           }
@@ -77,17 +92,20 @@ export function registerDashboards(plugin: WidgetBasePlugin): void {
 
   // The pane's "more options" menu of a dashboard note in the Markdown view.
   plugin.registerEvent(
-    app.workspace.on("file-menu", (menu: Menu, file: TAbstractFile, source: string, leaf?: WorkspaceLeaf) => {
-      if (source !== "more-options" || !leaf || !(leaf.view instanceof MarkdownView)) return;
-      if (!isDashboardFile(app, file)) return;
-      menu.addItem((i) =>
-        i
-          .setTitle("Open as dashboard")
-          .setIcon("layout-dashboard")
-          .setSection("pane")
-          .onClick(() => void showAsDashboard(leaf, file)),
-      );
-    }),
+    app.workspace.on(
+      "file-menu",
+      (menu: Menu, file: TAbstractFile, source: string, leaf?: WorkspaceLeaf) => {
+        if (source !== "more-options" || !leaf || !(leaf.view instanceof MarkdownView)) return;
+        if (!isDashboardFile(app, file)) return;
+        menu.addItem((i) =>
+          i
+            .setTitle("Open as dashboard")
+            .setIcon("layout-dashboard")
+            .setSection("pane")
+            .onClick(() => void showAsDashboard(leaf, file)),
+        );
+      },
+    ),
   );
 
   plugin.addCommand({
@@ -134,23 +152,33 @@ export async function createDashboardFor(plugin: WidgetBasePlugin, folder: TFold
   }
 
   const folderName = folder.isRoot() ? app.vault.getName() : folder.name;
-  new CreateDashboardModal(app, folderName, candidates, plugin.settings.defaultView, async (choice) => {
-    const base = folder.isRoot() ? "" : `${folder.path}/`;
-    const clean = choice.noteName.replace(/[\\/:*?"<>|#^[\]]/g, " ").trim() || "Dashboard";
-    let path = normalizePath(`${base}${clean}.md`);
-    let n = 2;
-    while (app.vault.getAbstractFileByPath(path)) path = normalizePath(`${base}${clean} ${n++}.md`);
+  new CreateDashboardModal(
+    app,
+    folderName,
+    candidates,
+    plugin.settings.defaultView,
+    async (choice) => {
+      const base = folder.isRoot() ? "" : `${folder.path}/`;
+      const clean = choice.noteName.replace(/[\\/:*?"<>|#^[\]]/g, " ").trim() || "Dashboard";
+      let path = normalizePath(`${base}${clean}.md`);
+      let n = 2;
+      while (app.vault.getAbstractFileByPath(path))
+        path = normalizePath(`${base}${clean} ${n++}.md`);
 
-    const markdown = buildDashboardMarkdown(
-      folderName,
-      choice.entries.map((e) => ({ ...e, link: app.metadataCache.fileToLinktext(e.file, path, false) })),
-    );
-    const file = await app.vault.create(path, markdown);
-    const leaf = app.workspace.getLeaf(false);
-    if (plugin.settings.openDashboards) await showAsDashboard(leaf, file);
-    else await leaf.openFile(file);
-    await app.workspace.revealLeaf(leaf);
-  }).open();
+      const markdown = buildDashboardMarkdown(
+        folderName,
+        choice.entries.map((e) => ({
+          ...e,
+          link: app.metadataCache.fileToLinktext(e.file, path, false),
+        })),
+      );
+      const file = await app.vault.create(path, markdown);
+      const leaf = app.workspace.getLeaf(false);
+      if (plugin.settings.openDashboards) await showAsDashboard(leaf, file);
+      else await leaf.openFile(file);
+      await app.workspace.revealLeaf(leaf);
+    },
+  ).open();
 }
 
 /** Opens a dashboard note in the dashboard view (used by other modules). */
