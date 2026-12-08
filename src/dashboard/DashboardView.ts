@@ -347,9 +347,9 @@ export class DashboardView extends TextFileView {
 
   private caption(res: AggregateResult, src: Source): string {
     const nf = new Intl.NumberFormat(this.ctx().locale);
-    const noun = src.name.toLowerCase();
-    if (res.op === "count") return res.filtered ? `of ${nf.format(res.total)} ${noun}` : `in ${src.name}`;
-    const what = `${OP_LABEL[res.op] ?? res.op} of ${res.field ? fieldLabel(res.field).toLowerCase() : "values"}`;
+    const noun = res.total === 1 ? "record" : "records";
+    if (res.op === "count") return res.filtered ? `of ${nf.format(res.total)} ${noun} in ${src.name}` : `${noun} in ${src.name}`;
+    const what = `${OP_LABEL[res.op] ?? res.op} of ${res.field ? fieldLabel(res.field) : "values"}`;
     return res.filtered ? `${what} · ${nf.format(res.matched)} of ${nf.format(res.total)} ${noun}` : what;
   }
 
