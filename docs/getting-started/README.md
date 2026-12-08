@@ -8,13 +8,13 @@
 
 # Getting started
 
-Install CSV Dashboard, open a CSV file as a database and look around the sample CRM. After these three pages you know the basics.
+Install CSV Dashboard, open a CSV file as a database and look around the sample vault, _Mia's Kitchen_. After these three pages you know the basics.
 
 <!-- guide:pages -->
 
 - **[Install CSV Dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/install.md)** — Install and enable the plugin, and see your CSV files appear.
 - **[Your first database](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/first-database.md)** — Open a CSV or start from a template, add records and set up fields.
-- **[The sample CRM](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md)** — A ready-made vault with customers, products, orders, support tickets and a dashboard.
+- **[The sample vault: Mia's Kitchen](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md)** — A made-up food creator's brands, packages, collaborations and messages — linked, with a dashboard.
 
 <!-- /guide:pages -->
 

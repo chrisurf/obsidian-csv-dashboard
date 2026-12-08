@@ -11,152 +11,369 @@
 Every widget is a callout: the type in brackets, a title after it, and its settings as a list, one per line.
 
 ```markdown
-> [!metric] Open tickets
+> [!metric] New messages
 >
-> - source: [[Support.csv]]
+> - source: [[Messages.csv]]
 > - value: count
-> - where: Status != Closed
+> - where: Status = New
 ```
 
-Every widget needs a **source**: a link to the CSV file it reads. The other settings depend on the widget. Settings you don't need can be left out.
+The examples on this page use the databases of the [sample vault](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md): _Brands_, _Packages_, _Collaborations_ (who booked what, with a _Fee_, a _Post date_ and _Paid_) and _Messages_.
+
+## Writing a widget
+
+- **The type** is `metric`, `chart`, `list` or `progress`. Upper and lower case don't matter. A `+` or `-` after the brackets (`> [!list]-`) is allowed and ignored.
+- **The title** follows the brackets. Leave it out and the widget shows the database's name.
+- **Settings** are written as `name: value`, one per line. The dash in front is optional. Setting names don't care about upper and lower case.
+- **Settings you don't need** can be left out. Every setting has a sensible default.
+- **Unknown settings** are ignored.
+
+Every widget needs a **source**: a link to the CSV file it reads.
+
+| How you write it                       | Works                                           |
+| -------------------------------------- | ----------------------------------------------- |
+| `source: [[Collaborations.csv]]`       | Yes — the usual way.                            |
+| `source: [[Collaborations]]`           | Yes — `.csv` is added for you.                  |
+| `source: Collaborations.csv`           | Yes — plain text works too.                     |
+| `source: [[Mia's Kitchen/Brands.csv]]` | Yes — a path, for a database in another folder. |
+
+A link is looked up next to the dashboard first, then from the root of the vault, then like any Obsidian link.
+
+These settings work on every widget:
+
+| Setting  | What it does                                                                              |
+| -------- | ----------------------------------------------------------------------------------------- |
+| `source` | The CSV file to read. Needed.                                                             |
+| `where`  | Which records to include (see [Filters](#filters)).                                       |
+| `icon`   | A [Lucide](https://lucide.dev/icons/) icon next to the title, such as `wallet` or `mail`. |
 
 ## metric — one number
 
-Shows one value, such as the number of open tickets or the revenue of the year.
+Shows one value, such as the money earned this year or the number of new messages. Click it to open the database as a table.
 
 ```markdown
-> [!metric] Revenue
+> [!metric] Earned in 2026
 >
-> - source: [[Orders.csv]]
-> - value: sum(Amount)
-> - where: Paid = yes
-> - icon: banknote
-> - caption: Paid orders only
+> - source: [[Collaborations.csv]]
+> - value: sum(Fee)
+> - where: Paid = yes and Post date >= 2026-01-01
+> - icon: wallet
+> - caption: Paid collaborations only
 ```
 
-| Setting   | What it does                                                                                        |
-| --------- | --------------------------------------------------------------------------------------------------- |
-| `value`   | What to show (see [Values](#values)). Default: `count`.                                             |
-| `where`   | Which records to include (see [Filters](#filters)).                                                 |
-| `icon`    | A Lucide icon next to the title.                                                                    |
-| `caption` | Text under the number. Default: how many records were counted, e.g. _5 of 10 records in Customers_. |
+| Setting   | What it does                                                                                   |
+| --------- | ---------------------------------------------------------------------------------------------- |
+| `value`   | What to show (see [Values](#values)). Default: `count`.                                        |
+| `where`   | Which records to include.                                                                      |
+| `icon`    | A Lucide icon next to the title.                                                               |
+| `caption` | Your own text under the number. Without it, CSV Dashboard writes what was counted (see below). |
 
-Amounts are shown in the field's format — a currency field shows _€7,642.00_.
+The number is shown in the field's format: a currency field shows _€3,450.00_, a date field shows a date. When there is nothing to show — for example the average of an empty column — you see _–_.
+
+Without a `caption`, the line under the number says what it is:
+
+| Widget                                 | Caption                          |
+| -------------------------------------- | -------------------------------- |
+| `value: count`                         | _records in Messages_            |
+| `value: count`, `where: Status = New`  | _of 14 records in Messages_      |
+| `value: sum(Fee)`                      | _Total of Fee_                   |
+| `value: sum(Fee)`, `where: Paid = yes` | _Total of Fee · 8 of 16 records_ |
+
+`avg` says _Average of …_, `min` _Lowest of …_, `max` _Highest of …_ and `unique` _Distinct of …_.
+
+More metrics for Mia's Kitchen:
+
+```markdown
+> [!metric] Average views per reel
+>
+> - source: [[Collaborations.csv]]
+> - value: avg(Views)
+> - where: Status = Posted
+> - icon: eye
+
+> [!metric] Brands I worked with
+>
+> - source: [[Collaborations.csv]]
+> - value: unique(Brand)
+> - where: Status = Posted
+
+> [!metric] Next shoot
+>
+> - source: [[Collaborations.csv]]
+> - value: min(Shoot date)
+> - where: Shoot date >= today
+> - icon: camera
+
+> [!metric] Active partners
+>
+> - source: [[Brands.csv]]
+> - value: count where Status = Active partner
+```
 
 ## chart — bars or a donut
 
-Groups the records by a field and shows how many there are in each group, or a sum per group.
+Groups the records by a field and shows how many there are in each group, or a sum per group. Click it to open the database as a table.
 
 ```markdown
-> [!chart] Tickets by status
+> [!chart] Collaborations by status
 >
-> - source: [[Support.csv]]
+> - source: [[Collaborations.csv]]
 > - type: donut
 > - group: Status
-> - value: count
-> - limit: 8
 ```
 
-| Setting | What it does                                                                                |
-| ------- | ------------------------------------------------------------------------------------------- |
-| `group` | The field to group by. Needed.                                                              |
-| `type`  | `bar` (the default) or `donut`. `pie` works as `donut`.                                     |
-| `value` | `count` (the default), or `sum(Field)`, `avg(Field)`, `min(Field)`, `max(Field)` per group. |
-| `where` | Which records to include.                                                                   |
-| `limit` | How many groups to show, largest first. Default: 8. The rest are summed up as _Other_.      |
-| `icon`  | A Lucide icon next to the title.                                                            |
+```markdown
+> [!chart] Earnings by brand
+>
+> - source: [[Collaborations.csv]]
+> - group: Brand
+> - value: sum(Fee)
+> - where: Paid = yes
+> - limit: 5
+```
 
-Choice fields keep their colors. Relation fields show the linked record's name — group orders by `Customer` and you see customer names, not IDs.
+| Setting | What it does                                                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------- |
+| `group` | The field to group by. Needed. `by` works too.                                                              |
+| `type`  | `bar` (the default) or `donut`. `pie` works as `donut`. Any other word shows bars.                          |
+| `value` | `count` (the default), or `sum(Field)`, `avg(Field)`, `min(Field)` or `max(Field)` per group. Not `unique`. |
+| `where` | Which records to include.                                                                                   |
+| `limit` | How many groups to show. Default: 8.                                                                        |
+| `icon`  | A Lucide icon next to the title.                                                                            |
+
+How the groups are shown:
+
+- **Largest first.** Groups are sorted by their value, the largest on top.
+- **The rest as _Other_.** With more groups than `limit`, the remaining ones are added up in a gray _Other (3)_ group. This happens for `count` and `sum`; for averages and other values, the rest is left out.
+- **Empty values** form a gray group called _None_ — for example messages that belong to no collaboration.
+- **Choice fields keep their colors.** _Posted_ is the same color in the chart as in the table. Other fields get colors in turn.
+- **Relation fields show names.** Group collaborations by `Brand` and you see _Nonna Rosa Pasta_, not _3_.
+- **Multiple choice fields** count a record once for every choice. Group packages by `Platforms`, and a package for Instagram and TikTok counts in both groups.
+- **Yes/no fields** make two groups, _Yes_ and _No_.
+- **Bars** are as long as their value compared to the largest group, with the value next to them.
+- **A donut** shows the total in the middle — the number of records for `count`, otherwise the total value — and a legend with every group and its value. Hover a segment to see its group and value.
+- **No records** — when nothing matches, the chart says so.
+
+More charts for Mia's Kitchen:
+
+```markdown
+> [!chart] Messages by channel
+>
+> - source: [[Messages.csv]]
+> - type: pie
+> - group: Channel
+
+> [!chart] Packages by platform
+>
+> - source: [[Packages.csv]]
+> - group: Platforms
+
+> [!chart] Views by package
+>
+> - source: [[Collaborations.csv]]
+> - group: Package
+> - value: sum(Views)
+> - where: Status = Posted
+
+> [!chart] Paid or not
+>
+> - source: [[Collaborations.csv]]
+> - type: donut
+> - group: Paid
+> - value: sum(Fee)
+> - where: Status = Posted
+```
 
 ## list — the top records
 
-Shows a few records, sorted, with the columns you choose. Click a row to open the record.
+Shows a few records, sorted, with the fields you choose. Each row shows the record's title and the fields next to it. Click a row to open that record as a card; the **table icon** at the top opens the whole database.
 
 ```markdown
-> [!list] Latest orders
+> [!list] Next posts
 >
-> - source: [[Orders.csv]]
-> - sort: Order date desc
+> - source: [[Collaborations.csv]]
+> - where: Post date >= today
+> - sort: Post date asc
+> - show: Brand, Package, Post date
 > - limit: 5
-> - show: Customer, Amount, Paid
-> - where: Amount > 100
 ```
 
-| Setting | What it does                                                                                                           |
-| ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `sort`  | The field to sort by, then `asc` (smallest or oldest first) or `desc` (largest or newest first). Empty values go last. |
-| `limit` | How many records to show. Default: 5.                                                                                  |
-| `show`  | The fields to show next to the title, separated by commas. Default: the subtitle and the sort field.                   |
-| `where` | Which records to include.                                                                                              |
-| `icon`  | A Lucide icon next to the title.                                                                                       |
+| Setting | What it does                                                                                                                                                                    |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sort`  | The field to sort by, then `asc` (smallest or oldest first) or `desc` (largest or newest first). Default: `asc`. Empty values always go last. Without `sort`, the file's order. |
+| `limit` | How many records to show. Default: 5.                                                                                                                                           |
+| `show`  | The fields to show next to the title, separated by commas. `columns` works too. Default: the subtitle and the sort field.                                                       |
+| `where` | Which records to include.                                                                                                                                                       |
+| `icon`  | A Lucide icon next to the title.                                                                                                                                                |
 
-The line under the list says how many records matched, e.g. _5 of 12 orders_.
+- Values are shown in their format — _€650.00_, _12 Dec 2026_ — and relation fields show the linked record's name.
+- When more records match than fit, the line under the list says how many, such as _5 of 6 collaborations_.
+- When nothing matches, the list says _No records_.
+
+More lists for Mia's Kitchen:
+
+```markdown
+> [!list] Latest messages
+>
+> - source: [[Messages.csv]]
+> - sort: Received desc
+> - show: Brand, Status
+
+> [!list] Still to answer
+>
+> - source: [[Messages.csv]]
+> - where: Status != Done and Received >= today - 30
+> - sort: Received asc
+> - show: Brand, Channel, Received
+> - icon: mail
+
+> [!list] Best reels
+>
+> - source: [[Collaborations.csv]]
+> - where: Views is not empty
+> - sort: Views desc
+> - show: Brand, Views, Likes
+> - limit: 3
+
+> [!list] Packages
+>
+> - source: [[Packages.csv]]
+> - where: Active = yes
+> - sort: Price desc
+> - show: Price, Delivery days
+```
 
 ## progress — a value against a goal
 
-Shows a value as a bar towards a goal, with the percentage.
+Shows a value as a bar towards a goal, with the value, the goal and the percentage. The bar turns complete at 100 %; the percentage can go above it. Click it to open the database as a table.
 
 ```markdown
-> [!progress] Closed tickets
+> [!progress] Goal for 2026
 >
-> - source: [[Support.csv]]
-> - value: count
-> - where: Status = Closed
-> - goal: 10
+> - source: [[Collaborations.csv]]
+> - value: sum(Fee)
+> - where: Paid = yes and Post date >= 2026-01-01
+> - goal: 5000
 ```
 
-| Setting   | What it does                                                                                                                                       |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`   | What to measure. Default: `count`.                                                                                                                 |
-| `where`   | Which records count towards the value.                                                                                                             |
-| `goal`    | A number, or a value such as `sum(Budget)`. Default: the same value over all records — so the example above shows _closed tickets of all tickets_. |
-| `caption` | Text under the bar.                                                                                                                                |
-| `icon`    | A Lucide icon next to the title.                                                                                                                   |
+This shows _€3,450.00 of €5,000.00 · 69 %_.
+
+| Setting   | What it does                                                                                                                        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `value`   | What to measure. Default: `count`.                                                                                                  |
+| `where`   | Which records count towards the value.                                                                                              |
+| `goal`    | A number, such as `5000`, or a value such as `sum(Fee)` or `count where Status = Posted`. Default: the same value over all records. |
+| `caption` | Text under the bar. Default: none.                                                                                                  |
+| `icon`    | A Lucide icon next to the title.                                                                                                    |
+
+**Without a goal**, the value is measured against all records: the `where` filter is left out for the goal. That makes a share in one line:
+
+```markdown
+> [!progress] Messages answered
+>
+> - source: [[Messages.csv]]
+> - where: Status = Done
+```
+
+This shows _8 of 14 · 57 %_ — the answered messages of all messages.
+
+A goal written as a value is computed over all records, too. This one shows how much of all fees is paid:
+
+```markdown
+> [!progress] Fees paid
+>
+> - source: [[Collaborations.csv]]
+> - value: sum(Fee)
+> - where: Paid = yes
+> - goal: sum(Fee)
+> - caption: Everything that went live is paid within a month.
+```
 
 ## Values
 
-| Value           | Means                                      |
-| --------------- | ------------------------------------------ |
-| `count`         | The number of records.                     |
-| `sum(Field)`    | The total of a number or currency field.   |
-| `avg(Field)`    | The average.                               |
-| `min(Field)`    | The smallest value (or the earliest date). |
-| `max(Field)`    | The largest value (or the latest date).    |
-| `unique(Field)` | The number of different values in a field. |
+`value` says what a metric, chart or progress bar computes.
 
-A filter can also follow the value directly: `value: sum(Amount) where Paid = yes`.
+| Value           | Means                                      | Example           |
+| --------------- | ------------------------------------------ | ----------------- |
+| `count`         | The number of records. The default.        | `count`           |
+| `sum(Field)`    | The total of a number or currency field.   | `sum(Fee)`        |
+| `avg(Field)`    | The average.                               | `avg(Views)`      |
+| `min(Field)`    | The smallest value, or the earliest date.  | `min(Shoot date)` |
+| `max(Field)`    | The largest value, or the latest date.     | `max(Post date)`  |
+| `unique(Field)` | The number of different values in a field. | `unique(Brand)`   |
+
+- **Empty cells** are skipped. A sum over nothing is _0_; an average, lowest or highest over nothing is _–_.
+- **Yes/no fields** count as 1 and 0, so `sum(Paid)` is the number of paid collaborations.
+- **Multiple choice fields** count every choice for `unique`: `unique(Platforms)` on Packages is _3_ (Instagram, TikTok, Blog).
+- **A filter can follow the value directly:** `value: sum(Fee) where Paid = yes`. When the widget also has a `where`, both must match.
 
 ## Filters
 
 A `where` filter keeps only the records that match. Join several conditions with `and`; all of them must match.
 
 ```markdown
-> - where: Status != Closed and Opened >= today - 90
+> - where: Status != Done and Received >= today - 30
 ```
 
-| Condition                       | Matches when the field …              |
-| ------------------------------- | ------------------------------------- |
-| `Status = Open`                 | is _Open_                             |
-| `Status != Closed`              | is not _Closed_                       |
-| `Amount > 100`, `<`, `>=`, `<=` | is larger, smaller, at least, at most |
-| `Subject contains invoice`      | contains the text                     |
-| `Subject not contains test`     | doesn't contain the text              |
-| `Closed is empty`               | has no value                          |
-| `Closed is not empty`           | has a value                           |
+| Condition                    | Matches when the field …                   |
+| ---------------------------- | ------------------------------------------ |
+| `Status = Posted`            | is _Posted_. `==` works too.               |
+| `Status != Done`             | is not _Done_. `<>` works too.             |
+| `Fee > 500`                  | is larger than 500.                        |
+| `Fee < 500`                  | is smaller than 500.                       |
+| `Fee >= 500`                 | is 500 or more.                            |
+| `Fee <= 500`                 | is 500 or less.                            |
+| `Notes contains viral`       | contains the text.                         |
+| `Title not contains cookie`  | doesn't contain the text.                  |
+| `Discount code is empty`     | has no value. `Discount code =` works too. |
+| `Discount code is not empty` | has a value. `Discount code !=` works too. |
 
-- **Text** is compared without regard to upper and lower case.
-- **Yes/no fields** match `yes` and `no`, whatever the file stores.
-- **Multiple choice fields** match `=` when one of their values matches: `Tags = urgent`.
-- **Dates** are compared as dates, however they're written in the file. Use `today`, `today - 30` or `today + 7` for dates relative to today.
-- **Numbers and amounts** are compared as numbers.
+How values are compared:
+
+- **Text** is compared without regard to upper and lower case or accents. `status = posted` matches _Posted_.
+- **Values with spaces** need no quotes: `Status = In production`. Quotes are allowed, and removed: `Title = "Oat latte pancakes"`.
+- **Numbers and amounts** are compared as numbers, so `Fee > 500` finds _€650.00_. Write numbers with a dot for decimals.
+- **Yes/no fields** match `yes` and `no` (or `true` and `false`), whatever the file stores.
+- **Multiple choice fields** match `=` when one of their choices matches: `Platforms = TikTok`. `!=` matches when none does.
+- **Relation fields** match by the linked record's name or by its ID: `Brand = Nonna Rosa Pasta` and `Brand = 3` both find the collaborations of _Nonna Rosa Pasta_, and `Brand contains bloom` finds those of _Bloom Oat Drinks_. For a relation with several links, `=` matches when one of them fits.
+- **Empty cells** never match `=`, `>`, `<`, `>=` or `<=`, and always match `!=`.
+
+### Dates
+
+Dates are compared as dates, however the file writes them.
+
+| You write    | Means                                  |
+| ------------ | -------------------------------------- |
+| `today`      | Today.                                 |
+| `today - 30` | 30 days ago.                           |
+| `today + 7`  | In 7 days. `today + 7 days` works too. |
+| `2026-01-01` | A fixed date (year-month-day).         |
+| `01.01.2026` | A fixed date (day.month.year).         |
+| `01/31/2026` | A fixed date (month/day/year).         |
+
+A date written the way the field stores it works, too.
+
+```markdown
+> - where: Post date >= today and Post date <= today + 7
+```
+
+shows the posts that go live within the next week.
+
+```markdown
+> - where: Received >= 2026-11-01 and Received < 2026-12-01
+```
+
+keeps the messages of November.
 
 ## Field names
 
-Use a field's column name or its label — upper and lower case don't matter. `Order date`, `order date` and the label _Date of order_ all work, as long as they name a field of the source.
+Use a field's column name or its label — upper and lower case don't matter. `Post date`, `post date` and a label such as _Goes live_ all work, as long as they name a field of the source. A name that doesn't match shows _Unknown field “…”_ in place of the widget.
 
 ## Everything else
 
-Any other Markdown in the note — headings, paragraphs, lists, links, images, ordinary callouts — is shown as it is. Use headings to group widgets into sections, as in the sample dashboard's _Databases_ and _Overview_.
+Any other Markdown in the note — headings, paragraphs, lists, links, images, ordinary callouts such as `> [!note]`, code blocks — is shown as it is. Use headings to group widgets, as the sample dashboard does with _Databases_ and _This year_.
+
+A callout with a `source` but a type CSV Dashboard doesn't know, such as `> [!gauge]`, shows _Unknown widget type “gauge”_ — so a typo doesn't go unnoticed.
 
 <!-- guide:footer -->
 

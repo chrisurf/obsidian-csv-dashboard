@@ -10,6 +10,8 @@
 
 A dashboard is a Markdown note that CSV Dashboard shows as tiles, numbers, charts and lists. You write it by hand or let CSV Dashboard write a starter for you.
 
+In the sample vault, Mia's dashboard shows at a glance what she earned this year, which payments are still open, her next posts and the messages she hasn't answered yet.
+
 <!-- guide:pages -->
 
 - **[How dashboards work](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/overview.md)** — A note that turns into tiles, numbers, charts and lists.

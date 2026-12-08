@@ -12,6 +12,10 @@
 
 Yes. CSV Dashboard is free and open source. There is no account and no subscription.
 
+## What can I use it for?
+
+Anything you'd keep in a small spreadsheet and want to see more clearly: clients and bookings, offers and requests, a reading list, your collection. The [sample vault](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md) shows a one-person business — Mia's brands, packages, collaborations and messages — with a dashboard of her earnings.
+
 ## Where is my configuration stored?
 
 In the CSV file itself, in one line at the top that starts with `#csv-dashboard:v1:`. It holds the field types, formats, rules, the form layout and the relations. CSV Dashboard hides it in every view. See [Your data stays a CSV](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/csv-storage.md).
@@ -40,7 +44,11 @@ Yes. A database is one CSV file with its configuration inside, so it syncs like 
 
 ## Can I link databases in different folders?
 
-Relations only link databases in the same folder, so keep a project's databases together, like the _Sample CRM_ folder. A dashboard, on the other hand, can show databases from anywhere in your vault — link them with their path, such as `[[CRM/Orders.csv]]`.
+Relations only link databases in the same folder, so keep a project's databases together, like the _Mia's Kitchen_ folder. A dashboard, on the other hand, can show databases from anywhere in your vault — link them with their path, such as `[[Mia's Kitchen/Collaborations.csv]]`.
+
+## Can one dashboard show several folders?
+
+Yes. A dashboard is a note; its tiles and widgets can link any CSV in your vault. Put the path in the link when the database is in another folder.
 
 ## How many records can a database have?
 
@@ -53,6 +61,10 @@ UTF-8 files with a header row and a comma, semicolon, tab or `|` as delimiter. Q
 ## Can I use Markdown notes as records?
 
 Not in this version — CSV Dashboard works with CSV files only.
+
+## Can a dashboard change my records?
+
+No. A dashboard only reads. Click a tile, a widget or a list row to open the database, and edit there. The **+** on a tile opens a new, empty record in the form.
 
 ## Which languages are supported?
 

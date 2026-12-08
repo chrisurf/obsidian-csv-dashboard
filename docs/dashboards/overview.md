@@ -10,7 +10,7 @@
 
 A dashboard is an ordinary Markdown note. Add one property to its frontmatter and CSV Dashboard shows it as tiles for your databases, numbers, charts and lists — always up to date.
 
-![The dashboard of the sample CRM: database tiles and the first widgets](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard.png)
+![The Mia's Kitchen dashboard: tiles for Brands, Packages, Collaborations and Messages, then the earnings of the year, payments still open and new messages](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard.png)
 
 ## Make a note a dashboard
 
@@ -22,81 +22,152 @@ csv-dashboard: true
 ---
 ```
 
-The next time you open the note, it opens as a dashboard. The quickest way to get a complete one is [Create a dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/create-a-dashboard.md).
+The next time you open the note, it opens as a dashboard. `csv-dashboard: yes` and `csv-dashboard: dashboard` work too. The quickest way to get a complete one is [Create a dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/create-a-dashboard.md).
 
-## A small example
+## The sample dashboard
+
+This is the whole `Dashboard.md` of the [sample vault](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md). Mia is a (made-up) food creator who makes recipe reels for brands. Her dashboard shows her four databases, what she earned this year, what is still unpaid, her next posts and her latest messages.
 
 ```markdown
 ---
 csv-dashboard: true
 ---
 
-# Sample CRM
+# Mia's Kitchen
 
-| Database  | File              | Open as | Icon          |
-| --------- | ----------------- | ------- | ------------- |
-| Customers | [[Customers.csv]] | card    | users         |
-| Orders    | [[Orders.csv]]    | table   | shopping-cart |
+Brand deals, packages and messages of a (made-up) food creator — all in one place.
 
-> [!metric] Open tickets
+## Databases
+
+| Database       | File                   | Open as | Icon      |
+| -------------- | ---------------------- | ------- | --------- |
+| Brands         | [[Brands.csv]]         | card    | store     |
+| Packages       | [[Packages.csv]]       | card    | package   |
+| Collaborations | [[Collaborations.csv]] | table   | handshake |
+| Messages       | [[Messages.csv]]       | table   | mail      |
+
+## This year
+
+> [!metric] Earned in 2026
 >
-> - source: [[Support.csv]]
+> - source: [[Collaborations.csv]]
+> - value: sum(Fee)
+> - where: Paid = yes and Post date >= 2026-01-01
+
+> [!metric] Waiting for payment
+>
+> - source: [[Collaborations.csv]]
+> - value: sum(Fee)
+> - where: Status = Posted and Paid = no
+
+> [!metric] New messages
+>
+> - source: [[Messages.csv]]
 > - value: count
-> - where: Status != Closed
+> - where: Status = New
 
-> [!chart] Tickets by status
+> [!progress] Goal for 2026
 >
-> - source: [[Support.csv]]
+> - source: [[Collaborations.csv]]
+> - value: sum(Fee)
+> - where: Paid = yes and Post date >= 2026-01-01
+> - goal: 5000
+
+> [!chart] Collaborations by status
+>
+> - source: [[Collaborations.csv]]
 > - type: donut
 > - group: Status
+
+> [!chart] Earnings by brand
+>
+> - source: [[Collaborations.csv]]
+> - group: Brand
+> - value: sum(Fee)
+> - where: Paid = yes
+
+> [!list] Next posts
+>
+> - source: [[Collaborations.csv]]
+> - where: Post date >= today
+> - sort: Post date asc
+> - show: Brand, Package, Post date
+
+> [!list] Latest messages
+>
+> - source: [[Messages.csv]]
+> - sort: Received desc
+> - show: Brand, Status
 ```
 
-This gives you a heading, two database tiles, a number and a donut chart. Everything else in the note — headings, text, links, lists — is shown as normal Markdown, so you can explain, group and annotate your dashboard however you like.
+What you see:
+
+- **Earned in 2026** adds up the fees of all paid collaborations posted this year: _€3,450.00_.
+- **Waiting for payment** adds up the fees of posts that went live but aren't paid yet: _€1,900.00_.
+- **New messages** counts the messages Mia hasn't looked at yet: _4_.
+- **Goal for 2026** shows the same _€3,450.00_ against her goal of _€5,000.00_: _69 %_.
+- **Collaborations by status** is a donut: how many deals are requested, confirmed, in production or posted.
+- **Earnings by brand** is a bar chart of the paid fees per brand — with brand names, not IDs.
+- **Next posts** lists the collaborations that go live from today on, the soonest first.
+- **Latest messages** lists the newest messages with their brand and status.
+
+Everything else in the note — the heading, the sentence under it, the _Databases_ and _This year_ headings — is shown as normal Markdown. Use text, headings and links to explain and group your dashboard however you like.
 
 ## Database tiles
 
-A Markdown table that links to CSV files becomes a row of tiles. Each tile shows the database's icon, its name and the number of records, and four buttons: open as **card**, as **table**, as **form**, and **+** to add a record.
+A Markdown table that links to CSV files becomes a row of tiles. Each tile shows the database's icon, its name and the number of records, and four buttons: open as **cards**, as **table**, as **form**, and **+** to add a record (_New brand_, _New message_ …).
 
 | Column       | What it does                                                      |
 | ------------ | ----------------------------------------------------------------- |
 | **Database** | The name on the tile.                                             |
-| **File**     | A link to the CSV, such as `[[Customers.csv]]`.                   |
+| **File**     | A link to the CSV, such as `[[Brands.csv]]`.                      |
 | **Open as**  | What a click on the tile opens: `card`, `table` or `form`.        |
-| **Icon**     | A [Lucide](https://lucide.dev/icons/) icon name, such as `users`. |
+| **Icon**     | A [Lucide](https://lucide.dev/icons/) icon name, such as `store`. |
 
-Only the **File** column is needed. Without a name, the file name is used; without _Open as_, the view from the [settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#views); without an icon, the database's own icon.
+- **Only the File column is needed.** Without a name, the file name is used (or the alias of the link, as in `[[Brands.csv|Partners]]`). Without _Open as_, the view from the [settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#views). Without an icon, the database's own icon.
+- **Other column titles work too.** _Name_ or _Title_ for the name, _Source_, _CSV_, _Link_ or _Path_ for the file, _View_ or _Mode_ for _Open as_, _Symbol_ for the icon.
+- **Plain Markdown links work** as well as wiki links: `[Brands](Brands.csv)`.
+- **Files in other folders:** write the path, such as `[[Mia's Kitchen/Brands.csv]]`. A link is looked up next to the dashboard first, then from the root of the vault, then like any Obsidian link.
+- **A missing file** shows a tile with a warning and _File not found_, so you see what to fix.
+- Tables without links to CSV files stay ordinary tables.
 
-Hold **Ctrl** (**Cmd** on a Mac) while clicking to open the database in a new tab.
+Hold **Ctrl** (**Cmd** on a Mac) while you click a tile, a button, a widget or a list row to open the database in a new tab.
 
 ## Widgets
 
-Widgets are written as **callouts**: `> [!metric]`, `> [!chart]`, `> [!list]` and `> [!progress]`, followed by a title and a list of settings. The [widget reference](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) lists them all.
+Widgets are written as **callouts**: `> [!metric]`, `> [!chart]`, `> [!list]` and `> [!progress]`, followed by a title and a list of settings. Widgets that follow each other sit side by side in a grid; a heading or text between them starts a new group. The [widget reference](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) lists every widget and setting.
 
-![Charts, a progress bar and a list of the latest orders](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-widgets.png)
+![The Earnings by brand bar chart, the Next posts list and the Latest messages list of Mia's Kitchen](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-widgets.png)
 
-Click a row in a list to open that record; the table icon on a list opens the whole database.
+- Click a **number, chart or progress bar** to open its database as a table.
+- Click a **row in a list** to open that record as a card. The **table icon** at the top of a list opens the whole database.
+- **Links** in the Markdown of the dashboard open as usual, and show a page preview when you hover them.
 
 ## Dashboard or note
 
 The same file is a dashboard and a note at once.
 
-- In the dashboard, select the **file icon** at the top (_Open as note_) to edit the Markdown.
-- In the note, select the **dashboard icon** at the top (_Open as dashboard_) to go back.
+- In the dashboard, select the **file icon** at the top (_Open as note_) to edit the Markdown. It's also in the tab's **⋯** menu.
+- In the note, select the **dashboard icon** at the top (_Open as dashboard_) to go back. It's also in the tab's **⋯** menu.
 - The command _Toggle dashboard and note view_ switches either way.
 
-In the normal note view, the widgets stay readable callouts and the database table stays a table — so the note still makes sense if CSV Dashboard isn't installed.
+Once you open a dashboard as a note, that tab keeps showing the note until you switch back — so you can edit in peace.
 
-![The same dashboard in Obsidian's normal note view](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-as-note.png)
+In the normal note view, the widgets stay readable callouts with their own colors and icons, and the database table stays a table. The note still makes sense if CSV Dashboard isn't installed.
+
+![The Mia's Kitchen dashboard in Obsidian's normal note view: the database table and the widgets as callouts](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-as-note.png)
 
 Prefer to open dashboards as notes? Turn off **Open dashboards as dashboards** in the [settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#views).
 
 ## Always up to date
 
-Dashboards update live. Add a record, close a ticket or change an amount, and every open dashboard that uses that database shows the new numbers right away.
+Dashboards update live. Mark a collaboration as paid, answer a message or add a new brand, and every open dashboard that uses that database shows the new numbers right away.
 
 ## When something is wrong
 
-A widget that can't be shown — a missing `source`, a file that doesn't exist, a field name that doesn't match — shows a short message in its place, so you know what to fix. The rest of the dashboard keeps working.
+A widget that can't be shown — a missing `source`, a file that doesn't exist, a field name that doesn't match — shows a short message in its place, so you know what to fix. The rest of the dashboard keeps working. [Troubleshooting](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/troubleshooting.md#a-widget-shows-an-error) lists the messages.
+
+A dashboard with nothing in it yet says so, and asks you to open it as a note to add databases and widgets.
 
 <!-- guide:footer -->
 

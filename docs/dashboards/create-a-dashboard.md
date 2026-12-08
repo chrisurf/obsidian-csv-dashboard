@@ -14,31 +14,46 @@ CSV Dashboard can write a complete starter dashboard for a folder of databases. 
 
 Any of these opens the dialog:
 
-- Right-click a **folder** in the file explorer → **Create dashboard**.
+- Right-click a **folder** in the file explorer → **Create dashboard**. The entry is there when the folder holds CSV files.
 - Right-click a **CSV file** → **Create dashboard** (for the file's folder).
-- The tab's **⋯** menu of a database → **Create dashboard**.
-- The command _Create dashboard for this folder_ (the folder of the open file).
+- The tab's **⋯** menu of an open database → **Create dashboard**.
+- The command _Create dashboard for this folder_ — for the folder of the file you have open, or the root of the vault when nothing is open.
+
+A folder without CSV files shows the message _There are no CSV files in this folder._
 
 ## Choose what to include
 
-![The Create dashboard dialog with four databases](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/create-dashboard.png)
+![The Create dashboard dialog for Mia's Kitchen with Brands, Collaborations, Messages and Packages ticked](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/create-dashboard.png)
 
-- **Tick** the databases to show. All CSV files of the folder are listed.
-- **Name** — the name on the tile.
-- **Open as** — what a click on the tile opens: cards, table or form.
-- **Note name** — the name of the new note. It's saved in the same folder.
+Every CSV file of the folder is listed, in alphabetical order, and ticked.
 
-Select **Create**. The new dashboard opens right away.
+- **Tick** the databases to show. Untick the ones you don't need.
+- **Name** — the name on the tile, such as _Brands_. The file name is shown under it.
+- **Open as** — what a click on the tile opens: **Cards**, **Table** or **Form**. It starts with the view from the [settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#views).
+- **Note name** — the name of the new note. Default: _Dashboard_. It's saved in the same folder. If a note with that name exists, CSV Dashboard adds a number — _Dashboard 2_.
+
+Select **Create**. The new dashboard opens right away — as a note instead, when **Open dashboards as dashboards** is off in the settings. **Create** is grayed out until at least one database is ticked.
 
 ## What you get
 
-- A **heading** with the folder's name.
-- A **table of database tiles** with names, the view to open and an icon that suits each name (`users` for customers, `package` for products …).
-- A **metric** with the number of records for every database.
-- A **donut chart** for every database that has a choice field — tickets by status, customers by type.
-- A **list of the five latest records** for every database that has a date field.
+For Mia's Kitchen with all four databases ticked, the new note has:
 
-From there, edit the note to add filters, sums, progress bars or text. The [widget reference](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) shows every option; [How dashboards work](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/overview.md#dashboard-or-note) shows how to switch to the note.
+- **A heading** with the folder's name: _Mia's Kitchen_.
+- **A _Databases_ section** with a table of database tiles: names, the view to open and an icon that suits each name — `store` for brands, `package` for packages, `handshake` for collaborations, `mail` for messages, `users` for clients and contacts, `shopping-cart` for orders. A database with its own icon keeps it.
+- **An _Overview_ section** with:
+  - a **metric** with the number of records for every database,
+  - a **donut chart** for every database with a choice field, grouped by its first one — _Brands by category_, _Collaborations by status_, _Messages by channel_,
+  - a **list of the five latest records** of the first database with a date field, sorted by that date — _Latest brands_, newest partner first.
+
+```markdown
+> [!chart] Collaborations by status
+>
+> - source: [[Collaborations.csv]]
+> - type: donut
+> - group: Status
+```
+
+From there, edit the note to add filters, sums, progress bars or text. The [widget reference](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) shows every option; [How dashboards work](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/overview.md#dashboard-or-note) shows how to switch to the note. A good next step is a metric like _Earned in 2026_ from the [sample dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/overview.md#the-sample-dashboard).
 
 <!-- guide:footer -->
 

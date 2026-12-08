@@ -16,11 +16,11 @@ When CSV Dashboard saves a CSV, it writes one extra line at the very top:
 
 ```
 #csv-dashboard:v1:eyJ2ZXJzaW9uIjoxLCJmaWVsZHMiOlt7…
-id,Name,Company,Email,Phone,Status
-1,Amelia Hart,Brightside Studio,amelia.hart@example.com,+1 555 0101,Customer
+id,Brand,Logo,Contact person,Email,Phone,Category,Status
+1,Bloom Oat Drinks,media/bloom.svg,Hannah Brooks,hannah@bloom.example.com,+1 555 0110,Drinks,Active partner
 ```
 
-This line holds the whole configuration: field types and labels, formats, validation rules, visibility, the form layout, relations, the database's name and icon. Copy or sync the file, and the database comes with it — nothing to set up again.
+This line holds the whole configuration: field types and labels, formats, validation rules, visibility, the form layout, relations, the database's name and icon. Copy or sync _Brands.csv_, and the database comes with it — nothing to set up again.
 
 We chose this format to be as harmless as plain text allows:
 
@@ -41,23 +41,28 @@ When CSV Dashboard saves a file, it keeps:
 - the **order** of records and columns,
 - **values** as they are written — changing a field's type never rewrites them.
 
-Quoting follows the CSV standard (RFC 4180): values with commas, quotes or line breaks are quoted, so multi-line notes stay in one cell.
+Quoting follows the CSV standard (RFC 4180): values with commas, quotes or line breaks are quoted, so a brand's notes over several lines stay in one cell.
+
+Only [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md) changes columns — when you rename, add or remove a field and select **Save**.
 
 ## Export a clean CSV
 
-Need the file without the configuration line, for example to import it somewhere?
+Need the file without the configuration line, for example to send your list of brands to your accountant?
 
 - Right-click the CSV → **Export clean CSV**,
 - or the tab's **⋯** menu → **Export clean CSV**,
 - or the command _Export clean CSV (without the schema line)_.
 
-CSV Dashboard writes a copy next to the file, named like `Customers (clean).csv`. The original stays as it is.
+CSV Dashboard writes a copy next to the file, named like `Brands (clean).csv` — or `Brands (clean 2).csv` if that exists already — and tells you where. The original stays as it is.
 
 ## Files without the line
 
 A CSV without the line works just as well: CSV Dashboard [detects](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/automatic-detection.md) the fields every time it opens the file. The line is only added when you save something.
 
-To never add it to files that don't have one yet, turn off **Store the configuration in the CSV** in the [settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#saving). Saving in Configure fields still stores it, since that's where your configuration is kept.
+- To never add it to files that don't have one yet, turn off **Store the configuration in the CSV** in the [settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#saving). Saving in Configure fields still stores it, since that's where your configuration is kept.
+- To add it to every CSV at once, run the command _Store the detected schema in all CSV files_, or turn on **Configure all CSV files automatically**.
+
+The [Databases list](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#databases) in the settings shows which files have the line (_Configured_) and which don't (_Detected_).
 
 ## Editing the CSV elsewhere
 

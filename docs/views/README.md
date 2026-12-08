@@ -8,7 +8,7 @@
 
 # Views
 
-Every database opens in one view and switches between three at the top: **Card** to read, **Table** to scan and **Form** to enter. All three share the search and the toolbar.
+Every database opens in one view and switches between three at the top: **Card** to read, **Table** to scan and **Form** to enter. All three share the toolbar and the search. Take Mia's brands: read _Bloom Oat Drinks_ as a card, compare all ten brands in the table, and add a new brand in the form.
 
 <!-- guide:pages -->
 
@@ -26,7 +26,7 @@ Every database opens in one view and switches between three at the top: **Card**
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md"><b>The sample CRM</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md"><b>The sample vault: Mia's Kitchen</b></a></td>
 <td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md"><b>Card view</b></a></td>
 </tr></table>
 

@@ -88,8 +88,8 @@ glue** (views, modals, settings, the store).
   title, subtitle, choice chips), fields in the layout's sections, media,
   "File not found" placeholders, records of other databases linking here
   (with + to create a linked record).
-- `TableRenderer.ts` — sortable columns, in-place editing (double click /
-  Enter / tap a selected cell), checkboxes for yes/no, row menu (open as card,
+- `TableRenderer.ts` — sortable columns, in-place editing (double click,
+  or tap a selected cell on touch), checkboxes for yes/no, row menu (open as card,
   edit in form, duplicate, delete), rows rendered in chunks of 150.
 - `FormRenderer.ts` — the 12-column grid in sections and the **layout
   editor** (SortableJS: drag fields within/between sections, widths ¼–Full,

@@ -6,7 +6,7 @@
     {
       "dir": "getting-started",
       "title": "Getting started",
-      "description": "Install CSV Dashboard, open your first database and try the sample CRM.",
+      "description": "Install CSV Dashboard, open your first database and try the sample vault, Mia's Kitchen.",
       "pages": [
         {
           "file": "install.md",
@@ -20,8 +20,8 @@
         },
         {
           "file": "sample-vault.md",
-          "title": "The sample CRM",
-          "description": "A ready-made vault with customers, products, orders, support tickets and a dashboard."
+          "title": "The sample vault: Mia's Kitchen",
+          "description": "A made-up food creator's brands, packages, collaborations and messages — linked, with a dashboard."
         }
       ]
     },
@@ -95,7 +95,7 @@
         {
           "file": "relations.md",
           "title": "Relations",
-          "description": "Link records across databases, like the customer of a ticket."
+          "description": "Link records across databases, like the brand and package of a collaboration."
         }
       ]
     },

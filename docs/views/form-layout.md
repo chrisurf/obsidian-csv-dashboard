@@ -8,32 +8,40 @@
 
 # Form layout
 
-The form is a grid of 12 columns, divided into sections such as _Contact_, _Address_ or _Notes_. You decide where each field goes and how wide it is. The card view uses the same sections and order, so arranging the form also arranges the card.
+The form is a grid of 12 columns, divided into sections — for a brand, say _Contact_, _Partnership_ and _Notes_. You decide where each field goes and how wide it is. The card view uses the same sections and order, so arranging the form also arranges the card.
 
 ## Edit the layout
 
-Open a database in the form view and select **Edit form layout** (the grid icon in the toolbar), or run the command _Edit form layout_. The form switches to editing mode:
+Open a database in the form view and select **Edit form layout** (the grid icon in the toolbar). You can also run the command _Edit form layout_, or pick it from the tab's **⋯** menu; both switch to the form first. The form switches to editing mode:
 
-![The form in editing mode, with handles, widths and hide buttons on every field](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/layout-editor.png)
+![The Bloom Oat Drinks form in editing mode, with a handle, a width button and a hide button on every field](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/layout-editor.png)
 
-Every field becomes a small panel with three controls:
+Every field becomes a small panel with its type icon and three controls:
 
-- **Handle** (the dots on the left) — drag the field to a new place, inside its section or into another one. This works with a mouse and with touch.
-- **Width** — choose ¼, ⅓, ½, ⅔, ¾ or full width.
+- **Handle** (the dots on the left) — drag the field to a new place, inside its section or into another one. This works with a mouse and with touch; on a touch screen, press the handle briefly before you drag.
+- **Width** — choose ¼, ⅓, ½, ⅔, ¾ or full width. Put _Email_ and _Phone_ side by side at ½ each, and give _Notes_ the full width.
 - **Hide** (the crossed-out eye) — move the field into the **Hidden in form** tray at the end.
 
-Select **Done** at the bottom when you're finished. Changes are saved into the database's configuration right away.
+When you're finished, select **Done** in the bar at the bottom, or the grid icon again. Every change is saved into the database's configuration right away.
 
 ## Sections
 
-- **Add section** at the end adds a new, empty section. Drag fields into it.
+- **Add section** at the end adds an empty section called _New section_. Drag fields into it; an empty section says _Drop fields here_.
 - **Rename** a section by typing into its title.
 - **Reorder** sections by dragging their handle.
-- **Remove** a section with its trash icon. Its fields move into the neighboring section — nothing is lost.
+- **Remove** a section with its trash icon. Its fields move into the section before it (or the next one, for the first section) — nothing is lost. The last remaining section can't be removed.
+
+The form shows section titles only when there is more than one section. A section without visible fields is left out of the form and the card.
 
 ## Hidden fields
 
-Hidden fields wait in the **Hidden in form** tray. Drag one back into a section, or select **Show** on it. Hiding a field in the form doesn't delete it or its values; it's still in the file and, if you like, in the table. To hide a field everywhere, use the visibility switches in [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#visibility).
+Hidden fields wait in the **Hidden in form (n)** tray. Drag one back into a section, or select **Show** on it. To hide a field, you can also drag it into the tray.
+
+Hiding a field in the form doesn't delete it or its values; it's still in the file, in the table and on the card. To hide a field from the table or the card too, use the visibility switches in [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#visibility).
+
+## How the card follows
+
+The card shows the same sections in the same order, with the same widths. A few fields have a fixed place on the card instead: the title, the subtitle and the image go into the header, choices become chips under the title, and images, audio and video always take the full width. See [Card view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md).
 
 ## On narrow panes and phones
 

@@ -10,65 +10,78 @@
 
 Every field has a type. The type decides how a value is shown, which input the form uses and what is checked. Changing a type never changes the values in the file — only how CSV Dashboard reads them.
 
+There are 22 types. The examples come from Mia's Kitchen, the [sample vault](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md); a few are made up to show types the sample doesn't use.
+
 ## Text and numbers
 
-| Type          | Holds                               | In the form                    | On the card and in the table |
-| ------------- | ----------------------------------- | ------------------------------ | ---------------------------- |
-| **Text**      | A short line of text                | Text box                       | The text                     |
-| **Long text** | Paragraphs, may contain line breaks | Text area that grows           | Rendered as Markdown         |
-| **Number**    | Whole numbers                       | Number input                   | With thousands separators    |
-| **Decimal**   | Numbers with decimals               | Number input                   | In your language's format    |
-| **Currency**  | Amounts                             | Number input with the currency | _€48,500.00_, per language   |
-| **Percent**   | Percentages                         | Number input with _%_          | _12.5 %_                     |
-| **Rating**    | 0 to 5 stars (or another maximum)   | Stars to tap                   | Stars                        |
-| **ID**        | The unique key of a record          | Read-only                      | The key                      |
+| Type          | Holds                               | In the form            | On the card and in the table                | Example                                          |
+| ------------- | ----------------------------------- | ---------------------- | ------------------------------------------- | ------------------------------------------------ |
+| **Text**      | A short line of text                | Text box               | The text                                    | _Brand_: Bloom Oat Drinks                        |
+| **Long text** | Paragraphs, may contain line breaks | Text area that grows   | Card: rendered as Markdown. Table: one line | _What's included_ of a package                   |
+| **Number**    | Whole numbers                       | Number input           | With thousands separators: _96,400_         | _Views_, _Likes_, _Delivery days_                |
+| **Decimal**   | Numbers with decimals               | Number input           | In your language's format: _12.5_           | _Average watch time_ in seconds (made up)        |
+| **Currency**  | Amounts                             | Number input           | _€650.00_, per language                     | _Fee_ of a collaboration, _Price_ of a package   |
+| **Percent**   | Percentages                         | Number input with _%_  | _8.1 %_                                     | _Engagement rate_ (made up)                      |
+| **Rating**    | 0 to 5 stars (or another maximum)   | Stars to tap           | Stars: ★★★★☆                                | _Rating_ of a brand                              |
+| **ID**        | The unique key of a record          | Read-only, with a lock | The key                                     | _id_: `1` for Bloom Oat Drinks, `101` for a deal |
+
+- **Rating** — tap a star to set the rating; tap the same star again to clear it.
+- **ID** — filled in for every new record, and never typed by hand. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#ids).
 
 ## Dates and times
 
-| Type            | Holds          | In the form      | Shown as                              |
-| --------------- | -------------- | ---------------- | ------------------------------------- |
-| **Date**        | A day          | Date picker      | _14 Mar 2022_, or a format you choose |
-| **Date & time** | A day and time | Date-time picker | A format you choose                   |
-| **Time**        | A time of day  | Time picker      | _09:30_                               |
+| Type            | Holds          | In the form                      | Shown as                             | Example                                         |
+| --------------- | -------------- | -------------------------------- | ------------------------------------ | ----------------------------------------------- |
+| **Date**        | A day          | Date picker and a _Today_ button | _6 Mar 2026_, or a format you choose | _Shoot date_, _Post date_, _Partner since_      |
+| **Date & time** | A day and time | Date-time picker and _Today_     | A format you choose                  | _Live class starts_: 2026-11-20 18:00 (made up) |
+| **Time**        | A time of day  | Time picker and a _Now_ button   | _18:30_                              | _Best time to post_: 18:30 (made up)            |
 
-Dates can be written in the file as _2022-03-14_, _14.03.2022_, _03/14/2022_ and more. See [Validation and formats](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/validation-and-formats.md#dates-and-times).
+Dates can be written in the file as _2026-03-06_, _06.03.2026_, _03/06/2026_ and more. See [Validation and formats](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/validation-and-formats.md#dates-and-times).
 
 ## Contact and links
 
-| Type      | In the form                                | On the card and in the table |
-| --------- | ------------------------------------------ | ---------------------------- |
-| **Email** | Email keyboard, a button to write an email | A link that writes an email  |
-| **Phone** | Phone keyboard, a button to call           | A link that calls            |
-| **URL**   | URL keyboard, a button to open the page    | A link that opens the page   |
+| Type      | In the form                                | On the card and in the table                  | Example                                     |
+| --------- | ------------------------------------------ | --------------------------------------------- | ------------------------------------------- |
+| **Email** | Email keyboard, a button to write an email | A link that writes an email                   | _Email_: hannah@bloom.example.com           |
+| **Phone** | Phone keyboard, a button to call           | A link that calls                             | _Phone_: +1 555 0110                        |
+| **URL**   | URL keyboard, a button to open the page    | A link without `https://` that opens the page | _Website_ of a brand, _Post link_ of a reel |
+
+On a phone, the form opens the matching keyboard — with _@_ for email, digits for phone numbers.
 
 ## Choices
 
-| Type                | Holds                           | In the form                   | Shown as       |
-| ------------------- | ------------------------------- | ----------------------------- | -------------- |
-| **Yes / no**        | Two values, like _yes_ and _no_ | A toggle                      | ✓ Yes / – No   |
-| **Choice**          | One value from a list           | A drop-down with colored dots | A colored chip |
-| **Multiple choice** | Several values, like tags       | Chips with a picker           | Colored chips  |
+| Type                | Holds                           | In the form                   | Shown as                              | Example                                               |
+| ------------------- | ------------------------------- | ----------------------------- | ------------------------------------- | ----------------------------------------------------- |
+| **Yes / no**        | Two values, like _yes_ and _no_ | A toggle                      | ✓ Yes / – No; a checkbox in the table | _Paid_ of a collaboration, _Active_ of a package      |
+| **Choice**          | One value from a list           | A drop-down with colored dots | A colored chip                        | _Status_: Requested, Confirmed, In production, Posted |
+| **Multiple choice** | Several values, like tags       | Chips with a picker           | Colored chips                         | _Platforms_: Instagram, TikTok                        |
 
 - **Yes / no** works with whatever your file uses: _yes/no_, _true/false_, _ja/nein_, _1/0_, _x_ and empty — you set the two stored values.
-- **Choice** offers the options you configured _and_ every value that is already in the column. Each option can have a color. Turn on **Allow new values** to type a new one right in the form.
-- **Multiple choice** stores the values in one cell, separated by a comma and a space: `Design, Print, Web`.
+- **Choice** offers the options you configured _and_ every value that is already in the column. Each option can have a color. On the card, choice fields appear as chips right under the title — a brand shows _Drinks_ and _Active partner_. With **Allow new values** on, type a new value and select **Create “…”**.
+- **Multiple choice** stores the values in one cell, separated by a comma and a space: `Instagram, TikTok`. In the form, pick a value from the list, or type one and press **Enter** or **,**. **Backspace** in the empty input removes the last value; **×** on a chip removes that one.
+
+Codes like _MIA10_ or _NONNA15_ in the _Discount code_ column are a good fit for **Choice**: a short list of values you use again and again.
 
 How to set up the options: [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#choices).
 
 ## Media and files
 
-| Type      | Shown as                               |
-| --------- | -------------------------------------- |
-| **Image** | The picture                            |
-| **Audio** | A player                               |
-| **Video** | A player                               |
-| **File**  | A link that opens the file in Obsidian |
+| Type      | Shown as                                | Example                                              |
+| --------- | --------------------------------------- | ---------------------------------------------------- |
+| **Image** | The picture                             | _Logo_ of a brand, _Cover image_ of a package        |
+| **Audio** | A player                                | _Voice-over draft_: `media/voice-over.m4a` (made up) |
+| **Video** | A player                                | _Final reel_: `media/pasta-reel.mp4` (made up)       |
+| **File**  | A link that opens the file in a new tab | _Contract_: `[[Contract Nonna Rosa.pdf]]` (made up)  |
 
-A value can be a path in your vault, a `[[wikilink]]` or a web address. See [Images, audio and video](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/media.md).
+A value can be a path in your vault, a `[[wikilink]]` or a web address. In the form, the folder button picks a file from your vault. See [Images, audio and video](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/media.md).
 
 ## Relation
 
-A **Relation** links a record to one or more records of another database in the same folder — the customer of an order, the products of a quote. The file stores the linked record's ID; CSV Dashboard shows its name. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
+A **Relation** links a record to one or more records of another database in the same folder — the brand and the package of a collaboration, the brand of a message. The file stores the linked record's ID; CSV Dashboard shows its name. In the form you pick the record from a searchable list. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
+
+## Read-only fields
+
+Any field can be made **Read-only** in [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#rules). It's shown, but can't be changed in the form or the table. ID fields are always read-only.
 
 <!-- guide:footer -->
 
