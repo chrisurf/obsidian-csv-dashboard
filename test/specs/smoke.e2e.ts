@@ -133,6 +133,75 @@ describe("WidgetBase smoke test", () => {
     await shot("dashboard");
   });
 
+  it("edits a table cell in place", async () => {
+    await open("Products.csv", "table");
+    const cell = await browser.$(`${DB} tr[data-row="0"] td[data-key="Price"]`);
+    await cell.doubleClick();
+    await browser.$(`${DB} td.is-editing input`).waitForExist();
+    // Type like a person: select the value and overwrite it.
+    await browser.keys([process.platform === "darwin" ? "Meta" : "Control", "a"]);
+    await browser.keys("21.50");
+    await browser.keys("Enter");
+    await browser.pause(300);
+    const price: string = await obsidian(`return plugin.activeDatabaseView().db.get(0, "Price");`);
+    expect(price).toBe("21.50");
+  });
+
+  it("adds a new record once a value is entered", async () => {
+    await open("Products.csv", "form", "1");
+    const before: number = await obsidian(`return plugin.activeDatabaseView().db.size;`);
+    await browser.$(`${DB} .wb-action-primary`).click();
+    await browser.$(`${DB} .wb-banner`).waitForExist();
+    const name = await browser.$(`${DB} .wb-form-field[data-key="Product"] input`);
+    await name.setValue("Support add-on");
+    await browser.keys("Tab");
+    await browser.pause(300);
+    const after: number = await obsidian(`return plugin.activeDatabaseView().db.size;`);
+    expect(after).toBe(before + 1);
+    await expect(browser.$(`${DB} .wb-banner`)).not.toExist();
+  });
+
+  it("creates a linked record from a card", async () => {
+    await open("Customers.csv", "card", "2");
+    for (const s of await browser.$$(`${DB} .wb-backlinks`)) {
+      if (/support/i.test(await s.$(".wb-backlinks-head").getText())) {
+        await s.$(".wb-backlinks-add").click();
+        break;
+      }
+    }
+    await browser.$(`${DB}[data-mode="form"] .wb-banner`).waitForExist();
+    const chip = await browser.$(`${DB} .wb-form-field[data-key="Customer"] .wb-chip`);
+    await expect(chip).toHaveText(expect.stringContaining("Jonas Weber"));
+    await shot("linked-new-record");
+  });
+
+  it("asks before saving when auto-save is off", async () => {
+    await obsidian(`plugin.settings.autoSave = false; await plugin.saveSettings(); return true;`);
+    await open("Customers.csv", "form", "3");
+    const company = await browser.$(`${DB} .wb-form-field[data-key="Company"] input`);
+    await company.setValue("Lotus Analytics Ltd");
+    await browser.keys("Tab");
+    await browser.$(`${DB} .wb-savebar`).waitForExist();
+    const unsaved: string = await obsidian(`return plugin.activeDatabaseView().db.get(2, "Company");`);
+    expect(unsaved).toBe("Lotus Analytics");
+    await shot("form-manual-save");
+    await browser.$(`${DB} .wb-savebar button.mod-cta`).click();
+    await browser.pause(300);
+    const saved: string = await obsidian(`return plugin.activeDatabaseView().db.get(2, "Company");`);
+    expect(saved).toBe("Lotus Analytics Ltd");
+    await obsidian(`plugin.settings.autoSave = true; await plugin.saveSettings(); return true;`);
+  });
+
+  it("reloads when the file changes outside", async () => {
+    await open("Products.csv", "card", "2");
+    await obsidian(
+      `const f = app.vault.getAbstractFileByPath(args[0]); await app.vault.process(f, (t) => t.replace("Team plan", "Team plan Plus")); return true;`,
+      `${FOLDER}/Products.csv`,
+    );
+    await browser.pause(1500);
+    await expect(browser.$(`${DB} .wb-card-title`)).toHaveText("Team plan Plus");
+  });
+
   it("has no errors in the console", async () => {
     const logs: any[] = await browser.getLogs("browser").catch(() => []);
     const errors = logs.filter((l) => l.level === "SEVERE" && !/favicon|net::/.test(l.message));

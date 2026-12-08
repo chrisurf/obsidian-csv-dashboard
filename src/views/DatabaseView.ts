@@ -128,7 +128,11 @@ export class DatabaseView extends TextFileView {
     const keepId = this.db && !clear ? this.db.idOf(this.row) : null;
     this.db = Database.parse(data, { currency: this.plugin.settings.currency });
     if (clear) {
+      // Another file in this tab: forget everything about the previous one.
       this.draft = null;
+      this.draftIsNew = false;
+      this.matches = null;
+      this.focusRow = null;
       this.errors = {};
       this.layoutMode = false;
       this.sort = null;
@@ -269,6 +273,8 @@ export class DatabaseView extends TextFileView {
       const n = Number(p.record);
       this.row = r >= 0 ? r : Number.isInteger(n) && n >= 1 && n <= this.db.size ? n - 1 : this.row;
       this.draft = null;
+      this.draftIsNew = false;
+      this.errors = {};
     }
     if (p.newRecord) this.startNewRecord(p.prefill);
   }
