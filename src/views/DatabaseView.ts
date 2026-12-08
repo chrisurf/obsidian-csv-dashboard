@@ -19,6 +19,7 @@ import {
 import { Database } from "../data/database";
 import { isCsv } from "../data/store";
 import type CsvDashboardPlugin from "../plugin";
+import { FormatContext } from "../schema/format";
 import { ViewMode } from "../schema/types";
 import { validateValue } from "../schema/validate";
 import { VIEW_TYPE_DATABASE } from "../settings/settings";
@@ -394,6 +395,21 @@ export class DatabaseView extends TextFileView {
     add.addClass("csvd-action-primary");
   }
 
+  /** Format context for search, which also knows the names of linked records. */
+  private searchContext(): FormatContext {
+    const fmt = this.plugin.formatContext();
+    return {
+      ...fmt,
+      relationTitle: (field, id) => {
+        const target = field.relation?.target;
+        const rel = target ? this.related.get(target) : undefined;
+        if (!rel) return undefined;
+        const row = rel.db.rowById(id);
+        return row < 0 ? undefined : rel.db.title(row, fmt, field.relation?.displayField);
+      },
+    };
+  }
+
   private renderSearch(): void {
     if (!this.searchOpen) {
       this.searchEl.empty();
@@ -407,7 +423,7 @@ export class DatabaseView extends TextFileView {
     this.searchEl.empty();
     this.search = new SearchBar(this.searchEl, {
       db: () => this.db as Database,
-      fmt: () => this.plugin.formatContext(),
+      fmt: () => this.searchContext(),
       onGo: (row) => this.goToMatch(row),
       onMatches: (rows) => {
         this.matches = rows;

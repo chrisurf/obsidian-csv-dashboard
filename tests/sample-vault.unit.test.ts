@@ -9,6 +9,8 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { Database } from "../src/data/database";
 import { aggregate, filterRows, groupBy, topRecords } from "../src/dashboard/aggregate";
+import { detectField } from "../src/schema/detect";
+import { FieldSchema } from "../src/schema/types";
 import { parseDashboard } from "../src/dashboard/parse";
 
 const DIR = join(__dirname, "../test/vaults/sample/Mia's Kitchen");
@@ -134,5 +136,43 @@ describe("Unit: sample vault", () => {
       "Spice rack makeover",
     ]);
     expect(filterRows(messages, "Status = Waiting for reply").length).toBe(2);
+  });
+
+  it("finds and filters linked records by their name", () => {
+    const names = (db: Database) =>
+      new Map([...Array(db.size).keys()].map((r) => [db.idOf(r), db.title(r)]));
+    const byTarget: Record<string, Map<string, string>> = {
+      "Brands.csv": names(brands),
+      "Packages.csv": names(packages),
+    };
+    const relationTitle = (f: FieldSchema, id: string) =>
+      byTarget[f.relation?.target ?? ""]?.get(id.trim());
+    const hits = collabs.search("bloom", { ...(ctx as object), relationTitle } as never);
+    expect(hits.map((h) => collabs.get(h.row, "Title"))).toEqual([
+      "Oat latte pancakes",
+      "Iced oat matcha",
+      "Overnight oats week",
+    ]);
+    expect(hits[0].snippet).toBe("Brand: Bloom Oat Drinks");
+    // Without the names, the brand column holds only IDs.
+    expect(collabs.search("bloom", ctx)).toEqual([]);
+
+    const relationTitles = (f: FieldSchema) => byTarget[f.relation?.target ?? ""];
+    const n = (where: string) => filterRows(collabs, where, { today, relationTitles }).length;
+    expect(n("Brand = Nonna Rosa Pasta")).toBe(2);
+    expect(n("Brand = 3")).toBe(2);
+    expect(n("Brand contains bloom")).toBe(3);
+    expect(n("Brand != Bloom Oat Drinks")).toBe(13);
+    expect(n("Package = Recipe Reel and Paid = yes")).toBe(3);
+  });
+
+  it("keeps phone numbers and codes out of the number types", () => {
+    expect(detectField("Contact", ["+1 555 0110", "+44 20 5550114", "+1 555 0117"]).type).toBe(
+      "phone",
+    );
+    expect(detectField("Code", ["MIA10", "NONNA15", "GREEN10", "MIA10"]).type).not.toMatch(
+      /number|decimal|currency/,
+    );
+    expect(detectField("Amount", ["1 250,50", "980,00", "12,5"]).type).toBe("currency");
   });
 });

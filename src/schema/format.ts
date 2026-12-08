@@ -13,6 +13,11 @@ export interface FormatContext {
   currency: string;
   /** Display format for dates when a field has none. */
   dateDisplay: string;
+  /**
+   * Name of a linked record (relation fields store only its ID), when the
+   * linked database is at hand. Lets search find "Bloom" in a collaboration.
+   */
+  relationTitle?: (field: FieldSchema, id: string) => string | undefined;
 }
 
 export const DEFAULT_CONTEXT: FormatContext = {

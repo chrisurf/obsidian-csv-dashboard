@@ -21,6 +21,7 @@ import { CHOICE_COLORS, FieldSchema, fieldLabel, ViewMode } from "../schema/type
 import { VIEW_TYPE_DASHBOARD } from "../settings/settings";
 import {
   aggregate,
+  AggregateOptions,
   AggregateResult,
   formatNumber,
   formatResult,
@@ -355,18 +356,19 @@ export class DashboardView extends TextFileView {
     try {
       const src = await this.source(w.props.source, from);
       const title = w.title || src.name;
+      const opts = await this.filterOptions(src);
       switch (w.type) {
         case "metric":
-          this.renderMetric(card, w, title, src);
+          this.renderMetric(card, w, title, src, opts);
           break;
         case "chart":
-          await this.renderChart(card, w, title, src);
+          await this.renderChart(card, w, title, src, opts);
           break;
         case "list":
-          await this.renderList(card, w, title, src);
+          await this.renderList(card, w, title, src, opts);
           break;
         case "progress":
-          this.renderProgress(card, w, title, src);
+          this.renderProgress(card, w, title, src, opts);
           break;
       }
     } catch (e) {
@@ -382,9 +384,23 @@ export class DashboardView extends TextFileView {
     return head;
   }
 
-  private renderMetric(card: HTMLElement, w: WidgetBlock, title: string, src: Source): void {
+  /** Lets `where` filters name linked records (`Brand = Nonna Rosa Pasta`). */
+  private async filterOptions(src: Source): Promise<AggregateOptions> {
+    const titles = new Map<string, Map<string, string> | null>();
+    for (const f of src.db.schema.fields)
+      if (f.type === "relation") titles.set(f.key, await this.relationTitles(f, src));
+    return { relationTitles: (f) => titles.get(f.key) };
+  }
+
+  private renderMetric(
+    card: HTMLElement,
+    w: WidgetBlock,
+    title: string,
+    src: Source,
+    opts: AggregateOptions,
+  ): void {
     const ctx = this.ctx();
-    const res = aggregate(src.db, w.props.value, w.props.where);
+    const res = aggregate(src.db, w.props.value, w.props.where, opts);
     this.header(card, title, w.props.icon);
     card.createDiv({ cls: "csvd-metric-value", text: formatResult(res, ctx) });
     card.createDiv({ cls: "csvd-widget-caption", text: w.props.caption ?? this.caption(res, src) });
@@ -429,6 +445,7 @@ export class DashboardView extends TextFileView {
     w: WidgetBlock,
     title: string,
     src: Source,
+    opts: AggregateOptions,
   ): Promise<void> {
     const ctx = this.ctx();
     const limit = Number(w.props.limit) || 8;
@@ -439,6 +456,7 @@ export class DashboardView extends TextFileView {
         value: w.props.value,
         where: w.props.where,
         limit,
+        ...opts,
       },
       ctx,
     );
@@ -531,10 +549,12 @@ export class DashboardView extends TextFileView {
     w: WidgetBlock,
     title: string,
     src: Source,
+    opts: AggregateOptions,
   ): Promise<void> {
     const ctx = this.ctx();
     const { db, file } = src;
     const res = topRecords(db, {
+      ...opts,
       sort: w.props.sort,
       limit: Number(w.props.limit) || 5,
       show: w.props.show ?? w.props.columns,
@@ -590,9 +610,15 @@ export class DashboardView extends TextFileView {
     }
   }
 
-  private renderProgress(card: HTMLElement, w: WidgetBlock, title: string, src: Source): void {
+  private renderProgress(
+    card: HTMLElement,
+    w: WidgetBlock,
+    title: string,
+    src: Source,
+    opts: AggregateOptions,
+  ): void {
     const ctx = this.ctx();
-    const value = aggregate(src.db, w.props.value, w.props.where);
+    const value = aggregate(src.db, w.props.value, w.props.where, opts);
     const fixed = goalNumber(w.props.goal);
     let goal: number | null;
     let goalText: string;
@@ -608,6 +634,8 @@ export class DashboardView extends TextFileView {
       const goalRes = aggregate(
         src.db,
         w.props.goal || (value.op === "count" ? "count" : w.props.value),
+        undefined,
+        opts,
       );
       goal = goalRes.value;
       goalText = formatResult(goalRes, ctx);

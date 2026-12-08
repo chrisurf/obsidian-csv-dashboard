@@ -26,6 +26,11 @@ export class WidgetError extends Error {}
 export interface AggregateOptions {
   /** "Today" for `where` filters (tests pin it). */
   today?: DateParts;
+  /**
+   * Names of linked records by ID, per relation field, so a filter can say
+   * `Brand = Nonna Rosa Pasta` instead of `Brand = 3`.
+   */
+  relationTitles?: (field: FieldSchema) => Map<string, string> | null | undefined;
 }
 
 // --- Fields ------------------------------------------------------------------
@@ -184,6 +189,21 @@ function cellValue(raw: string, f: FieldSchema): number | string {
 
 function matches(raw: string, f: FieldSchema, c: Condition, opts: AggregateOptions): boolean {
   const empty = raw.trim() === "";
+  const titles = f.type === "relation" ? opts.relationTitles?.(f) : null;
+  if (titles && c.op !== "empty" && c.op !== "not empty" && c.value.trim() !== "") {
+    // A linked record matches by its ID or by its name.
+    const want = normalizeText(c.value);
+    const ids = splitList(raw);
+    const texts = ids.flatMap((id) => [id, titles.get(id.trim()) ?? ""]).map(normalizeText);
+    if (c.op === "contains" || c.op === "not contains") {
+      const has = texts.some((t) => t.includes(want));
+      return c.op === "contains" ? has : !has;
+    }
+    if (c.op === "=" || c.op === "!=") {
+      const has = texts.some((t) => t === want);
+      return c.op === "=" ? has : !has;
+    }
+  }
   switch (c.op) {
     case "empty":
       return empty;

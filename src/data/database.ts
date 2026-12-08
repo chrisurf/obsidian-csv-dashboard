@@ -292,9 +292,15 @@ export class Database {
     const fields = this.schema.fields;
     const hits: SearchHit[] = [];
     for (let row = 0; row < this.rows.length; row++) {
-      const texts = fields.map((f) =>
-        normalizeText(displayValue(this.get(row, f.key), f, ctx) || this.get(row, f.key)),
-      );
+      const texts = fields.map((f) => {
+        const raw = this.get(row, f.key);
+        let text = displayValue(raw, f, ctx) || raw;
+        if (f.type === "relation" && ctx.relationTitle) {
+          const names = splitList(raw).map((id) => ctx.relationTitle?.(f, id) ?? "");
+          text = [text, ...names].filter(Boolean).join(" ");
+        }
+        return normalizeText(text);
+      });
       let score = 0;
       let bestKey = "";
       let bestScore = -1;
@@ -323,11 +329,17 @@ export class Database {
       if (!ok) continue;
       const f = this.field(bestKey);
       const raw = this.get(row, bestKey);
+      let shown = f ? displayValue(raw, f, ctx) || raw : raw;
+      if (f?.type === "relation" && ctx.relationTitle) {
+        shown = splitList(raw)
+          .map((id) => ctx.relationTitle?.(f, id) ?? id)
+          .join(", ");
+      }
       hits.push({
         row,
         score,
         key: bestKey,
-        snippet: f ? `${fieldLabel(f)}: ${displayValue(raw, f, ctx) || raw}` : raw,
+        snippet: f ? `${fieldLabel(f)}: ${shown}` : raw,
       });
     }
     hits.sort((a, b) => b.score - a.score || a.row - b.row);

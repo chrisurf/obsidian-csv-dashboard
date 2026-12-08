@@ -280,8 +280,9 @@ function detectNumber(values: string[]): { type: "number" | "decimal"; sep: "." 
     const allThree = stripped.every((v) => /\.\d{3}$/.test(v));
     return { type: "decimal", sep: allThree ? "," : "." };
   }
-  // Only digits, signs, separators and spaces — "MIA10" is a code, not a number.
-  if (stripped.every((v) => /^[-+\d.,\s']+$/.test(v) && parseNumber(v) !== null)) {
+  // Only digits, a minus, separators and spaces: "MIA10" is a code and
+  // "+1 555 0110" a phone number, not numbers.
+  if (stripped.every((v) => /^-?[\d.,\s']+$/.test(v) && parseNumber(v) !== null)) {
     return { type: "decimal", sep: "." };
   }
   return null;
