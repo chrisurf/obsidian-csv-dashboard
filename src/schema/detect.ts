@@ -79,6 +79,8 @@ export function detectField(key: string, values: string[], opts: DetectOptions =
   if (ID_NAMES.has(n) && filled.length === total && total > 0 && new Set(filled).size === total) {
     field.type = "id";
     field.readonly = true;
+    // Shown in the table; the form and card don't need the key.
+    field.visible = { table: true, form: false, card: false };
     return field;
   }
 

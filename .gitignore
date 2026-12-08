@@ -64,3 +64,5 @@ test/vaults/*/.obsidian/plugins/
 
 # Agent worktrees and local Claude files
 .claude/
+test/artifacts/
+.obsidian-cache/

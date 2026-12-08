@@ -395,3 +395,13 @@
   color: var(--text-accent);
   flex: 0 0 auto;
 }
+
+.wb-nav-of {
+  margin-left: 0.3em;
+}
+
+/* Obsidian's floating status bar sits over the bottom right on desktop. */
+body:not(.is-mobile) .wb-view .wb-footer,
+body:not(.is-mobile) .wb-view .wb-table-foot {
+  padding-bottom: 26px;
+}

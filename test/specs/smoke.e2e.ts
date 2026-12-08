@@ -1,0 +1,142 @@
+/**
+ * End-to-end smoke test in a sandboxed Obsidian with the sample CRM vault
+ * (test/vaults/crm — all data made up). Opens every view, edits a record,
+ * checks validation and the schema line, and saves screenshots to
+ * test/artifacts/ for a visual check.
+ */
+
+import * as fs from "fs";
+import * as path from "path";
+
+declare const browser: any;
+declare const expect: any;
+declare function describe(title: string, fn: () => void): void;
+declare function it(title: string, fn: () => Promise<void>): void;
+declare function before(fn: () => Promise<void>): void;
+
+const OUT = path.resolve("test/artifacts");
+const FOLDER = "Sample CRM";
+const DB = '.workspace-leaf.mod-active .wb-view';
+
+async function shot(name: string): Promise<void> {
+  fs.mkdirSync(OUT, { recursive: true });
+  await browser.pause(400);
+  await browser.saveScreenshot(path.join(OUT, `${name}.png`));
+}
+
+function obsidian<T>(fn: string, ...args: unknown[]): Promise<T> {
+  return browser.executeObsidian(
+    ({ app }: any, source: string, rest: unknown[]) =>
+      // eslint-disable-next-line no-new-func
+      new Function("app", "plugin", "args", `return (async () => { ${source} })()`)(
+        app,
+        app.plugins.plugins.widgetbase,
+        rest,
+      ),
+    fn,
+    args,
+  );
+}
+
+async function open(file: string, mode: string, record?: string): Promise<void> {
+  await obsidian(
+    `const f = app.vault.getAbstractFileByPath(args[0]); await plugin.openDatabase(f, { mode: args[1], record: args[2] });`,
+    `${FOLDER}/${file}`,
+    mode,
+    record,
+  );
+  await browser.$(`${DB}[data-mode="${mode}"]`).waitForExist();
+  await browser.pause(500);
+}
+
+describe("WidgetBase smoke test", () => {
+  before(async () => {
+    await obsidian(`app.workspace.getLeaf(true); return true;`);
+    // Fresh copy of the customers each run (the test edits it).
+    await browser.reloadObsidian({ vault: "test/vaults/crm" });
+  });
+
+  it("shows CSV files in the explorer", async () => {
+    const files: string[] = await obsidian(`return app.vault.getFiles().filter(f => f.extension === "csv").map(f => f.name).sort();`);
+    expect(files).toEqual(["Customers.csv", "Orders.csv", "Products.csv", "Support.csv"]);
+  });
+
+  it("renders the card view with image, chips and linked tickets", async () => {
+    await open("Customers.csv", "card", "1");
+    await expect(browser.$(`${DB} .wb-card-title`)).toHaveText("Amelia Hart");
+    await expect(browser.$(`${DB} .wb-backlinks`)).toExist();
+    await shot("card");
+    await open("Customers.csv", "card", "7");
+    await expect(browser.$(`${DB} .wb-media-missing`)).toExist();
+    await shot("card-missing-image");
+  });
+
+  it("renders the table and sorts it", async () => {
+    await open("Customers.csv", "table");
+    const rows = await browser.$$(`${DB} tr.wb-tr`);
+    expect(rows.length).toBe(10);
+    await shot("table");
+    await browser.$(`${DB} th.wb-th`).click();
+    await shot("table-sorted");
+  });
+
+  it("renders the form and refuses an invalid email", async () => {
+    await open("Customers.csv", "form", "2");
+    await shot("form");
+    const email = await browser.$(`${DB} .wb-form-field[data-key="Email"] input`);
+    await email.setValue("not-an-email");
+    await browser.keys("Tab");
+    await expect(browser.$(`${DB} .wb-form-field[data-key="Email"].has-error`)).toExist();
+    await shot("form-error");
+    const stored: string = await obsidian(`const f = app.vault.getAbstractFileByPath(args[0]); const db = await plugin.store.load(f); return db.get(1, "Email");`, `${FOLDER}/Customers.csv`);
+    expect(stored).not.toBe("not-an-email");
+  });
+
+  it("saves a valid change with the schema line on top", async () => {
+    const email = await browser.$(`${DB} .wb-form-field[data-key="Email"] input`);
+    await email.setValue("jonas@example.org");
+    await browser.keys("Tab");
+    await browser.pause(2600);
+    const text: string = await obsidian(`return app.vault.read(app.vault.getAbstractFileByPath(args[0]));`, `${FOLDER}/Customers.csv`);
+    expect(text.split("\n")[0]).toMatch(/^#widgetbase:v1:/);
+    expect(text).toContain("jonas@example.org");
+  });
+
+  it("searches and jumps to a record", async () => {
+    await open("Customers.csv", "card", "1");
+    await browser.$(`${DB} .wb-action[aria-label^="Search"]`).click();
+    await browser.$(`${DB} .wb-search-input`).setValue("lotus");
+    await browser.pause(300);
+    await shot("search");
+    await browser.keys("Enter");
+    await expect(browser.$(`${DB} .wb-card-title`)).toHaveText("Priya Nair");
+  });
+
+  it("edits the form layout", async () => {
+    await open("Customers.csv", "form", "1");
+    await browser.$(`${DB} .wb-action[aria-label="Edit form layout"]`).click();
+    await shot("layout");
+  });
+
+  it("opens the field configurator", async () => {
+    await obsidian(`await plugin.configureFields(app.vault.getAbstractFileByPath(args[0]));`, `${FOLDER}/Customers.csv`);
+    await browser.pause(600);
+    await shot("configure");
+    await browser.keys("Escape");
+    await browser.pause(300);
+  });
+
+  it("renders the dashboard", async () => {
+    await obsidian(`await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0]));`, `${FOLDER}/Dashboard.md`);
+    await browser.$(".wb-dashboard").waitForExist();
+    await browser.pause(800);
+    await shot("dashboard");
+  });
+
+  it("has no errors in the console", async () => {
+    const logs: any[] = await browser.getLogs("browser").catch(() => []);
+    const errors = logs.filter((l) => l.level === "SEVERE" && !/favicon|net::/.test(l.message));
+    if (errors.length) console.log(errors.map((e) => e.message).join("\n"));
+    expect(errors.length).toBe(0);
+  });
+});

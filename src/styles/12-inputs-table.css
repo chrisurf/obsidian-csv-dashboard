@@ -428,3 +428,19 @@
   font-size: var(--font-ui-small);
   font-variant-numeric: tabular-nums;
 }
+
+/* Same look for every input type (Obsidian doesn't style tel/url everywhere). */
+.wb-view input.wb-input[type="tel"],
+.wb-view input.wb-input[type="url"],
+.wb-view input.wb-input[type="email"],
+.wb-view input.wb-input[type="text"] {
+  background: var(--background-modifier-form-field);
+  border: var(--input-border-width, 1px) solid var(--background-modifier-border);
+  border-radius: var(--input-radius, var(--radius-s));
+  padding: var(--size-4-1) var(--size-4-2);
+}
+
+.wb-view input.wb-input:focus {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 2px var(--wb-accent-soft);
+}

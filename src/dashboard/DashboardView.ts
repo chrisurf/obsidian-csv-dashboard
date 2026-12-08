@@ -249,7 +249,7 @@ export class DashboardView extends TextFileView {
     return { file, db, name: db.schema.name?.trim() || file.basename };
   }
 
-  private open(file: TFile, mode: ViewMode, evt?: MouseEvent | KeyboardEvent, record?: string, newRecord?: boolean): void {
+  private openDatabase(file: TFile, mode: ViewMode, evt?: MouseEvent | KeyboardEvent, record?: string, newRecord?: boolean): void {
     void this.plugin.openDatabase(file, { mode, record, newRecord, newLeaf: !!Keymap.isModEvent(evt) });
   }
 
@@ -270,7 +270,7 @@ export class DashboardView extends TextFileView {
     }
     const { file, db } = src;
     const mode = row.openAs ?? this.plugin.settings.defaultView;
-    clickable(tile, `Open ${row.name}`, (evt) => this.open(file, mode, evt));
+    clickable(tile, `Open ${row.name}`, (evt) => this.openDatabase(file, mode, evt));
 
     setIcon(tile.createDiv({ cls: "wb-db-tile-icon" }), row.icon || db.schema.icon || "table-2");
     const text = tile.createDiv({ cls: "wb-db-tile-text" });
@@ -290,11 +290,11 @@ export class DashboardView extends TextFileView {
       });
       b.addEventListener("keydown", (evt) => evt.stopPropagation());
     };
-    action("id-card", "Open as cards", (evt) => this.open(file, "card", evt));
-    action("table", "Open as table", (evt) => this.open(file, "table", evt));
-    action("pencil", "Open as form", (evt) => this.open(file, "form", evt));
+    action("id-card", "Open as cards", (evt) => this.openDatabase(file, "card", evt));
+    action("table", "Open as table", (evt) => this.openDatabase(file, "table", evt));
+    action("pencil", "Open as form", (evt) => this.openDatabase(file, "form", evt));
     action("plus", `New ${db.schema.recordName?.toLowerCase() || "record"}`, (evt) =>
-      this.open(file, "form", evt, undefined, true),
+      this.openDatabase(file, "form", evt, undefined, true),
     );
   }
 
@@ -342,7 +342,7 @@ export class DashboardView extends TextFileView {
     this.header(card, title, w.props.icon);
     card.createDiv({ cls: "wb-metric-value", text: formatResult(res, ctx) });
     card.createDiv({ cls: "wb-widget-caption", text: w.props.caption ?? this.caption(res, src) });
-    clickable(card, `Open ${src.name} as table`, (evt) => this.open(src.file, "table", evt));
+    clickable(card, `Open ${src.name} as table`, (evt) => this.openDatabase(src.file, "table", evt));
   }
 
   private caption(res: AggregateResult, src: Source): string {
@@ -382,7 +382,7 @@ export class DashboardView extends TextFileView {
 
     this.header(card, title, w.props.icon);
     const kind = (w.props.type ?? "bar").toLowerCase();
-    clickable(card, `Open ${src.name} as table`, (evt) => this.open(src.file, "table", evt));
+    clickable(card, `Open ${src.name} as table`, (evt) => this.openDatabase(src.file, "table", evt));
     if (groups.length === 0) {
       card.createDiv({ cls: "wb-widget-caption", text: "No records" });
       return;
@@ -401,7 +401,7 @@ export class DashboardView extends TextFileView {
         const pct = total > 0 ? (Math.max(0, g.value) / total) * 100 : 0;
         if (pct <= 0) return;
         const seg = svg.createSvg("circle", {
-          cls: `wb-donut-segment wb-color-${colors[i]}`,
+          cls: ["wb-donut-segment", `wb-color-${colors[i]}`],
           attr: { ...circle, "stroke-dasharray": `${pct} ${100 - pct}`, "stroke-dashoffset": String(25 - offset) },
         });
         seg.createSvg("title").textContent = `${g.label}: ${fmt(g.value)}`;
@@ -446,7 +446,7 @@ export class DashboardView extends TextFileView {
     const head = this.header(card, title, w.props.icon);
     const more = head.createEl("button", { cls: "clickable-icon wb-widget-head-action", attr: { "aria-label": `Open ${src.name} as table` } });
     setIcon(more, "table");
-    more.addEventListener("click", (evt) => this.open(file, "table", evt));
+    more.addEventListener("click", (evt) => this.openDatabase(file, "table", evt));
 
     if (res.rows.length === 0) {
       card.createDiv({ cls: "wb-widget-caption", text: "No records" });
@@ -460,7 +460,7 @@ export class DashboardView extends TextFileView {
     for (const row of res.rows) {
       const item = list.createDiv({ cls: "wb-list-item" });
       const name = db.title(row, ctx);
-      clickable(item, `Open ${name}`, (evt) => this.open(file, "card", evt, db.idOf(row)));
+      clickable(item, `Open ${name}`, (evt) => this.openDatabase(file, "card", evt, db.idOf(row)));
       item.createDiv({ cls: "wb-list-title", text: name });
       const cells = item.createDiv({ cls: "wb-list-cells" });
       for (const c of columns) {
@@ -516,6 +516,6 @@ export class DashboardView extends TextFileView {
     const fill = track.createDiv({ cls: `wb-progress-fill${ratio >= 1 ? " is-complete" : ""}` });
     fill.setCssProps({ "--wb-bar-size": `${Math.max(0, Math.min(100, ratio * 100))}%` });
     if (w.props.caption) card.createDiv({ cls: "wb-widget-caption", text: w.props.caption });
-    clickable(card, `Open ${src.name} as table`, (evt) => this.open(src.file, "table", evt));
+    clickable(card, `Open ${src.name} as table`, (evt) => this.openDatabase(src.file, "table", evt));
   }
 }
