@@ -31,7 +31,7 @@ export const DEFAULT_CONTEXT: FormatContext = {
 export function parseNumber(raw: string, sep: "." | "," = "."): number | null {
   let s = raw.trim();
   if (s === "") return null;
-  s = s.replace(/[\s  %]/g, "").replace(/[^\d.,+-]/g, "");
+  s = s.replace(/[\s\u00a0\u202f%]/g, "").replace(/[^\d.,+-]/g, "");
   if (s === "" || s === "-" || s === "+") return null;
   if (sep === ",") s = s.replace(/\./g, "").replace(",", ".");
   else s = s.replace(/,/g, "");
@@ -264,6 +264,6 @@ export function resolveDefault(field: FieldSchema): string {
 export function normalizeText(s: string): string {
   return s
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 }

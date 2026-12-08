@@ -29,7 +29,7 @@ const norm = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]/g, "");
 
 const NAME_HINTS: [RegExp, FieldType][] = [
@@ -132,7 +132,7 @@ export function detectField(key: string, values: string[], opts: DetectOptions =
   const media = filled.map((v) => mediaKind(linkTarget(v)));
   if (media.every((k) => k !== null)) {
     const kinds = new Set(media);
-    field.type = kinds.size === 1 ? (media[0] as FieldType) : "file";
+    field.type = kinds.size === 1 && media[0] ? media[0] : "file";
     return field;
   }
   if (filled.every((v) => /^!?\[\[[^\]]+]]$/.test(v))) {

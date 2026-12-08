@@ -175,5 +175,5 @@ export function serializeCsv(
   ];
   let out = lines.join(format.newline);
   if (format.trailingNewline && lines.length > 0) out += format.newline;
-  return (format.bom ? "﻿" : "") + out;
+  return (format.bom ? "\ufeff" : "") + out;
 }

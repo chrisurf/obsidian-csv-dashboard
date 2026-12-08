@@ -1,0 +1,11 @@
+id,Subject,Customer,Status,Priority,Opened,Closed,Channel,Description
+1,Cannot log in after password reset,1,Closed,High,2024-08-02,2024-08-03,Email,The reset link expired before it was used.
+2,Invoice address is wrong,2,Closed,Normal,2024-08-14,2024-08-16,Phone,Needs the new street name on future invoices.
+3,Export to CSV is slow,5,In progress,Normal,2024-09-21,,Email,Large exports take more than a minute.
+4,Request for SSO setup,2,Open,High,2024-10-04,,Email,Wants SSO with their identity provider.
+5,Question about the team plan,4,Closed,Low,2024-10-11,2024-10-11,Chat,How many seats are included?
+6,Workshop date change,8,Open,Normal,2024-11-02,,Phone,Move the workshop to the first week of December.
+7,Duplicate records after import,7,In progress,High,2024-11-18,,Email,Some contacts appear twice after the migration.
+8,Feature idea: dark mode for reports,1,Open,Low,2024-11-25,,Chat,
+9,Refund for unused seats,4,Closed,Normal,2024-12-01,2024-12-04,Email,Two seats were never used.
+10,API rate limit reached,5,Open,High,2024-12-05,,Email,Nightly sync hits the rate limit.

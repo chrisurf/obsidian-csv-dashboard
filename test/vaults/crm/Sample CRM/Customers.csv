@@ -1,0 +1,12 @@
+id,Name,Company,Email,Phone,Status,Industry,Customer since,Annual revenue,Newsletter,Rating,Photo,Website,Notes
+1,Amelia Hart,Brightside Studio,amelia.hart@example.com,+1 555 0101,Customer,Design,2022-03-14,48500.00,yes,5,media/amelia.png,https://example.com/brightside,"Prefers calls in the morning.
+Interested in the yearly plan."
+2,Jonas Weber,Weber & Söhne,jonas.weber@example.org,+49 30 5550102,Customer,Manufacturing,2021-11-02,127000.00,no,4,media/jonas.png,https://example.org/weber,Long-standing customer since the pilot.
+3,Priya Nair,Lotus Analytics,priya@example.net,+44 20 5550 0103,Lead,Consulting,2024-06-21,0.00,yes,3,,https://example.net/lotus,Met at the spring trade fair.
+4,Lucas Moreau,Atelier Moreau,lucas.moreau@example.com,+33 1 55 50 01 04,Customer,Retail,2023-01-09,32900.00,yes,4,media/lucas.png,,
+5,Sofia Rossi,Rossi Foods,sofia@example.org,+39 06 5550105,Partner,Food,2020-09-30,210000.00,no,5,media/sofia.png,https://example.org/rossi,Reseller in southern Europe.
+6,Kenji Sato,Sato Robotics,kenji.sato@example.com,+81 3 5550 0106,Lead,Manufacturing,2024-09-12,0.00,no,2,,,
+7,Emma Lindqvist,Nordlicht AB,emma@example.net,+46 8 555 0107,Customer,Energy,2022-07-19,86400.00,yes,4,media/missing-photo.png,https://example.net/nordlicht,Photo link is broken on purpose (demo).
+8,Mateo García,García Logística,mateo@example.com,+34 91 555 0108,Customer,Logistics,2023-05-03,54100.00,yes,3,,https://example.com/garcia,
+9,Hannah Becker,Becker Consulting,hannah.becker@example.org,+49 89 5550109,Churned,Consulting,2019-04-17,0.00,no,1,,,Moved to another provider in 2024.
+10,Noah Williams,Williams & Co,noah@example.com,+1 555 0110,Lead,Finance,2024-10-28,0.00,yes,3,,https://example.com/williams,

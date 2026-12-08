@@ -49,7 +49,7 @@ export class Database {
 
   /** Reads a CSV file; detects the schema when the file has none. */
   static parse(text: string, opts: DetectOptions = {}): Database {
-    const clean = text.replace(/^﻿/, "");
+    const clean = text.replace(/^\ufeff/, "");
     const bom = clean.length !== text.length;
     let body = clean;
     let stored: DatabaseSchema | null = null;

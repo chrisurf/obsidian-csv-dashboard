@@ -13,7 +13,7 @@ export const SCHEMA_PREFIX = "#widgetbase:";
 const VERSION_TAG = "v1";
 
 export function isSchemaLine(line: string): boolean {
-  return line.replace(/^﻿/, "").startsWith(SCHEMA_PREFIX);
+  return line.replace(/^\ufeff/, "").startsWith(SCHEMA_PREFIX);
 }
 
 function toBase64Url(text: string): string {
@@ -38,7 +38,7 @@ export function encodeSchemaLine(schema: DatabaseSchema): string {
 
 /** Reads a schema line; null when it is missing, foreign or damaged. */
 export function decodeSchemaLine(line: string): DatabaseSchema | null {
-  const clean = line.replace(/^﻿/, "").trim();
+  const clean = line.replace(/^\ufeff/, "").trim();
   if (!clean.startsWith(SCHEMA_PREFIX)) return null;
   const rest = clean.slice(SCHEMA_PREFIX.length);
   const sep = rest.indexOf(":");
