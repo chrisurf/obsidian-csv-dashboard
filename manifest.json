@@ -1,0 +1,13 @@
+{
+  "id": "widgetbase",
+  "name": "WidgetBase",
+  "version": "0.1.0",
+  "minAppVersion": "1.7.2",
+  "description": "Turn CSV files into small databases: table, form and card views, typed fields with validation, relations between files and Markdown dashboards. Run a simple CRM in your vault.",
+  "author": "Chris Oguntolu",
+  "authorUrl": "https://github.com/chrisurf",
+  "fundingUrl": {
+    "Buy Me a Coffee": "https://buymeacoffee.com/chrisurf"
+  },
+  "isDesktopOnly": false
+}

@@ -55,3 +55,9 @@ __pycache__/
 
 # The GitHub wiki, built from docs/ (npm run docs:wiki)
 /wiki/
+
+# Generated from src/styles/*.css by the build
+styles.css
+
+# Sandbox vault used for manual testing (sample data is generated)
+test/vaults/*/.obsidian/plugins/
