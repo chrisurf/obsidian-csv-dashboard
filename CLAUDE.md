@@ -291,6 +291,9 @@ use-case-led entry that links into the guide.
   examples everyday and non-technical. `tests/sample-vault.unit.test.ts` pins
   what detection and the dashboard must make of it — change both together, then
   rerun `npm run docs:screenshots` and `python3 scripts/hero.py`.
+  The README hero image is built from the everyday **Home Library** folder
+  (`Books`, `Authors`, its dashboard): `npm run docs:screenshots` writes its
+  screenshots to `assets/hero-src/`, `python3 scripts/hero.py` assembles them.
 - `tests/fixtures/crm/` holds the older CRM CSVs that the dashboard unit tests
   compute against; they are test data only, not shown to users.
 

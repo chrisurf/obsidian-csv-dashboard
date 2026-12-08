@@ -60,7 +60,14 @@ describe("CSV Dashboard smoke test", () => {
     const files: string[] = await obsidian(
       `return app.vault.getFiles().filter(f => f.extension === "csv").map(f => f.name).sort();`,
     );
-    expect(files).toEqual(["Brands.csv", "Collaborations.csv", "Messages.csv", "Packages.csv"]);
+    expect(files).toEqual([
+      "Authors.csv",
+      "Books.csv",
+      "Brands.csv",
+      "Collaborations.csv",
+      "Messages.csv",
+      "Packages.csv",
+    ]);
   });
 
   it("renders the card view with logo, chips and linked records", async () => {

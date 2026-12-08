@@ -1,6 +1,6 @@
 """
-Builds assets/hero.png for the README from the User Guide screenshots
-(docs/images/, made by `npm run docs:screenshots` — sample data only).
+Builds assets/hero.png for the README from screenshots of the Home Library
+sample (assets/hero-src/, made by `npm run docs:screenshots` — made-up data).
 
     python3 scripts/hero.py
 
@@ -12,7 +12,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-IMAGES = ROOT / "docs" / "images"
+# Screenshots of the Home Library sample, made by `npm run docs:screenshots`.
+SOURCES = ROOT / "assets" / "hero-src"
 OUT = ROOT / "assets" / "hero.png"
 
 W, H = 2400, 1260
@@ -70,10 +71,10 @@ def main() -> None:
 
     d.text((140, 280), "CSV Dashboard", font=font(118, bold=True), fill=(255, 255, 255))
     d.rounded_rectangle((146, 440, 146 + 120, 448), 4, fill=ACCENT)
-    lines = ["Clients, bookings and earnings —", "who booked what, at a glance.", "Plain CSV files, in Obsidian."]
+    lines = ["Books, recipes, plants, clients —", "any list becomes a little", "database, right in Obsidian."]
     for i, line in enumerate(lines):
         d.text((146, 500 + i * 74), line, font=font(56), fill=(214, 208, 240))
-    chips = ["Linked records", "Forms", "Dashboards", "Mobile"]
+    chips = ["Cards", "Tables", "Forms", "Dashboards"]
     x = 146
     for c in chips:
         f = font(34)
@@ -82,11 +83,11 @@ def main() -> None:
         d.text((x + 28, 788), c, font=f, fill=(235, 230, 255))
         x += w + 20
 
-    dashboard = Image.open(IMAGES / "dashboard.png").convert("RGB")
+    dashboard = Image.open(SOURCES / "dashboard.png").convert("RGB")
     dashboard = dashboard.crop((0, 140, dashboard.width, min(dashboard.height, 1240)))
     paste_card(base, dashboard, (1150, 170), 1150, 28)
 
-    phone = Image.open(IMAGES / "mobile-card.png").convert("RGB")
+    phone = Image.open(SOURCES / "mobile-card.png").convert("RGB")
     phone = phone.crop((0, 330, phone.width, min(phone.height, 2250)))
     paste_card(base, phone, (1050, 450), 400, 44)
 

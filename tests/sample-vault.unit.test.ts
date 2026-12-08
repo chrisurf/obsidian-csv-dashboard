@@ -175,4 +175,39 @@ describe("Unit: sample vault", () => {
     );
     expect(detectField("Amount", ["1 250,50", "980,00", "12,5"]).type).toBe("currency");
   });
+
+  it("reads the Home Library and computes its dashboard", () => {
+    const lib = join(__dirname, "../test/vaults/sample/Home Library");
+    const read = (f: string) => readFileSync(join(lib, f), "utf8");
+    const authors = Database.parse(read("Authors.csv"), { currency: "EUR" });
+    const books = Database.parse(read("Books.csv"), {
+      currency: "EUR",
+      siblings: [{ file: "Authors.csv", ids: authors.column("id") }],
+    });
+    expect([books.schema.titleField, books.schema.subtitleField, books.schema.imageField]).toEqual([
+      "Title",
+      "Author",
+      "Cover",
+    ]);
+    expect(authors.schema.subtitleField).toBe("Country");
+    expect(types(books)).toMatchObject({
+      Author: "relation",
+      Genre: "select",
+      Format: "select",
+      Status: "select",
+      Rating: "rating",
+      Pages: "number",
+      Finished: "date",
+      Tags: "multiselect",
+      Notes: "longtext",
+    });
+    const widgets = parseDashboard(read("Dashboard.md")).flatMap((b) =>
+      b.kind === "widget" ? [b] : [],
+    );
+    const v = (i: number) => aggregate(books, widgets[i].props.value, widgets[i].props.where).value;
+    expect([v(0), v(1), v(2), v(3)]).toEqual([10, 2968, 2, 10]);
+    const up = topRecords(books, { where: "Status = Want to read" });
+    expect(up.matched).toBe(4);
+    expect(filterRows(books, "Tags = favourite").length).toBe(3);
+  });
 });

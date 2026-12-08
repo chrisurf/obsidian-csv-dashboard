@@ -7,7 +7,7 @@ import { setIcon } from "obsidian";
 import { renderChip, renderValue } from "../ui/display";
 import { renderMedia } from "../ui/media";
 import { displayValue, splitList } from "../schema/format";
-import { fieldLabel, MEDIA_TYPES } from "../schema/types";
+import { FieldSchema, fieldLabel, MEDIA_TYPES } from "../schema/types";
 import { ViewContext } from "./context";
 
 export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): void {
@@ -47,13 +47,17 @@ export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): 
   const subField = subKey ? db.field(subKey) : undefined;
   if (subField) {
     const v = db.get(row, subField.key);
-    if (v.trim())
-      head.createDiv({ cls: "csvd-card-subtitle", text: displayValue(v, subField, ctx.fmt) });
+    const text =
+      subField.type === "relation"
+        ? linkedNames(ctx, subField, v)
+        : displayValue(v, subField, ctx.fmt);
+    if (v.trim() && text) head.createDiv({ cls: "csvd-card-subtitle", text });
   }
   // Choice fields as status chips under the title.
   const chips = head.createDiv({ cls: "csvd-chips csvd-card-chips" });
   for (const f of schema.fields) {
-    if (f.type !== "select" || !f.visible.card) continue;
+    // The subtitle already shows its value.
+    if (f.type !== "select" || !f.visible.card || f.key === subKey) continue;
     const v = db.get(row, f.key).trim();
     if (v)
       renderChip(chips, v, f.options?.find((o) => o.value === v)?.color).setAttr(
@@ -137,7 +141,8 @@ function renderBacklinks(ctx: ViewContext, parent: HTMLElement, row: number): vo
       main.createDiv({ cls: "csvd-backlink-title", text: db.title(r, ctx.fmt) });
       const meta: string[] = [];
       if (date) meta.push(displayValue(db.get(r, date.key), date, ctx.fmt));
-      if (sub && sub.key !== titleKey) meta.push(displayValue(db.get(r, sub.key), sub, ctx.fmt));
+      if (sub && sub.key !== titleKey && sub.type !== "relation")
+        meta.push(displayValue(db.get(r, sub.key), sub, ctx.fmt));
       if (amount) meta.push(displayValue(db.get(r, amount.key), amount, ctx.fmt));
       const metaText = meta.filter(Boolean).join(" · ");
       if (metaText) main.createDiv({ cls: "csvd-backlink-meta", text: metaText });
@@ -158,4 +163,15 @@ export function renderEmpty(parent: HTMLElement, recordName: string, onAdd: () =
   el.createDiv({ cls: "csvd-empty-title", text: "No records yet" });
   const b = el.createEl("button", { cls: "mod-cta", text: `Add ${recordName.toLowerCase()}` });
   b.addEventListener("click", onAdd);
+}
+
+/** Names of the records a relation value links to ("Sofia Lindgren"), when loaded. */
+function linkedNames(ctx: ViewContext, field: FieldSchema, value: string): string {
+  const target = field.relation?.target ? ctx.related(field.relation.target) : null;
+  if (!target) return "";
+  return splitList(value)
+    .map((id) => target.db.rowById(id))
+    .filter((r) => r >= 0)
+    .map((r) => target.db.title(r, ctx.fmt, field.relation?.displayField))
+    .join(", ");
 }

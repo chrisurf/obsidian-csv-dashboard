@@ -94,7 +94,8 @@ export class RecordSuggestModal extends SuggestModal<number> {
     const sub = this.db.schema.subtitleField;
     const subField = sub ? this.db.field(sub) : undefined;
     const meta = [`#${this.db.idOf(row)}`];
-    if (subField) meta.push(displayValue(this.db.get(row, subField.key), subField, this.fmt));
+    if (subField && subField.type !== "relation")
+      meta.push(displayValue(this.db.get(row, subField.key), subField, this.fmt));
     el.createDiv({ cls: "csvd-record-suggestion-meta", text: meta.filter(Boolean).join(" · ") });
   }
 

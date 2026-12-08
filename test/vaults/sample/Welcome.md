@@ -11,3 +11,5 @@ Open the **Mia's Kitchen** folder:
 - **Messages** — everyday questions from brands, linked to the brand and the deal.
 
 Open a brand as a card to see all of its collaborations and messages underneath.
+
+There's also a small **Home Library** folder — books, audiobooks and their authors with a reading dashboard. The README's hero image is made from it.

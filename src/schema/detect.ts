@@ -56,7 +56,7 @@ const TAGS_HINT = /(tags|labels|categories|kategorien|skills|interests|schlagwor
 const TITLE_HINT =
   /^(name|fullname|title|subject|company|firma|titel|betreff|product|produkt|productname|companyname)$/;
 const SUBTITLE_HINT =
-  /(contact|format|company|firma|email|role|position|status|category|kategorie|city|stadt|organization)/;
+  /(author|artist|writer|contact|format|genre|country|company|firma|email|role|position|status|category|kategorie|city|stadt|organization)/;
 const ID_NAMES = new Set(["id", "key", "uuid", "nr", "no", "number", "recordid"]);
 
 const BOOLEAN_PAIRS: [string, string][] = [
@@ -352,7 +352,7 @@ export function pickSpecialFields(schema: DatabaseSchema): void {
         x.key !== schema.titleField &&
         x.type !== "id" &&
         SUBTITLE_HINT.test(norm(x.key)) &&
-        ["text", "select", "email"].includes(x.type),
+        ["text", "select", "email", "relation"].includes(x.type),
     )?.key;
   }
   if (!schema.imageField) schema.imageField = f.find((x) => x.type === "image")?.key;

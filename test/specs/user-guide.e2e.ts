@@ -37,8 +37,8 @@ function obsidian<T>(source: string, ...args: unknown[]): Promise<T> {
 }
 
 /** Saves a screenshot of an element (default: the main editor area). */
-async function shot(name: string, selector = ROOT): Promise<void> {
-  fs.mkdirSync(OUT, { recursive: true });
+async function shot(name: string, selector = ROOT, out = OUT): Promise<void> {
+  fs.mkdirSync(out, { recursive: true });
   // Park the pointer in a corner so no tooltip or hover state shows up.
   await browser
     .action("pointer")
@@ -46,15 +46,15 @@ async function shot(name: string, selector = ROOT): Promise<void> {
     .perform()
     .catch(() => undefined);
   await pause(500);
-  const file = path.join(OUT, `${mobile ? "mobile-" : ""}${name}.png`);
+  const file = path.join(out, `${mobile ? "mobile-" : ""}${name}.png`);
   if (mobile && selector === ROOT) await browser.saveScreenshot(file);
   else await browser.$(selector).saveScreenshot(file);
 }
 
-async function open(file: string, mode: string, record?: string): Promise<void> {
+async function open(file: string, mode: string, record?: string, folder = FOLDER): Promise<void> {
   await obsidian(
     `const f = app.vault.getAbstractFileByPath(args[0]); await plugin.openDatabase(f, { mode: args[1], record: args[2] });`,
-    `${FOLDER}/${file}`,
+    `${folder}/${file}`,
     mode,
     record,
   );
@@ -222,5 +222,23 @@ describe("User Guide screenshots", () => {
     } else console.log("Settings window not found; skipping that screenshot.");
     await browser.switchToWindow(main);
     await obsidian(`app.setting.close(); return true;`);
+  });
+
+  // Sources of the README hero image (python3 scripts/hero.py): an everyday
+  // list — the Home Library — rather than the business example.
+  it("hero image sources", async () => {
+    const out = path.resolve("assets/hero-src");
+    if (mobile) {
+      await open("Books.csv", "card", "1", "Home Library");
+      await shot("card", ROOT, out);
+      return;
+    }
+    await obsidian(
+      `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+      "Home Library/Dashboard.md",
+    );
+    await browser.$(".csvd-dashboard").waitForExist();
+    await pause(1000);
+    await shot("dashboard", ROOT, out);
   });
 });
