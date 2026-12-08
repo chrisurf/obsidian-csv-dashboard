@@ -416,7 +416,7 @@ function relationInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput
     chips.empty();
     const target = field.relation?.target ? ctx.related(field.relation.target) : null;
     add.empty();
-    setIcon(add.createSpan(), ids.length && !multiple ? "replace" : "plus");
+    setIcon(add.createSpan(), ids.length && !multiple ? "arrow-left-right" : "plus");
     add.createSpan({ text: ids.length && !multiple ? "Change" : `Link ${target?.db.schema.recordName?.toLowerCase() ?? "record"}` });
     if (!field.relation?.target) {
       chips.createSpan({ cls: "wb-muted", text: "Choose the linked database in “Configure fields”." });

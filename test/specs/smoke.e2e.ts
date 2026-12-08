@@ -202,6 +202,19 @@ describe("WidgetBase smoke test", () => {
     await expect(browser.$(`${DB} .wb-card-title`)).toHaveText("Team plan Plus");
   });
 
+  it("looks right in the light theme", async () => {
+    await obsidian(`app.changeTheme("moonstone"); return true;`);
+    await open("Customers.csv", "card", "1");
+    await shot("light-card");
+    await open("Support.csv", "form", "3");
+    await shot("light-form");
+    await obsidian(`await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`, `${FOLDER}/Dashboard.md`);
+    await browser.$(".wb-dashboard").waitForExist();
+    await obsidian(`document.querySelector(".wb-dashboard-view").scrollTop = 700; return true;`);
+    await shot("light-dashboard");
+    await obsidian(`app.changeTheme("obsidian"); return true;`);
+  });
+
   it("has no errors in the console", async () => {
     const logs: any[] = await browser.getLogs("browser").catch(() => []);
     const errors = logs.filter((l) => l.level === "SEVERE" && !/favicon|net::/.test(l.message));
