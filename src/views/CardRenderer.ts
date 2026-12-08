@@ -103,14 +103,19 @@ function renderBacklinks(ctx: ViewContext, parent: HTMLElement, row: number): vo
     const list = sec.createDiv({ cls: "wb-backlinks-list" });
     const sub = db.schema.subtitleField ? db.field(db.schema.subtitleField) : undefined;
     const status = db.schema.fields.find((f) => f.type === "select" && f.visible.card && f.key !== sub?.key);
-    const date = db.schema.fields.find((f) => (f.type === "date" || f.type === "datetime") && f.visible.card);
+    const titleKey = db.schema.titleField;
+    const date = db.schema.fields.find(
+      (f) => (f.type === "date" || f.type === "datetime") && f.visible.card && f.key !== titleKey,
+    );
+    const amount = db.schema.fields.find((f) => f.type === "currency" && f.visible.card && f.key !== titleKey);
     for (const r of rows.slice(0, 50)) {
       const item = list.createDiv({ cls: "wb-backlink" });
       const main = item.createDiv({ cls: "wb-backlink-main" });
       main.createDiv({ cls: "wb-backlink-title", text: db.title(r, ctx.fmt) });
       const meta: string[] = [];
       if (date) meta.push(displayValue(db.get(r, date.key), date, ctx.fmt));
-      if (sub) meta.push(displayValue(db.get(r, sub.key), sub, ctx.fmt));
+      if (sub && sub.key !== titleKey) meta.push(displayValue(db.get(r, sub.key), sub, ctx.fmt));
+      if (amount) meta.push(displayValue(db.get(r, amount.key), amount, ctx.fmt));
       const metaText = meta.filter(Boolean).join(" · ");
       if (metaText) main.createDiv({ cls: "wb-backlink-meta", text: metaText });
       if (status) {

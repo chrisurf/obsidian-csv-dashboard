@@ -405,3 +405,9 @@ body:not(.is-mobile) .wb-view .wb-footer,
 body:not(.is-mobile) .wb-view .wb-table-foot {
   padding-bottom: 26px;
 }
+
+/* Above Obsidian's floating navigation bar on phones (measured by the view). */
+body.is-mobile .wb-view .wb-footer,
+body.is-mobile .wb-view .wb-table-foot {
+  padding-bottom: calc(var(--wb-navbar-offset, 0px) + 4px);
+}

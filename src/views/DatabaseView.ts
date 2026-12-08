@@ -292,6 +292,7 @@ export class DatabaseView extends TextFileView {
     this.bodyEl.empty();
     this.footerEl.empty();
     this.contentEl.dataset.mode = this.mode;
+    this.clearMobileNavbar();
     if (!ctx) return;
 
     const scrollTop = this.bodyEl.scrollTop;
@@ -299,6 +300,16 @@ export class DatabaseView extends TextFileView {
     else if (this.mode === "form") this.renderForm(ctx);
     else this.renderCardMode(ctx);
     if (this.mode !== "table") this.bodyEl.scrollTop = scrollTop;
+  }
+
+  /**
+   * On phones Obsidian's floating navigation bar covers the bottom of the
+   * view; keep the record navigator above it.
+   */
+  private clearMobileNavbar(): void {
+    const bar = activeDocument.querySelector<HTMLElement>(".mobile-navbar");
+    const covered = bar ? Math.max(0, window.innerHeight - bar.getBoundingClientRect().top) : 0;
+    this.contentEl.setCssProps({ "--wb-navbar-offset": `${covered}px` });
   }
 
   private renderToolbar(): void {

@@ -69,13 +69,12 @@
 
 /* Choice */
 .wb-select-dot {
-  --wb-chip-rgb: var(--color-base-50-rgb, 128, 128, 128);
   position: absolute;
   left: 10px;
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: rgb(var(--wb-chip-rgb));
+  background: rgb(var(--wb-chip-rgb, 128, 128, 128));
   pointer-events: none;
 }
 

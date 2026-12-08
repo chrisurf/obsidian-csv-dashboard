@@ -622,3 +622,8 @@
 .wb-create-dashboard-row.is-excluded .wb-create-dashboard-name {
   opacity: 0.5;
 }
+
+/* Room below the last widget for Obsidian's floating navigation bar. */
+.is-mobile .wb-dashboard-view {
+  padding-bottom: 120px;
+}

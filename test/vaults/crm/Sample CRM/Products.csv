@@ -1,7 +1,7 @@
 id,Product,SKU,Category,Price,In stock,Active,Image,Description
-1,Starter plan,PLN-START,Subscription,19.00,999,yes,media/plan-starter.png,For freelancers and small teams.
-2,Team plan,PLN-TEAM,Subscription,79.00,999,yes,media/plan-team.png,Everything in Starter plus shared workspaces.
-3,Enterprise plan,PLN-ENT,Subscription,499.00,999,yes,media/plan-enterprise.png,SSO and priority support.
+1,Starter plan,PLN-START,Subscription,19.00,999,yes,media/plan-starter.svg,For freelancers and small teams.
+2,Team plan,PLN-TEAM,Subscription,79.00,999,yes,media/plan-team.svg,Everything in Starter plus shared workspaces.
+3,Enterprise plan,PLN-ENT,Subscription,499.00,999,yes,media/plan-enterprise.svg,SSO and priority support.
 4,Onboarding workshop,SRV-ONB,Service,1200.00,12,yes,,A one-day workshop on site or remote.
 5,Data migration,SRV-MIG,Service,2500.00,6,yes,,We move your existing records.
 6,Hardware kit,HW-KIT,Hardware,349.00,0,no,,Discontinued in 2024.

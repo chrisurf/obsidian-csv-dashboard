@@ -44,14 +44,13 @@
 }
 
 .wb-chip {
-  --wb-chip-rgb: var(--color-base-50-rgb, 128, 128, 128);
   display: inline-flex;
   align-items: center;
   gap: 4px;
   max-width: 100%;
   padding: 1px 8px;
   border-radius: 999px;
-  background: rgba(var(--wb-chip-rgb), 0.16);
+  background: rgba(var(--wb-chip-rgb, 128, 128, 128), 0.16);
   color: var(--text-normal);
   font-size: var(--font-ui-smaller);
   line-height: 1.6;
@@ -159,11 +158,10 @@
 
 /* --- Avatars and media --- */
 .wb-avatar-default {
-  --wb-chip-rgb: var(--interactive-accent-rgb, 120, 82, 238);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, rgba(var(--wb-chip-rgb), 0.85), rgba(var(--wb-chip-rgb), 0.55));
+  background: linear-gradient(135deg, rgba(var(--wb-chip-rgb, 120, 82, 238), 0.85), rgba(var(--wb-chip-rgb, 120, 82, 238), 0.55));
   color: var(--text-on-accent, #fff);
   font-weight: var(--font-bold);
   letter-spacing: 0.02em;

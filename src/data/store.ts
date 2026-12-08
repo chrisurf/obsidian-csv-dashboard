@@ -13,6 +13,8 @@ type Listener = (path: string) => void;
 
 export class DatabaseStore {
   private cache = new Map<string, { mtime: number; db: Database }>();
+  /** IDs of databases, read for relation detection only (no relations of their own). */
+  private idCache = new Map<string, { mtime: number; ids: string[] | null }>();
   private listeners = new Set<Listener>();
 
   constructor(private plugin: WidgetBasePlugin) {
@@ -109,20 +111,28 @@ export class DatabaseStore {
   async detectOptions(file: TFile): Promise<DetectOptions> {
     const siblings: DetectOptions["siblings"] = [];
     for (const s of this.siblingFiles(file)) {
-      const hit = this.cache.get(s.path);
-      let db = hit?.mtime === s.stat.mtime ? hit.db : undefined;
-      if (!db) {
-        try {
-          db = Database.parse(await this.app.vault.cachedRead(s), {
-            currency: this.plugin.settings.currency,
-          });
-          this.cache.set(s.path, { mtime: s.stat.mtime, db });
-        } catch {
-          continue;
+      const full = this.cache.get(s.path);
+      let ids: string[] | null = null;
+      if (full?.mtime === s.stat.mtime) {
+        const key = full.db.schema.idField;
+        ids = key ? full.db.column(key) : null;
+      } else {
+        const hit = this.idCache.get(s.path);
+        if (hit?.mtime === s.stat.mtime) ids = hit.ids;
+        else {
+          try {
+            const db = Database.parse(await this.app.vault.cachedRead(s), {
+              currency: this.plugin.settings.currency,
+            });
+            const key = db.schema.idField;
+            ids = key ? db.column(key) : null;
+            this.idCache.set(s.path, { mtime: s.stat.mtime, ids });
+          } catch {
+            continue;
+          }
         }
       }
-      const idKey = db.schema.idField;
-      if (idKey) siblings.push({ file: s.name, ids: db.column(idKey) });
+      if (ids) siblings.push({ file: s.name, ids });
     }
     return { currency: this.plugin.settings.currency, siblings };
   }
