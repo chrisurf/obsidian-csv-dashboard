@@ -95,8 +95,9 @@ npm run build && npm run lint:check && npm test && npm run format:check && npm r
   order as they are; configuration lives only in the `#csv-dashboard:v1:` line.
 - **Desktop and mobile.** Check every change with touch and at phone width.
 - **Made-up data only** in samples, tests, screenshots and docs.
-- Do not hand-edit `version` / `manifest.json` / `versions.json`; `npm version`
-  updates them together.
+- Do not hand-edit `version` / `manifest.json` / `versions.json`. Merging into
+  `main` publishes a release: the version follows from the Conventional
+  Commits (`feat` → minor, others → patch), so name your commits carefully.
 
 ## Pull requests
 

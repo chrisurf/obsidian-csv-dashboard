@@ -62,7 +62,7 @@ export class CsvDashboardSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("Open dashboards as dashboards")
       .setDesc(
-        "Notes with “csv-dashboard: true” in their properties open as a dashboard. Off: they open as normal notes, and you switch from the tab's menu.",
+        "Notes marked as a dashboard in their properties open as a dashboard. Off: they open as normal notes, and you switch from the tab's menu.",
       )
       .addToggle((t) =>
         t.setValue(s.openDashboards).onChange((v) => {
@@ -75,7 +75,7 @@ export class CsvDashboardSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("Save automatically")
       .setDesc(
-        "Every valid change is written to the CSV right away. Off: the form shows Save and Discard, and checks the whole record before saving.",
+        "Every valid change is written to the CSV right away. Off: the form shows save and discard buttons, and checks the whole record before saving.",
       )
       .addToggle((t) =>
         t.setValue(s.autoSave).onChange((v) => {
@@ -86,7 +86,7 @@ export class CsvDashboardSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("Store the configuration in the CSV")
       .setDesc(
-        "When CSV Dashboard saves a CSV, it writes field types, layout and relations into one line at the top of the file, so they travel with it.",
+        "When a database is saved, its field types, layout and relations are written into one line at the top of the file, so they travel with it.",
       )
       .addToggle((t) =>
         t.setValue(s.storeSchemaOnSave).onChange((v) => {
@@ -110,7 +110,7 @@ export class CsvDashboardSettingTab extends PluginSettingTab {
     new Setting(containerEl).setName("Formats").setHeading();
     new Setting(containerEl)
       .setName("Language for numbers and dates")
-      .setDesc("For example en-US, en-GB, de-DE or fr-FR. Empty: Obsidian's language.")
+      .setDesc("A locale code for your language and region. Empty: Obsidian's language.")
       .addText((t) =>
         t
           .setPlaceholder("Obsidian's language")

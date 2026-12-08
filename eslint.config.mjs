@@ -72,13 +72,12 @@ export default [
       // catches use of APIs marked @deprecated in the Obsidian typings.
       "@typescript-eslint/no-redundant-type-constituents": "error",
       "@typescript-eslint/no-deprecated": "error",
+      // ui/sentence-case stays on, as in the recommended config the scanner
+      // uses. Word UI text so it passes rather than disabling the rule.
+      //
       // Disabled deliberately:
-      // - ui/sentence-case rewrites proper nouns/brand names incorrectly
-      //   (e.g. "ElevenLabs" -> "Elevenlabs", AWS region names) and is not a
-      //   scanner-rated risk.
-      "obsidianmd/ui/sentence-case": "off",
       // - The general "no-unsafe-* on any" family is broad type strictness,
-      //   not an Obsidian guideline; it mostly flags AWS SDK / catch values.
+      //   not an Obsidian guideline; it mostly flags catch values.
       //   We keep the Obsidian-relevant typed rules (e.g. no-floating-promises).
       "@typescript-eslint/no-unsafe-member-access": "off",
       "@typescript-eslint/no-unsafe-assignment": "off",

@@ -226,8 +226,8 @@ change.
   impact**.
 - Link issues with a closing keyword: `Closes #123`.
 - Keep build, lint, tests, formatting and the guide check green before
-  requesting review. CI (`.github/workflows/feature.yml`) runs on PRs into
-  `main`: format check, lint, audit, build.
+  requesting review. CI runs on PRs into `main` (see Releases below);
+  merging publishes a release.
 
 ### Commands
 
@@ -299,5 +299,27 @@ use-case-led entry that links into the guide.
 
 ### Releases
 
-Do not hand-edit `version`, `manifest.json` or `versions.json`;
-`npm version` runs `version-bump.mjs`, which updates them together.
+Merging into `main` publishes a release (`.github/workflows/release.yml`):
+it computes the next version from the Conventional Commits since the last
+tag (`feat` → minor, everything else → patch, `!` / `BREAKING CHANGE` →
+major; the first release uses `package.json`), runs format, lint, CSS lint,
+unit tests and `npm run check:release`, builds, then commits the version
+(`chore(release): x.y.z`), pushes the tag `x.y.z` (no `v`, equal to the
+manifest version) and creates the GitHub release with `main.js`,
+`manifest.json` and `styles.css` plus a build provenance attestation.
+
+- Do not hand-edit `version` in `package.json`, `manifest.json` or
+  `versions.json`; the release workflow sets them together
+  (`version-bump.mjs`).
+- `npm run check:release` (`scripts/check-release.mjs`) enforces Obsidian's
+  directory rules: `id` lowercase letters and hyphens without "obsidian";
+  `name` and `description` without "Obsidian" or "plugin"; `description` 10–250
+  characters, capital first, ends with a period, only letters, digits and
+  `. , ! ? ' " -`; versions in step; `README.md` and `LICENSE` present.
+- PR checks: `feature.yml` (format, lint with the scanner's rule set incl.
+  `ui/sentence-case`, CSS lint, unit tests, guide check, release check, audit,
+  build), `lockfiles.yml` (npm lockfile in sync, no yarn/pnpm lockfile),
+  `e2e.yml` (sandboxed Obsidian).
+- Submitting to the community directory is a one-time manual step at
+  community.obsidian.md (sign in, link GitHub, "Add your plugin") after the
+  first release exists.

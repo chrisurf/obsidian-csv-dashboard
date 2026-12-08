@@ -41,7 +41,7 @@ export function renderRelationEditor(host: EditorHost, el: HTMLElement, df: Draf
 
   new Setting(el)
     .setName("Link to several records")
-    .setDesc("Stores several IDs, separated by commas.")
+    .setDesc("Stores several linked records, separated by commas.")
     .addToggle((t) =>
       t.setValue(rel.multiple === true).onChange((v) => {
         if (v) rel.multiple = true;

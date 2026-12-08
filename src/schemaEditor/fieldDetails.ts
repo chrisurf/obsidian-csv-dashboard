@@ -176,7 +176,7 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
       defaultSetting.setDesc("Value of a new record. Use “today” for the current date.");
     else if (t === "datetime" || t === "time")
       defaultSetting.setDesc("Value of a new record. Use “now” for the current time.");
-    else if (t === "id") defaultSetting.setDesc("IDs are generated for new records.");
+    else if (t === "id") defaultSetting.setDesc("New records get an ID automatically.");
     else defaultSetting.setDesc("Value of a new record, as stored in the file.");
   };
   updateDefaultHint();
@@ -380,7 +380,7 @@ function renderTypeOptions(
     }
     if (t === "currency") {
       dropdownWithCustom(
-        new Setting(el).setName("Currency").setDesc("ISO 4217 code."),
+        new Setting(el).setName("Currency").setDesc("Three-letter currency code."),
         [
           { value: "", label: `Default (${ctx.currency})` },
           ...CURRENCIES.map((c) => ({ value: c, label: c })),
@@ -398,7 +398,7 @@ function renderTypeOptions(
     textInput(
       new Setting(el)
         .setName("Locale")
-        .setDesc("Language and region for display, e.g. de-DE. The plugin default when empty."),
+        .setDesc("Language and region for display, as a locale code. Empty: the plugin default."),
       field.locale,
       (v) => {
         field.locale = v?.trim() || undefined;
@@ -456,7 +456,7 @@ function renderTypeOptions(
       new Setting(el)
         .setName("Display format")
         .setDesc(
-          "How dates are shown in table and card. Tokens: YYYY MM MMM MMMM DD D dddd HH mm.",
+          "How dates are shown in table and card, built from tokens for year, month, day, hour and minute.",
         ),
       displayChoices,
       field.displayFormat,

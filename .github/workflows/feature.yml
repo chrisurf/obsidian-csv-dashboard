@@ -32,8 +32,20 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
-      - name: Check Lint (Obsidian guidelines)
+      - name: Check Lint (Obsidian guidelines, same rules as the community scan)
         run: npm run lint:check
+
+      - name: CSS compatibility (Obsidian baseline)
+        run: npm run lint:css
+
+      - name: Unit tests
+        run: npm test
+
+      - name: User Guide links and navigation
+        run: npm run docs:check
+
+      - name: Release requirements (manifest, versions, README, LICENSE)
+        run: npm run check:release
 
       - name: Security audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high

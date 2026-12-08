@@ -1,0 +1,185 @@
+name: Release Obsidian Plugin
+
+# Every merge into main publishes a release, the way Obsidian installs
+# plugins: a GitHub release whose tag is exactly the manifest version (x.y.z,
+# no "v" prefix) with main.js, manifest.json and styles.css attached.
+#
+# The next version comes from the Conventional Commits since the last tag:
+#   feat: → minor, fix:/docs:/chore: … → patch, "!" or BREAKING CHANGE → major.
+# Without a previous tag the first release is the version in package.json.
+#
+# Order matters: everything is installed, checked, tested and built BEFORE the
+# version commit and the tag are pushed. Pushing the tag is the first
+# irreversible step, so a failing check leaves main and the tags untouched and
+# Obsidian never sees a release without assets.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  create_release:
+    name: Create release
+    runs-on: ubuntu-latest
+    # The version commit below is pushed with GITHUB_TOKEN, which does not
+    # trigger workflows; the guard is for a manual push of such a commit.
+    if: ${{ !startsWith(github.event.head_commit.message, 'chore(release)') }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: package-lock.json
+
+      - name: Calculate semantic version
+        id: semver
+        uses: paulhatch/semantic-version@v5.4.0
+        with:
+          bump_each_commit: false
+          tag_prefix: ""
+          # Regular expressions (wrapped in /.../) so a scoped commit such as
+          # "feat(dashboard): …" counts as a minor change, and "feat!:" or a
+          # BREAKING CHANGE footer as a major one.
+          major_pattern: "/^[a-z]+(\\([^)]+\\))?!:|BREAKING CHANGE:/"
+          minor_pattern: "/^feat(\\([^)]+\\))?!?:/"
+
+      - name: Choose the version
+        id: version
+        run: |
+          if [ -z "$(git tag --list)" ]; then
+            # First release: the version the repository already declares.
+            VERSION=$(jq -r '.version' package.json)
+            echo "No tags yet, first release is $VERSION (package.json)"
+          else
+            VERSION="${{ steps.semver.outputs.version }}"
+            echo "Next version from the commits: $VERSION"
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version '$VERSION' is not x.y.z"
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            echo "Tag $VERSION already exists, nothing to release."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # ── Check and build FIRST ───────────────────────────────────────────────
+
+      - name: Install dependencies
+        if: steps.version.outputs.exists == 'false'
+        run: npm ci
+
+      - name: Formatting
+        if: steps.version.outputs.exists == 'false'
+        run: npm run format:check
+
+      - name: Lint (Obsidian guidelines)
+        if: steps.version.outputs.exists == 'false'
+        run: npm run lint:check
+
+      - name: CSS compatibility
+        if: steps.version.outputs.exists == 'false'
+        run: npm run lint:css
+
+      - name: Unit tests
+        if: steps.version.outputs.exists == 'false'
+        run: npm test
+
+      - name: Set the version in package.json, manifest.json and versions.json
+        if: steps.version.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          jq --arg v "$VERSION" '.version = $v' package.json > package.tmp && mv package.tmp package.json
+          jq --arg v "$VERSION" '.version = $v' package-lock.json > lock.tmp && mv lock.tmp package-lock.json
+          jq --arg v "$VERSION" '.packages[""].version = $v' package-lock.json > lock.tmp && mv lock.tmp package-lock.json
+          node version-bump.mjs
+          npx prettier --write package.json package-lock.json manifest.json versions.json --log-level warn
+
+      - name: Check the release against Obsidian's requirements
+        if: steps.version.outputs.exists == 'false'
+        run: npm run check:release
+
+      - name: Build plugin
+        if: steps.version.outputs.exists == 'false'
+        run: npm run build
+
+      - name: Verify the release files
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          for FILE in main.js manifest.json styles.css; do
+            if [ ! -s "$FILE" ]; then
+              echo "::error::$FILE is missing or empty"
+              exit 1
+            fi
+            echo "✓ $FILE"
+          done
+
+      # ── Only now commit, tag, push and release ──────────────────────────────
+
+      - name: Commit the version and tag it
+        if: steps.version.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json manifest.json versions.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): $VERSION"
+          fi
+          git tag -a "$VERSION" -m "$VERSION"
+          git push origin HEAD:main
+          git push origin "refs/tags/$VERSION"
+
+      - name: Attest build provenance
+        if: steps.version.outputs.exists == 'false'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
+
+      - name: Create GitHub release
+        if: steps.version.outputs.exists == 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          PREVIOUS=$(git describe --tags --abbrev=0 "$VERSION^" 2>/dev/null || true)
+          {
+            echo "## What's changed"
+            echo ""
+            if [ -n "$PREVIOUS" ]; then
+              git log --no-merges --pretty=format:"- %s" "$PREVIOUS..$VERSION" | grep -v '^- chore(release)' || true
+            else
+              echo "First release of CSV Dashboard."
+            fi
+          } > release_notes.md
+
+          # Only the files Obsidian installs; versions.json stays in the repo.
+          gh release create "$VERSION" \
+            --title "$VERSION" \
+            --notes-file release_notes.md \
+            main.js manifest.json styles.css

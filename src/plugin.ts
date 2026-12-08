@@ -51,7 +51,7 @@ export default class CsvDashboardPlugin extends Plugin {
       this.registerExtensions(["csv"], VIEW_TYPE_DATABASE);
     } catch {
       new Notice(
-        "CSV Dashboard: another plugin already opens CSV files. Use “Open as database” from the file menu.",
+        "Another plugin already opens CSV files. To use them as databases, choose “open as database” in the file menu.",
       );
     }
 

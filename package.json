@@ -1,7 +1,7 @@
 {
   "name": "csv-dashboard",
   "version": "0.1.0",
-  "description": "CSV Dashboard for Obsidian — CSV files as small relational databases with table, form and card views, validation, relations and Markdown dashboards.",
+  "description": "Turn any list into a little database. Cards, tables and forms for your CSV files, links between lists, checks for typos and dashboards written as notes.",
   "main": "main.js",
   "packageManager": "npm@11.3.0",
   "scripts": {
@@ -20,19 +20,19 @@
     "lint": "eslint src --fix",
     "lint:check": "eslint src",
     "lint:css": "stylelint \"src/styles/*.css\"",
-    "scan": "npm run lint:check && npm run lint:css"
+    "scan": "npm run lint:check && npm run lint:css",
+    "check:release": "node scripts/check-release.mjs"
   },
   "keywords": [
-    "obsidian",
     "csv",
     "database",
-    "crm",
-    "form",
     "table",
+    "form",
+    "cards",
     "dashboard",
     "relations",
-    "records",
-    "mobile"
+    "collection",
+    "lists"
   ],
   "author": "Chris Oguntolu",
   "license": "MIT",

@@ -37,7 +37,7 @@ export function renderDatabaseDetails(host: EditorHost, el: HTMLElement): void {
   textInput(
     new Setting(el)
       .setName("Record name")
-      .setDesc("Name of one record, e.g. “Customer” (used in “New customer”)."),
+      .setDesc("Name of one record, such as “client” (shown as “new client”)."),
     s.recordName,
     (v) => {
       s.recordName = v;
@@ -48,7 +48,7 @@ export function renderDatabaseDetails(host: EditorHost, el: HTMLElement): void {
 
   const iconSetting = new Setting(el)
     .setName("Icon")
-    .setDesc("A Lucide icon name, e.g. users, package or life-buoy.");
+    .setDesc("An icon name from lucide.dev, such as users, package or life-buoy.");
   const preview = iconSetting.controlEl.createSpan("csvd-se-icon-preview");
   const iconMsg = iconSetting.descEl.createDiv("csvd-se-error");
   const updateIcon = () => {
@@ -104,7 +104,7 @@ export function renderDatabaseDetails(host: EditorHost, el: HTMLElement): void {
     idSetting.addButton((b) =>
       b
         .setButtonText("Add ID column")
-        .setTooltip("Adds an “id” column numbered 1…n as the first column when you save.")
+        .setTooltip("Adds an “ID” column numbered 1…n as the first column when you save.")
         .onClick(() => {
           const df = addIdField(host.draft);
           host.changed(true);
