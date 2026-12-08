@@ -1,11 +1,16 @@
 /**
- * The field configurator. (Placeholder — implemented in feature work.)
+ * The field configurator (schema editor).
  */
-import { TFile } from "obsidian";
+import { Notice, TFile } from "obsidian";
 import type WidgetBasePlugin from "../plugin";
+import { SchemaEditorModal } from "./SchemaEditorModal";
 
 /** Opens the field configurator for a database file. */
 export async function openSchemaEditor(plugin: WidgetBasePlugin, file: TFile): Promise<void> {
-  void plugin;
-  void file;
+  try {
+    const db = await plugin.store.load(file);
+    new SchemaEditorModal(plugin, file, db).open();
+  } catch (e) {
+    new Notice(`Could not open ${file.name}: ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
