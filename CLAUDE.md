@@ -231,16 +231,17 @@ change.
 
 ### Commands
 
-| Task              | Command                                                                 |
-| ----------------- | ----------------------------------------------------------------------- |
-| Build (typecheck) | `npm run build` (tsc + esbuild)                                         |
-| Dev watch build   | `npm run dev`                                                           |
-| Lint              | `npm run lint:check` (or `npm run lint` to autofix), `npm run lint:css` |
-| Format            | `npm run format:check` (or `npm run format` to write)                   |
-| Test (unit)       | `npm test` / `npm run test:unit`                                        |
-| Test (e2e)        | `npm run test:e2e` (sandboxed Obsidian, sample vault)                   |
-| User Guide        | `npm run docs:build` / `docs:check` / `docs:screenshots`                |
-| README hero       | `python3 scripts/hero.py` (needs Pillow)                                |
+| Task              | Command                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Build (typecheck) | `npm run build` (tsc + esbuild)                                                                                     |
+| Dev watch build   | `npm run dev`                                                                                                       |
+| Lint              | `npm run lint:check` (or `npm run lint` to autofix), `npm run lint:css`                                             |
+| Format            | `npm run format:check` (or `npm run format` to write)                                                               |
+| Test (unit)       | `npm test` / `npm run test:unit`                                                                                    |
+| Test (e2e)        | `npm run test:e2e` (sandboxed Obsidian, sample vault)                                                               |
+| User Guide        | `npm run docs:build` / `docs:check` / `docs:screenshots`                                                            |
+| README hero       | `python3 scripts/hero.py` (needs Pillow)                                                                            |
+| Try it by hand    | `make demo` (sandboxed Obsidian, temp copy of the sample vault), `make dev`, `make sandbox`, `make install VAULT=…` |
 
 Run the full gate before pushing:
 
