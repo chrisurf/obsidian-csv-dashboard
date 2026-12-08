@@ -11,7 +11,8 @@ import {
   WidgetBaseSettings,
 } from "./settings/settings";
 import { WidgetBaseSettingTab } from "./settings/SettingTab";
-import { NewDatabaseModal } from "./ui/NewDatabaseModal";
+import { NewDatabaseModal, TEMPLATE_TYPES } from "./ui/NewDatabaseModal";
+import { FieldType } from "./schema/types";
 import { DatabaseView } from "./views/DatabaseView";
 
 export interface OpenOptions {
@@ -20,6 +21,8 @@ export interface OpenOptions {
   record?: string;
   /** Start a new record. */
   newRecord?: boolean;
+  /** Values for the new record, by column name. */
+  prefill?: Record<string, string>;
   /** Open in a new tab. */
   newLeaf?: boolean;
 }
@@ -90,7 +93,13 @@ export default class WidgetBasePlugin extends Plugin {
     await leaf.setViewState({
       type: VIEW_TYPE_DATABASE,
       active: true,
-      state: { file: file.path, mode: opts.mode, record: opts.record, newRecord: opts.newRecord },
+      state: {
+        file: file.path,
+        mode: opts.mode,
+        record: opts.record,
+        newRecord: opts.newRecord,
+        prefill: opts.prefill,
+      },
     });
     await this.app.workspace.revealLeaf(leaf);
   }
@@ -250,6 +259,15 @@ export default class WidgetBasePlugin extends Plugin {
       while (this.app.vault.getAbstractFileByPath(path)) path = normalizePath(`${base}${name} ${n++}.csv`);
       const db = Database.parse(csv, { currency: this.settings.currency });
       db.schema.name = name;
+      for (const f of db.schema.fields) {
+        const type = TEMPLATE_TYPES[f.key] as FieldType | undefined;
+        if (type) f.type = type;
+        if (type === "select") f.allowNew = true;
+        if (type === "currency") f.decimals = 2;
+      }
+      if (db.field("Email")) db.schema.subtitleField = "Email";
+      if (db.field("Photo")) db.schema.imageField = "Photo";
+      if (db.field("Image")) db.schema.imageField = "Image";
       const file = await this.app.vault.create(path, db.serialize(true));
       await this.openDatabase(file, { mode: "table" });
     }).open();

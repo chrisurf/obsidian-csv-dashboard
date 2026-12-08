@@ -1,0 +1,289 @@
+/**
+ * The table view: every record in rows, sortable columns, cells edited in
+ * place (double click / Enter, or tap a selected cell on touch). Rows render
+ * in chunks so large files stay fast.
+ */
+
+import { Menu, Platform, setIcon } from "obsidian";
+import { compareValues, fieldBoolean, sortValue, storeBoolean } from "../schema/format";
+import { FieldSchema, fieldLabel, TYPE_INFO } from "../schema/types";
+import { renderValue } from "../ui/display";
+import { createFieldInput } from "../ui/fieldInput";
+import { ViewContext } from "./context";
+
+const CHUNK = 150;
+/** Types edited in a cell; the rest open the record in the form. */
+const INLINE = new Set([
+  "text",
+  "number",
+  "decimal",
+  "currency",
+  "percent",
+  "date",
+  "datetime",
+  "time",
+  "email",
+  "phone",
+  "url",
+  "select",
+  "rating",
+]);
+
+export interface TableHost {
+  sort: { key: string; dir: "asc" | "desc" } | null;
+  setSort(sort: { key: string; dir: "asc" | "desc" } | null): void;
+  /** Rows to show only (search filter), or null for all. */
+  filter: number[] | null;
+  /** Row to scroll to and highlight. */
+  focusRow: number | null;
+  /** Rows matching the search, highlighted. */
+  matches: Set<number>;
+  /** Saves a value; returns an error or null. */
+  edit(row: number, key: string, value: string): string | null;
+  open(row: number, mode: "card" | "form"): void;
+  duplicate(row: number): void;
+  remove(row: number): void;
+  add(): void;
+}
+
+export class TableRenderer {
+  private tbody!: HTMLElement;
+  private order: number[] = [];
+  private rendered = 0;
+  private fields: FieldSchema[] = [];
+  private selected: HTMLElement | null = null;
+  private observer: IntersectionObserver | null = null;
+  private scroller!: HTMLElement;
+
+  constructor(
+    private ctx: ViewContext,
+    private host: TableHost,
+  ) {}
+
+  destroy(): void {
+    this.observer?.disconnect();
+    this.observer = null;
+  }
+
+  render(parent: HTMLElement): void {
+    this.destroy();
+    const { db } = this.ctx;
+    this.fields = db.schema.fields.filter((f) => f.visible.table);
+    this.order = this.sortedRows();
+
+    this.scroller = parent.createDiv({ cls: "wb-table-scroll" });
+    const table = this.scroller.createEl("table", { cls: "wb-table" });
+    const head = table.createEl("thead").createEl("tr");
+    head.createEl("th", { cls: "wb-th-num", text: "#" });
+    for (const f of this.fields) {
+      const th = head.createEl("th", { cls: `wb-th wb-type-${f.type}` });
+      const inner = th.createDiv({ cls: "wb-th-inner" });
+      setIcon(inner.createSpan({ cls: "wb-th-icon" }), TYPE_INFO[f.type].icon);
+      inner.createSpan({ cls: "wb-th-label", text: fieldLabel(f) });
+      const sort = this.host.sort?.key === f.key ? this.host.sort.dir : null;
+      const ind = inner.createSpan({ cls: "wb-th-sort" });
+      if (sort) setIcon(ind, sort === "asc" ? "arrow-up" : "arrow-down");
+      th.toggleClass("is-sorted", !!sort);
+      th.setAttr("aria-sort", sort === "asc" ? "ascending" : sort === "desc" ? "descending" : "none");
+      th.addEventListener("click", () => {
+        const next = !sort ? "asc" : sort === "asc" ? "desc" : null;
+        this.host.setSort(next ? { key: f.key, dir: next } : null);
+      });
+    }
+    this.tbody = table.createEl("tbody");
+    this.rendered = 0;
+    this.renderMore();
+
+    const foot = parent.createDiv({ cls: "wb-table-foot" });
+    const add = foot.createEl("button", { cls: "wb-table-add", attr: { type: "button" } });
+    setIcon(add.createSpan(), "plus");
+    add.createSpan({ text: `New ${db.schema.recordName?.toLowerCase() ?? "record"}` });
+    add.addEventListener("click", () => this.host.add());
+    const shown = this.order.length;
+    foot.createSpan({
+      cls: "wb-table-count",
+      text: this.host.filter ? `${shown} of ${db.size} records` : `${db.size} ${db.size === 1 ? "record" : "records"}`,
+    });
+
+    if (this.host.focusRow !== null) this.scrollToRow(this.host.focusRow);
+  }
+
+  private sortedRows(): number[] {
+    const { db } = this.ctx;
+    let rows = this.host.filter ?? [...Array(db.size).keys()];
+    const sort = this.host.sort;
+    const field = sort ? db.field(sort.key) : undefined;
+    if (sort && field) {
+      const keyed = rows.map((r) => ({ r, v: sortValue(db.get(r, field.key), field) }));
+      keyed.sort((a, b) => {
+        const c = compareValues(a.v, b.v);
+        return sort.dir === "asc" ? c : -c;
+      });
+      rows = keyed.map((k) => k.r);
+    }
+    return rows;
+  }
+
+  private renderMore(): void {
+    const end = Math.min(this.order.length, this.rendered + CHUNK);
+    for (let i = this.rendered; i < end; i++) this.renderRow(this.order[i]);
+    this.rendered = end;
+    this.observer?.disconnect();
+    if (this.rendered < this.order.length) {
+      const sentinel = this.tbody.createEl("tr", { cls: "wb-sentinel" });
+      sentinel.createEl("td", { attr: { colspan: String(this.fields.length + 1) }, text: "Loading more…" });
+      this.observer = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          sentinel.remove();
+          this.renderMore();
+        }
+      });
+      this.observer.observe(sentinel);
+    }
+  }
+
+  private renderRow(row: number): HTMLElement {
+    const tr = this.tbody.createEl("tr", { cls: "wb-tr" });
+    tr.dataset.row = String(row);
+    tr.toggleClass("is-match", this.host.matches.has(row));
+    tr.toggleClass("is-focused", this.host.focusRow === row);
+
+    const num = tr.createEl("td", { cls: "wb-td-num" });
+    num.createSpan({ cls: "wb-row-num", text: String(row + 1) });
+    const open = num.createEl("button", { cls: "wb-row-open clickable-icon", attr: { "aria-label": "Open record", type: "button" } });
+    setIcon(open, "maximize-2");
+    open.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.host.open(row, "card");
+    });
+
+    for (const f of this.fields) {
+      const td = tr.createEl("td", { cls: `wb-td wb-type-${f.type}` });
+      td.dataset.key = f.key;
+      this.paintCell(td, row, f);
+      td.addEventListener("click", () => this.onCellClick(td, row, f));
+      td.addEventListener("dblclick", () => this.startEdit(td, row, f));
+    }
+    tr.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      this.rowMenu(row).showAtMouseEvent(e);
+    });
+    return tr;
+  }
+
+  private paintCell(td: HTMLElement, row: number, f: FieldSchema): void {
+    td.empty();
+    const v = this.ctx.db.get(row, f.key);
+    if (f.type === "boolean" && !f.readonly) {
+      const b = fieldBoolean(v, f) ?? false;
+      const box = td.createEl("input", { type: "checkbox", cls: "wb-checkbox", attr: { "aria-label": fieldLabel(f) } });
+      box.checked = b;
+      box.addEventListener("click", (e) => e.stopPropagation());
+      box.addEventListener("change", () => {
+        this.host.edit(row, f.key, storeBoolean(box.checked, f));
+      });
+      return;
+    }
+    const inner = td.createDiv({ cls: "wb-td-inner" });
+    renderValue(this.ctx, inner, f, v, { compact: true });
+  }
+
+  private onCellClick(td: HTMLElement, row: number, f: FieldSchema): void {
+    if (td.hasClass("is-editing")) return;
+    if (this.selected === td && (Platform.isMobile || Platform.isTablet)) {
+      this.startEdit(td, row, f);
+      return;
+    }
+    this.selected?.removeClass("is-selected");
+    this.selected = td;
+    td.addClass("is-selected");
+  }
+
+  private startEdit(td: HTMLElement, row: number, f: FieldSchema): void {
+    if (f.readonly || f.type === "id" || f.type === "boolean") return;
+    if (!INLINE.has(f.type)) {
+      this.host.open(row, "form");
+      return;
+    }
+    td.addClass("is-editing");
+    td.empty();
+    const errorEl = createDiv({ cls: "wb-cell-error" });
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      td.removeClass("is-editing");
+      this.paintCell(td, row, f);
+    };
+    const input = createFieldInput(td, {
+      ctx: this.ctx,
+      field: f,
+      value: this.ctx.db.get(row, f.key),
+      row,
+      compact: true,
+      onCommit: (v) => {
+        const err = this.host.edit(row, f.key, v);
+        if (err) {
+          errorEl.setText(err);
+          td.appendChild(errorEl);
+          td.addClass("has-error");
+          return;
+        }
+        td.removeClass("has-error");
+        // Choices commit on pick; text commits on blur — both end editing.
+        window.setTimeout(finish, 0);
+      },
+    });
+    input.el.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        td.removeClass("has-error");
+        finish();
+      }
+    });
+    input.el.addEventListener("focusout", (e) => {
+      if (td.contains(e.relatedTarget as Node | null)) return;
+      // Keep the editor open while an error is shown.
+      window.setTimeout(() => !td.hasClass("has-error") && finish(), 200);
+    });
+    input.focus();
+  }
+
+  private rowMenu(row: number): Menu {
+    const name = this.ctx.db.schema.recordName?.toLowerCase() ?? "record";
+    const menu = new Menu();
+    menu.addItem((i) => i.setTitle("Open as card").setIcon("id-card").onClick(() => this.host.open(row, "card")));
+    menu.addItem((i) => i.setTitle("Edit in form").setIcon("pencil").onClick(() => this.host.open(row, "form")));
+    menu.addSeparator();
+    menu.addItem((i) => i.setTitle(`Duplicate ${name}`).setIcon("copy").onClick(() => this.host.duplicate(row)));
+    menu.addItem((i) => {
+      i.setTitle(`Delete ${name}`)
+        .setIcon("trash-2")
+        .onClick(() => this.host.remove(row));
+      i.setWarning(true);
+    });
+    return menu;
+  }
+
+  /** Scrolls a row into view (rendering more rows when needed) and marks it. */
+  scrollToRow(row: number): void {
+    const index = this.order.indexOf(row);
+    if (index < 0) return;
+    while (this.rendered <= index) {
+      this.tbody.querySelector(".wb-sentinel")?.remove();
+      this.renderMore();
+    }
+    this.tbody.querySelectorAll(".is-focused").forEach((el) => el.removeClass("is-focused"));
+    const tr = this.tbody.querySelector<HTMLElement>(`tr[data-row="${row}"]`);
+    if (!tr) return;
+    tr.addClass("is-focused");
+    window.setTimeout(() => tr.scrollIntoView({ block: "center", behavior: "smooth" }), 30);
+  }
+
+  /** Re-paints the matches without rebuilding the table. */
+  markMatches(matches: Set<number>): void {
+    this.tbody.querySelectorAll<HTMLElement>("tr.wb-tr").forEach((tr) => {
+      tr.toggleClass("is-match", matches.has(Number(tr.dataset.row)));
+    });
+  }
+}

@@ -1,0 +1,441 @@
+/* Grid, card view and form view. */
+
+/* --- Responsive 12-column grid (form + card) --- */
+.wb-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.wb-cell {
+  grid-column: span var(--wb-span, 12);
+  min-width: 0;
+}
+
+/* Tablets and narrow panes: small fields pair up, wide ones fill the row. */
+@container wb-view (max-width: 760px) {
+  .wb-cell[data-span="3"],
+  .wb-cell[data-span="4"] {
+    grid-column: span 6;
+  }
+
+  .wb-cell[data-span="8"],
+  .wb-cell[data-span="9"] {
+    grid-column: span 12;
+  }
+}
+
+/* Phones: one column. */
+@container wb-view (max-width: 480px) {
+  .wb-cell.wb-cell {
+    grid-column: span 12;
+  }
+}
+
+.wb-section-title {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wb-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+}
+
+/* --- Card view --- */
+.wb-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.wb-card-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-l);
+  background: var(--wb-surface);
+  background-image: linear-gradient(135deg, var(--wb-accent-soft), transparent 60%);
+}
+
+.wb-card-image {
+  flex: 0 0 auto;
+}
+
+.wb-card-img {
+  width: 112px;
+  height: 112px;
+  border-radius: 24px;
+  object-fit: cover;
+  box-shadow: var(--shadow-s);
+}
+
+.wb-card-img.wb-avatar-default {
+  font-size: 36px;
+}
+
+.wb-card-img.wb-media-missing {
+  padding: 6px;
+}
+
+.wb-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wb-card-title {
+  margin: 0;
+  font-size: 1.6em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.wb-card-subtitle {
+  color: var(--text-muted);
+}
+
+.wb-card-chips {
+  margin-top: 6px;
+}
+
+.wb-card-section {
+  padding: 18px 20px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-l);
+  background: var(--wb-surface);
+}
+
+.wb-card-field .wb-label {
+  font-size: var(--font-ui-smaller);
+}
+
+.wb-value {
+  overflow-wrap: anywhere;
+}
+
+.wb-card-field.is-media .wb-media-image {
+  max-height: 420px;
+}
+
+.wb-markdown > :first-child {
+  margin-top: 0;
+}
+
+.wb-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.wb-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.wb-card-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  --icon-size: 14px;
+}
+
+@container wb-view (max-width: 480px) {
+  .wb-card-hero {
+    flex-direction: column;
+    text-align: center;
+    padding: 18px 14px;
+  }
+
+  .wb-card-chips {
+    justify-content: center;
+  }
+
+  .wb-card-section {
+    padding: 14px;
+  }
+}
+
+/* Records linking here */
+.wb-backlinks-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wb-backlinks-icon {
+  display: inline-flex;
+  --icon-size: 14px;
+}
+
+.wb-backlinks-add {
+  margin-left: auto;
+}
+
+.wb-backlinks-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -8px;
+}
+
+.wb-backlink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: var(--wb-radius);
+  cursor: pointer;
+}
+
+.wb-backlink:hover {
+  background: var(--background-modifier-hover);
+}
+
+.wb-backlink-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wb-backlink-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-backlink-meta {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.wb-backlink-go {
+  display: inline-flex;
+  color: var(--text-faint);
+  --icon-size: 16px;
+}
+
+/* --- Form view --- */
+.wb-form-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.wb-form-section {
+  padding: 18px 20px 20px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-l);
+  background: var(--wb-surface);
+}
+
+@container wb-view (max-width: 480px) {
+  .wb-form-section {
+    padding: 14px;
+  }
+}
+
+.wb-label-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wb-required {
+  color: var(--text-error);
+}
+
+.wb-help {
+  display: inline-flex;
+  margin-bottom: 4px;
+  color: var(--text-faint);
+  --icon-size: 13px;
+  cursor: help;
+}
+
+.wb-description {
+  margin-top: 4px;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+
+.wb-error {
+  display: none;
+  margin-top: 4px;
+  color: var(--text-error);
+  font-size: var(--font-ui-smaller);
+}
+
+.has-error > .wb-error {
+  display: block;
+}
+
+.has-error .wb-input,
+.has-error .wb-input-wrap {
+  border-color: var(--text-error);
+}
+
+/* Layout mode */
+.wb-layout-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  --icon-size: 16px;
+}
+
+.wb-form.is-layout-mode .wb-form-section {
+  border-style: dashed;
+}
+
+.wb-form.is-layout-mode .wb-form-field {
+  position: relative;
+  padding: 6px 8px 10px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius);
+  background: var(--wb-surface-alt);
+}
+
+.wb-form.is-layout-mode .wb-form-field > :not(.wb-field-tools):not(.wb-label-row) {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.wb-field-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  --icon-size: 14px;
+}
+
+.wb-field-tools-spacer {
+  flex: 1 1 auto;
+}
+
+.wb-field-handle,
+.wb-section-handle {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.wb-field-handle:hover,
+.wb-section-handle:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.wb-field-type {
+  display: inline-flex;
+  color: var(--text-faint);
+}
+
+.wb-width-btn {
+  height: 24px;
+  min-width: 44px;
+  padding: 0 8px;
+  font-size: var(--font-ui-smaller);
+}
+
+.wb-section-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.wb-section-input.wb-section-input {
+  flex: 1 1 auto;
+  font-weight: var(--font-semibold);
+}
+
+.wb-grid-empty {
+  grid-column: span 12;
+  padding: 18px;
+  border: 1px dashed var(--wb-border);
+  border-radius: var(--wb-radius);
+  color: var(--text-faint);
+  text-align: center;
+  font-size: var(--font-ui-small);
+}
+
+.wb-add-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 12px;
+  border: 1px dashed var(--wb-border);
+  background: transparent;
+  box-shadow: none;
+  --icon-size: 14px;
+}
+
+.wb-tray {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px dashed var(--wb-border);
+  border-radius: var(--wb-radius-l);
+}
+
+.wb-tray-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  --icon-size: 14px;
+}
+
+.wb-tray-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 40px;
+}
+
+.wb-tray-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 2px;
+  border: 1px solid var(--wb-border);
+  border-radius: 999px;
+  background: var(--wb-surface);
+  font-size: var(--font-ui-small);
+  --icon-size: 13px;
+}
+
+.wb-tray-show {
+  height: 22px;
+  padding: 0 8px;
+  font-size: var(--font-ui-smaller);
+}
+
+.wb-drag-ghost {
+  opacity: 0.35;
+}
+
+.wb-drag-chosen {
+  box-shadow: var(--shadow-l);
+}
+
+/* The tray's items become full cells when dropped into a grid. */
+.wb-form-grid > .wb-tray-item {
+  grid-column: span 6;
+}
