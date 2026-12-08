@@ -1,0 +1,624 @@
+/* Dashboards: database tiles, widgets and the widget callouts in notes. */
+
+/* --- View ------------------------------------------------------------------ */
+
+.wb-dashboard-view {
+  padding: var(--size-4-4) var(--size-4-6) var(--size-4-12);
+}
+
+.is-mobile .wb-dashboard-view {
+  padding: var(--size-4-3) var(--size-4-3) var(--size-4-12);
+}
+
+.wb-dashboard {
+  container-type: inline-size;
+  container-name: wb-dashboard;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-4);
+}
+
+.wb-dashboard-markdown > :first-child {
+  margin-top: 0;
+}
+
+.wb-dashboard-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.wb-dashboard-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--size-4-3);
+  padding: var(--size-4-12) var(--size-4-4);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.wb-dashboard-empty-icon {
+  color: var(--text-faint);
+  --icon-size: 40px;
+  --icon-stroke: 1.5px;
+}
+
+.wb-clickable {
+  cursor: var(--cursor);
+}
+
+.wb-clickable:focus-visible,
+.wb-db-tile-action:focus-visible,
+.wb-widget-head-action:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+/* --- Database tiles -------------------------------------------------------- */
+
+.wb-db-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--size-4-3);
+}
+
+@container wb-dashboard (max-width: 480px) {
+  .wb-db-tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wb-db-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-3);
+  padding: var(--size-4-3) var(--size-4-3) var(--size-4-3) var(--size-4-4);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l);
+  background: var(--background-primary);
+  box-shadow: var(--shadow-xs, none);
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.wb-db-tile.wb-clickable:hover {
+  border-color: var(--interactive-accent);
+  background: var(--background-primary-alt);
+}
+
+.wb-db-tile-icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-m);
+  color: var(--text-accent);
+  background: hsla(var(--interactive-accent-hsl), 0.12);
+  --icon-size: 20px;
+}
+
+.wb-db-tile-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wb-db-tile-name {
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-db-tile-count {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.wb-db-tile-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 2px;
+}
+
+.wb-db-tile-action.clickable-icon {
+  padding: var(--size-2-2);
+  color: var(--text-muted);
+}
+
+.wb-db-tile-action.clickable-icon:hover {
+  color: var(--text-accent);
+}
+
+.is-mobile .wb-db-tile-action.clickable-icon {
+  padding: var(--size-2-3);
+}
+
+.wb-db-tile-missing .wb-db-tile-icon {
+  color: var(--text-error);
+  background: rgba(var(--color-red-rgb), 0.1);
+}
+
+.wb-db-tile-missing .wb-db-tile-count {
+  color: var(--text-error);
+}
+
+/* --- Widget grid ----------------------------------------------------------- */
+
+.wb-widgets {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--size-4-3);
+  align-items: stretch;
+}
+
+@container wb-dashboard (min-width: 520px) {
+  .wb-widgets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container wb-dashboard (min-width: 860px) {
+  .wb-widgets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .wb-widgets > .wb-widget-chart,
+  .wb-widgets > .wb-widget-list {
+    grid-column: span 2;
+  }
+}
+
+@container wb-dashboard (min-width: 1100px) {
+  .wb-widgets {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.wb-widget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  min-width: 0;
+  padding: var(--size-4-4);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l);
+  background: var(--background-primary);
+  box-shadow: var(--shadow-xs, none);
+}
+
+.wb-widget.wb-clickable:hover {
+  border-color: var(--background-modifier-border-hover);
+  background: var(--background-primary-alt);
+}
+
+.wb-widget-head {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+}
+
+.wb-widget-icon {
+  display: flex;
+  color: var(--text-accent);
+  --icon-size: 16px;
+}
+
+.wb-widget-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-widget-head-action.clickable-icon {
+  padding: var(--size-2-1);
+  margin: calc(-1 * var(--size-2-1));
+  color: var(--text-faint);
+}
+
+.wb-widget-caption {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+/* --- Metric ---------------------------------------------------------------- */
+
+.wb-metric-value {
+  font-size: 2em;
+  font-weight: var(--font-bold);
+  line-height: 1.15;
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* --- Theme colors for charts ----------------------------------------------- */
+
+.wb-color-blue {
+  --wb-color: var(--color-blue);
+}
+
+.wb-color-green {
+  --wb-color: var(--color-green);
+}
+
+.wb-color-orange {
+  --wb-color: var(--color-orange);
+}
+
+.wb-color-purple {
+  --wb-color: var(--color-purple);
+}
+
+.wb-color-red {
+  --wb-color: var(--color-red);
+}
+
+.wb-color-yellow {
+  --wb-color: var(--color-yellow);
+}
+
+.wb-color-cyan {
+  --wb-color: var(--color-cyan);
+}
+
+.wb-color-pink {
+  --wb-color: var(--color-pink);
+}
+
+.wb-color-gray {
+  --wb-color: var(--text-faint);
+}
+
+/* --- Bar chart ------------------------------------------------------------- */
+
+.wb-bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+.wb-bar-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 30%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--size-4-2);
+  font-size: var(--font-ui-small);
+}
+
+.wb-bar-label {
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-bar-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--background-modifier-hover);
+  overflow: hidden;
+}
+
+.wb-bar-fill {
+  height: 100%;
+  width: var(--wb-bar-size, 0%);
+  min-width: 2px;
+  border-radius: 5px;
+  background: var(--wb-color, var(--interactive-accent));
+}
+
+.wb-bar-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* --- Donut chart ----------------------------------------------------------- */
+
+.wb-donut-body {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-4);
+  flex-wrap: wrap;
+}
+
+.wb-donut {
+  position: relative;
+  flex: 0 0 auto;
+  width: 132px;
+  height: 132px;
+}
+
+.wb-donut-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.wb-donut-track {
+  stroke: var(--background-modifier-hover);
+  stroke-width: 5.5;
+}
+
+.wb-donut-segment {
+  stroke: var(--wb-color, var(--interactive-accent));
+  stroke-width: 5.5;
+}
+
+.wb-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.wb-donut-total {
+  font-size: 1.3em;
+  font-weight: var(--font-bold);
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-donut-label {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.wb-legend {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  font-size: var(--font-ui-small);
+}
+
+.wb-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+
+.wb-swatch {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--wb-color, var(--interactive-accent));
+}
+
+.wb-legend-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-normal);
+}
+
+.wb-legend-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- List ------------------------------------------------------------------ */
+
+.wb-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(-1 * var(--size-4-2));
+}
+
+.wb-list-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--size-4-3);
+  padding: var(--size-4-2);
+  border-radius: var(--radius-s);
+}
+
+.wb-list-item + .wb-list-item {
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.wb-list-item:hover {
+  background: var(--background-modifier-hover);
+}
+
+.wb-list-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-normal);
+}
+
+.wb-list-cells {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: var(--size-4-3);
+  justify-content: flex-end;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-list-cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container wb-dashboard (max-width: 480px) {
+  .wb-list-item {
+    flex-direction: column;
+    gap: var(--size-2-1);
+  }
+
+  .wb-list-title {
+    width: 100%;
+  }
+
+  .wb-list-cells {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+/* --- Progress -------------------------------------------------------------- */
+
+.wb-progress-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--size-4-2);
+  flex-wrap: wrap;
+}
+
+.wb-progress-value {
+  font-size: 1.6em;
+  font-weight: var(--font-bold);
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-progress-goal {
+  color: var(--text-muted);
+}
+
+.wb-progress-pct {
+  margin-left: auto;
+  font-weight: var(--font-semibold);
+  color: var(--text-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-progress-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--background-modifier-hover);
+  overflow: hidden;
+}
+
+.wb-progress-fill {
+  height: 100%;
+  width: var(--wb-bar-size, 0%);
+  border-radius: 4px;
+  background: var(--interactive-accent);
+}
+
+.wb-progress-fill.is-complete {
+  background: var(--color-green);
+}
+
+/* --- Errors ---------------------------------------------------------------- */
+
+.wb-widget.wb-widget-error {
+  gap: var(--size-2-2);
+  border-color: rgba(var(--color-red-rgb), 0.4);
+  background: rgba(var(--color-red-rgb), 0.06);
+}
+
+.wb-widget-error-head {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+  color: var(--text-error);
+  --icon-size: 16px;
+}
+
+.wb-widget-error-icon {
+  display: flex;
+}
+
+.wb-widget-error-text {
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+/* --- Widget callouts in the note view -------------------------------------- */
+
+.callout[data-callout="metric"] {
+  --callout-color: var(--color-blue-rgb);
+  --callout-icon: lucide-gauge;
+}
+
+.callout[data-callout="chart"] {
+  --callout-color: var(--color-purple-rgb);
+  --callout-icon: lucide-pie-chart;
+}
+
+.callout[data-callout="list"] {
+  --callout-color: var(--color-cyan-rgb);
+  --callout-icon: lucide-list-ordered;
+}
+
+.callout[data-callout="progress"] {
+  --callout-color: var(--color-green-rgb);
+  --callout-icon: lucide-target;
+}
+
+.callout:is([data-callout="metric"], [data-callout="chart"], [data-callout="list"], [data-callout="progress"])
+  .callout-content
+  ul {
+  margin-block: var(--size-2-2);
+  padding-inline-start: var(--size-4-4);
+  font-size: var(--font-smaller);
+  color: var(--text-muted);
+}
+
+/* --- Create dashboard modal ------------------------------------------------ */
+
+.wb-create-dashboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  margin: var(--size-4-3) 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.wb-create-dashboard-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--size-4-3);
+}
+
+.wb-create-dashboard-head {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.wb-create-dashboard-name input {
+  width: 100%;
+}
+
+.wb-create-dashboard-file {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+
+.wb-create-dashboard-row.is-excluded .wb-create-dashboard-name {
+  opacity: 0.5;
+}
