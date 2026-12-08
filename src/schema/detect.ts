@@ -356,19 +356,24 @@ export function reconcileSchema(
   rows: string[][],
   opts: DetectOptions = {},
 ): { schema: DatabaseSchema; changed: boolean } {
-  const byKey = new Map(schema.fields.map((f) => [f.key, f]));
-  let changed = false;
-  const fields = header.map((key, i) => {
-    const existing = byKey.get(key);
-    if (existing) return existing;
-    changed = true;
-    return detectField(
-      key,
-      rows.map((r) => r[i] ?? ""),
-      opts,
-    );
-  });
-  if (fields.length !== schema.fields.length) changed = true;
+  // Keep the stored order (the field list order), drop fields whose column is
+  // gone and append newly found columns at the end.
+  const keys0 = new Set(header);
+  const kept = schema.fields.filter((f) => keys0.has(f.key));
+  const known = new Set(kept.map((f) => f.key));
+  const added = header.flatMap((key, i) =>
+    known.has(key)
+      ? []
+      : [
+          detectField(
+            key,
+            rows.map((r) => r[i] ?? ""),
+            opts,
+          ),
+        ],
+  );
+  const fields = [...kept, ...added];
+  let changed = added.length > 0 || kept.length !== schema.fields.length;
   const next: DatabaseSchema = { ...schema, fields };
   const keys = new Set(header);
   for (const k of ["idField", "titleField", "subtitleField", "imageField"] as const) {
