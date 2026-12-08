@@ -1,5 +1,5 @@
 ---
-widgetbase: dashboard
+csv-dashboard: true
 ---
 
 # Sample CRM

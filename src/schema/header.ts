@@ -1,7 +1,7 @@
 /**
  * The schema line: the first line of a CSV holding the database schema.
  *
- *   #widgetbase:v1:<base64url of the schema as JSON>
+ *   #csv-dashboard:v1:<base64url of the schema as JSON>
  *
  * Base64 has no comma, semicolon, tab or quote, so spreadsheet apps keep the
  * line in a single cell and comment-aware readers (`#`) skip it entirely.
@@ -9,7 +9,7 @@
 
 import { DatabaseSchema } from "./types";
 
-export const SCHEMA_PREFIX = "#widgetbase:";
+export const SCHEMA_PREFIX = "#csv-dashboard:";
 const VERSION_TAG = "v1";
 
 export function isSchemaLine(line: string): boolean {

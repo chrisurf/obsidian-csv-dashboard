@@ -17,7 +17,7 @@ declare function before(fn: () => Promise<void>): void;
 const OUT = path.resolve("docs/images");
 const FOLDER = "Sample CRM";
 const ROOT = ".workspace-split.mod-root";
-const DB = ".workspace-leaf.mod-active .wb-view";
+const DB = ".workspace-leaf.mod-active .csvd-view";
 let mobile = false;
 
 const pause = (ms: number) => browser.pause(ms);
@@ -28,7 +28,7 @@ function obsidian<T>(source: string, ...args: unknown[]): Promise<T> {
       // eslint-disable-next-line no-new-func
       new Function("app", "plugin", "args", `return (async () => { ${src} })()`)(
         app,
-        app.plugins.plugins.widgetbase,
+        app.plugins.plugins["csv-dashboard"],
         rest,
       ),
     source,
@@ -79,7 +79,7 @@ describe("User Guide screenshots", () => {
     await shot("card");
     await open("Customers.csv", "card", "5");
     await obsidian(
-      `document.querySelector(".workspace-leaf.mod-active .wb-body").scrollTop = 10000; return true;`,
+      `document.querySelector(".workspace-leaf.mod-active .csvd-body").scrollTop = 10000; return true;`,
     );
     await shot("card-related");
     await open("Customers.csv", "card", "7");
@@ -98,7 +98,7 @@ describe("User Guide screenshots", () => {
   it("form view and validation", async () => {
     await open("Customers.csv", "form", "4");
     await shot("form");
-    const email = await browser.$(`${DB} .wb-form-field[data-key="Email"] input`);
+    const email = await browser.$(`${DB} .csvd-form-field[data-key="Email"] input`);
     await email.click();
     await browser.keys(["End"]);
     await browser.keys(" oops");
@@ -106,7 +106,7 @@ describe("User Guide screenshots", () => {
     await pause(300);
     await shot("form-validation");
     await obsidian(
-      `document.querySelector('.workspace-leaf.mod-active .wb-form-field[data-key="Email"] input').value = "lucas.moreau@example.com"; return true;`,
+      `document.querySelector('.workspace-leaf.mod-active .csvd-form-field[data-key="Email"] input').value = "lucas.moreau@example.com"; return true;`,
     );
     await open("Support.csv", "form", "4");
     await shot("form-relation");
@@ -114,23 +114,23 @@ describe("User Guide screenshots", () => {
 
   it("new record", async () => {
     await open("Support.csv", "form", "1");
-    await browser.$(`${DB} .wb-action-primary`).click();
+    await browser.$(`${DB} .csvd-action-primary`).click();
     await pause(500);
     await shot("form-new");
   });
 
   it("form layout editor", async () => {
     await open("Customers.csv", "form", "1");
-    await browser.$(`${DB} .wb-action[aria-label="Edit form layout"]`).click();
+    await browser.$(`${DB} .csvd-action[aria-label="Edit form layout"]`).click();
     await pause(500);
     await shot("layout-editor");
-    await browser.$(`${DB} .wb-action[aria-label="Done editing layout"]`).click();
+    await browser.$(`${DB} .csvd-action[aria-label="Done editing layout"]`).click();
   });
 
   it("search", async () => {
     await open("Customers.csv", "table");
-    await browser.$(`${DB} .wb-action[aria-label^="Search"]`).click();
-    await browser.$(`${DB} .wb-search-input`).setValue("consult");
+    await browser.$(`${DB} .csvd-action[aria-label^="Search"]`).click();
+    await browser.$(`${DB} .csvd-search-input`).setValue("consult");
     await pause(400);
     await shot("search");
     await browser.keys("Escape");
@@ -144,7 +144,7 @@ describe("User Guide screenshots", () => {
     );
     await pause(800);
     await shot("configure-database", ".modal");
-    const rows = await browser.$$(".modal .wb-se-row[data-uid]");
+    const rows = await browser.$$(".modal .csvd-se-row[data-uid]");
     const target = rows.find ? rows : [];
     for (const r of target) {
       const text = await r.getText();
@@ -172,10 +172,12 @@ describe("User Guide screenshots", () => {
       `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
       `${FOLDER}/Dashboard.md`,
     );
-    await browser.$(".wb-dashboard").waitForExist();
+    await browser.$(".csvd-dashboard").waitForExist();
     await pause(1000);
     await shot("dashboard");
-    await obsidian(`document.querySelector(".wb-dashboard-view").scrollTop = 10000; return true;`);
+    await obsidian(
+      `document.querySelector(".csvd-dashboard-view").scrollTop = 10000; return true;`,
+    );
     await shot("dashboard-widgets");
     await obsidian(
       `const l = app.workspace.getMostRecentLeaf(); await l.view.openAsNote(); return true;`,
@@ -194,12 +196,14 @@ describe("User Guide screenshots", () => {
     await pause(500);
     await shot("new-database", ".modal");
     await closeModals();
-    await obsidian(`app.commands.executeCommandById("widgetbase:create-dashboard"); return true;`);
+    await obsidian(
+      `app.commands.executeCommandById("csv-dashboard:create-dashboard"); return true;`,
+    );
     await pause(700);
     await shot("create-dashboard", ".modal");
     await closeModals();
     await obsidian(
-      `app.setting.open(); await new Promise((r) => setTimeout(r, 800)); app.setting.openTabById("widgetbase"); await new Promise((r) => setTimeout(r, 500)); return true;`,
+      `app.setting.open(); await new Promise((r) => setTimeout(r, 800)); app.setting.openTabById("csv-dashboard"); await new Promise((r) => setTimeout(r, 500)); return true;`,
     );
     const main = await browser.getWindowHandle();
     for (const h of await browser.getWindowHandles()) {

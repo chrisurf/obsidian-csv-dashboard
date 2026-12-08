@@ -15,7 +15,7 @@ import {
 } from "obsidian";
 import { Database } from "../data/database";
 import { isCsv } from "../data/store";
-import type WidgetBasePlugin from "../plugin";
+import type CsvDashboardPlugin from "../plugin";
 import { displayValue, FormatContext, splitList } from "../schema/format";
 import { CHOICE_COLORS, FieldSchema, fieldLabel, ViewMode } from "../schema/types";
 import { VIEW_TYPE_DASHBOARD } from "../settings/settings";
@@ -62,7 +62,7 @@ function clickable(
   label: string,
   onClick: (evt: MouseEvent | KeyboardEvent) => void,
 ): void {
-  el.addClass("wb-clickable");
+  el.addClass("csvd-clickable");
   el.setAttr("tabindex", "0");
   el.setAttr("role", "button");
   el.setAttr("aria-label", label);
@@ -84,11 +84,11 @@ export class DashboardView extends TextFileView {
 
   constructor(
     leaf: WorkspaceLeaf,
-    private plugin: WidgetBasePlugin,
+    private plugin: CsvDashboardPlugin,
   ) {
     super(leaf);
     this.addAction("file-text", "Open as note", () => void this.openAsNote());
-    this.contentEl.addClass("wb-dashboard-view");
+    this.contentEl.addClass("csvd-dashboard-view");
 
     // Links in the rendered Markdown: open them and show page previews.
     this.registerDomEvent(this.contentEl, "click", (evt) => {
@@ -189,13 +189,13 @@ export class DashboardView extends TextFileView {
     this.loading.clear();
     const child = new Component();
     this.addChild(child);
-    const root = createDiv({ cls: "wb-dashboard" });
+    const root = createDiv({ cls: "csvd-dashboard" });
 
     try {
       const blocks = parseDashboard(stripFrontmatter(this.data ?? ""));
       if (blocks.length === 0) {
-        const empty = root.createDiv({ cls: "wb-dashboard-empty" });
-        setIcon(empty.createDiv({ cls: "wb-dashboard-empty-icon" }), "layout-dashboard");
+        const empty = root.createDiv({ cls: "csvd-dashboard-empty" });
+        setIcon(empty.createDiv({ cls: "csvd-dashboard-empty-icon" }), "layout-dashboard");
         empty.createDiv({
           text: "This dashboard is empty. Open it as a note to add databases and widgets.",
         });
@@ -208,7 +208,7 @@ export class DashboardView extends TextFileView {
           root,
           file,
           child,
-          () => (grid ??= root.createDiv({ cls: "wb-widgets" })),
+          () => (grid ??= root.createDiv({ cls: "csvd-widgets" })),
         );
         if (id !== this.renderId) break;
       }
@@ -237,12 +237,12 @@ export class DashboardView extends TextFileView {
   ): Promise<void> {
     switch (block.kind) {
       case "markdown": {
-        const el = root.createDiv({ cls: "wb-dashboard-markdown markdown-rendered" });
+        const el = root.createDiv({ cls: "csvd-dashboard-markdown markdown-rendered" });
         await MarkdownRenderer.render(this.app, block.text, el, file.path, child);
         return;
       }
       case "databases": {
-        const grid = root.createDiv({ cls: "wb-db-tiles" });
+        const grid = root.createDiv({ cls: "csvd-db-tiles" });
         for (const row of block.rows) await this.renderTile(grid, row, file);
         return;
       }
@@ -253,13 +253,13 @@ export class DashboardView extends TextFileView {
   }
 
   private errorCard(parent: HTMLElement, e: unknown, title?: string): HTMLElement {
-    const card = parent.createDiv({ cls: "wb-widget wb-widget-error" });
-    const head = card.createDiv({ cls: "wb-widget-error-head" });
-    setIcon(head.createSpan({ cls: "wb-widget-error-icon" }), "alert-triangle");
+    const card = parent.createDiv({ cls: "csvd-widget csvd-widget-error" });
+    const head = card.createDiv({ cls: "csvd-widget-error-head" });
+    setIcon(head.createSpan({ cls: "csvd-widget-error-icon" }), "alert-triangle");
     head.createSpan({ text: title || "Widget" });
     const msg = e instanceof Error ? e.message : String(e);
-    card.createDiv({ cls: "wb-widget-error-text", text: msg });
-    if (!(e instanceof WidgetError)) console.error("WidgetBase dashboard:", e);
+    card.createDiv({ cls: "csvd-widget-error-text", text: msg });
+    if (!(e instanceof WidgetError)) console.error("CSV Dashboard:", e);
     return card;
   }
 
@@ -296,34 +296,37 @@ export class DashboardView extends TextFileView {
   // --- Database tiles --------------------------------------------------------
 
   private async renderTile(grid: HTMLElement, row: DatabaseEntry, from: TFile): Promise<void> {
-    const tile = grid.createDiv({ cls: "wb-db-tile" });
+    const tile = grid.createDiv({ cls: "csvd-db-tile" });
     let src: Source;
     try {
       src = await this.source(row.target, from);
     } catch (e) {
-      tile.addClass("wb-db-tile-missing");
-      setIcon(tile.createDiv({ cls: "wb-db-tile-icon" }), "alert-triangle");
-      const text = tile.createDiv({ cls: "wb-db-tile-text" });
-      text.createDiv({ cls: "wb-db-tile-name", text: row.name });
-      text.createDiv({ cls: "wb-db-tile-count", text: e instanceof Error ? e.message : String(e) });
+      tile.addClass("csvd-db-tile-missing");
+      setIcon(tile.createDiv({ cls: "csvd-db-tile-icon" }), "alert-triangle");
+      const text = tile.createDiv({ cls: "csvd-db-tile-text" });
+      text.createDiv({ cls: "csvd-db-tile-name", text: row.name });
+      text.createDiv({
+        cls: "csvd-db-tile-count",
+        text: e instanceof Error ? e.message : String(e),
+      });
       return;
     }
     const { file, db } = src;
     const mode = row.openAs ?? this.plugin.settings.defaultView;
     clickable(tile, `Open ${row.name}`, (evt) => this.openDatabase(file, mode, evt));
 
-    setIcon(tile.createDiv({ cls: "wb-db-tile-icon" }), row.icon || db.schema.icon || "table-2");
-    const text = tile.createDiv({ cls: "wb-db-tile-text" });
-    text.createDiv({ cls: "wb-db-tile-name", text: row.name });
+    setIcon(tile.createDiv({ cls: "csvd-db-tile-icon" }), row.icon || db.schema.icon || "table-2");
+    const text = tile.createDiv({ cls: "csvd-db-tile-text" });
+    text.createDiv({ cls: "csvd-db-tile-name", text: row.name });
     text.createDiv({
-      cls: "wb-db-tile-count",
+      cls: "csvd-db-tile-count",
       text: `${new Intl.NumberFormat(this.ctx().locale).format(db.size)} ${db.size === 1 ? "record" : "records"}`,
     });
 
-    const actions = tile.createDiv({ cls: "wb-db-tile-actions" });
+    const actions = tile.createDiv({ cls: "csvd-db-tile-actions" });
     const action = (icon: string, label: string, run: (evt: MouseEvent) => void) => {
       const b = actions.createEl("button", {
-        cls: "clickable-icon wb-db-tile-action",
+        cls: "clickable-icon csvd-db-tile-action",
         attr: { "aria-label": label },
       });
       setIcon(b, icon);
@@ -348,7 +351,7 @@ export class DashboardView extends TextFileView {
       this.errorCard(grid, new WidgetError(w.error), w.title);
       return;
     }
-    const card = grid.createDiv({ cls: `wb-widget wb-widget-${w.type}` });
+    const card = grid.createDiv({ cls: `csvd-widget csvd-widget-${w.type}` });
     try {
       const src = await this.source(w.props.source, from);
       const title = w.title || src.name;
@@ -373,9 +376,9 @@ export class DashboardView extends TextFileView {
   }
 
   private header(card: HTMLElement, title: string, icon?: string): HTMLElement {
-    const head = card.createDiv({ cls: "wb-widget-head" });
-    if (icon) setIcon(head.createSpan({ cls: "wb-widget-icon" }), icon);
-    head.createSpan({ cls: "wb-widget-title", text: title });
+    const head = card.createDiv({ cls: "csvd-widget-head" });
+    if (icon) setIcon(head.createSpan({ cls: "csvd-widget-icon" }), icon);
+    head.createSpan({ cls: "csvd-widget-title", text: title });
     return head;
   }
 
@@ -383,8 +386,8 @@ export class DashboardView extends TextFileView {
     const ctx = this.ctx();
     const res = aggregate(src.db, w.props.value, w.props.where);
     this.header(card, title, w.props.icon);
-    card.createDiv({ cls: "wb-metric-value", text: formatResult(res, ctx) });
-    card.createDiv({ cls: "wb-widget-caption", text: w.props.caption ?? this.caption(res, src) });
+    card.createDiv({ cls: "csvd-metric-value", text: formatResult(res, ctx) });
+    card.createDiv({ cls: "csvd-widget-caption", text: w.props.caption ?? this.caption(res, src) });
     clickable(card, `Open ${src.name} as table`, (evt) =>
       this.openDatabase(src.file, "table", evt),
     );
@@ -461,27 +464,27 @@ export class DashboardView extends TextFileView {
       this.openDatabase(src.file, "table", evt),
     );
     if (groups.length === 0) {
-      card.createDiv({ cls: "wb-widget-caption", text: "No records" });
+      card.createDiv({ cls: "csvd-widget-caption", text: "No records" });
       return;
     }
 
     if (kind === "donut" || kind === "pie") {
-      card.addClass("wb-chart-donut");
-      const body = card.createDiv({ cls: "wb-donut-body" });
-      const figure = body.createDiv({ cls: "wb-donut" });
+      card.addClass("csvd-chart-donut");
+      const body = card.createDiv({ cls: "csvd-donut-body" });
+      const figure = body.createDiv({ cls: "csvd-donut" });
       const total = groups.reduce((s, g) => s + Math.max(0, g.value), 0);
       const svg = figure.createSvg("svg", {
-        cls: "wb-donut-svg",
+        cls: "csvd-donut-svg",
         attr: { viewBox: "0 0 42 42", role: "img", "aria-label": title },
       });
       const circle = { cx: "21", cy: "21", r: "15.9155", fill: "none" };
-      svg.createSvg("circle", { cls: "wb-donut-track", attr: circle });
+      svg.createSvg("circle", { cls: "csvd-donut-track", attr: circle });
       let offset = 0;
       groups.forEach((g, i) => {
         const pct = total > 0 ? (Math.max(0, g.value) / total) * 100 : 0;
         if (pct <= 0) return;
         const seg = svg.createSvg("circle", {
-          cls: ["wb-donut-segment", `wb-color-${colors[i]}`],
+          cls: ["csvd-donut-segment", `csvd-color-${colors[i]}`],
           attr: {
             ...circle,
             "stroke-dasharray": `${pct} ${100 - pct}`,
@@ -491,33 +494,35 @@ export class DashboardView extends TextFileView {
         seg.createSvg("title").textContent = `${g.label}: ${fmt(g.value)}`;
         offset += pct;
       });
-      const center = figure.createDiv({ cls: "wb-donut-center" });
-      center.createDiv({ cls: "wb-donut-total", text: fmt(res.total) });
+      const center = figure.createDiv({ cls: "csvd-donut-center" });
+      center.createDiv({ cls: "csvd-donut-total", text: fmt(res.total) });
       center.createDiv({
-        cls: "wb-donut-label",
+        cls: "csvd-donut-label",
         text: res.op === "count" ? (res.total === 1 ? "record" : "records") : "total",
       });
 
-      const legend = body.createDiv({ cls: "wb-legend" });
+      const legend = body.createDiv({ cls: "csvd-legend" });
       groups.forEach((g, i) => {
-        const item = legend.createDiv({ cls: "wb-legend-item" });
-        item.createSpan({ cls: `wb-swatch wb-color-${colors[i]}` });
-        item.createSpan({ cls: "wb-legend-label", text: g.label });
-        item.createSpan({ cls: "wb-legend-value", text: fmt(g.value) });
+        const item = legend.createDiv({ cls: "csvd-legend-item" });
+        item.createSpan({ cls: `csvd-swatch csvd-color-${colors[i]}` });
+        item.createSpan({ cls: "csvd-legend-label", text: g.label });
+        item.createSpan({ cls: "csvd-legend-value", text: fmt(g.value) });
       });
       return;
     }
 
-    card.addClass("wb-chart-bar");
+    card.addClass("csvd-chart-bar");
     const max = Math.max(...groups.map((g) => g.value), 0);
-    const bars = card.createDiv({ cls: "wb-bars" });
+    const bars = card.createDiv({ cls: "csvd-bars" });
     groups.forEach((g, i) => {
-      const row = bars.createDiv({ cls: "wb-bar-row" });
-      row.createDiv({ cls: "wb-bar-label", text: g.label, attr: { title: g.label } });
-      const track = row.createDiv({ cls: "wb-bar-track" });
-      const fill = track.createDiv({ cls: `wb-bar-fill wb-color-${colors[i]}` });
-      fill.setCssProps({ "--wb-bar-size": `${max > 0 ? Math.max(0, (g.value / max) * 100) : 0}%` });
-      row.createDiv({ cls: "wb-bar-value", text: fmt(g.value) });
+      const row = bars.createDiv({ cls: "csvd-bar-row" });
+      row.createDiv({ cls: "csvd-bar-label", text: g.label, attr: { title: g.label } });
+      const track = row.createDiv({ cls: "csvd-bar-track" });
+      const fill = track.createDiv({ cls: `csvd-bar-fill csvd-color-${colors[i]}` });
+      fill.setCssProps({
+        "--csvd-bar-size": `${max > 0 ? Math.max(0, (g.value / max) * 100) : 0}%`,
+      });
+      row.createDiv({ cls: "csvd-bar-value", text: fmt(g.value) });
     });
   }
 
@@ -537,14 +542,14 @@ export class DashboardView extends TextFileView {
     });
     const head = this.header(card, title, w.props.icon);
     const more = head.createEl("button", {
-      cls: "clickable-icon wb-widget-head-action",
+      cls: "clickable-icon csvd-widget-head-action",
       attr: { "aria-label": `Open ${src.name} as table` },
     });
     setIcon(more, "table");
     more.addEventListener("click", (evt) => this.openDatabase(file, "table", evt));
 
     if (res.rows.length === 0) {
-      card.createDiv({ cls: "wb-widget-caption", text: "No records" });
+      card.createDiv({ cls: "csvd-widget-caption", text: "No records" });
       return;
     }
     const columns = res.columns.map((key) => ({ key, field: db.field(key) }));
@@ -552,13 +557,13 @@ export class DashboardView extends TextFileView {
     for (const c of columns)
       if (c.field) relations.set(c.key, await this.relationTitles(c.field, src));
 
-    const list = card.createDiv({ cls: "wb-list" });
+    const list = card.createDiv({ cls: "csvd-list" });
     for (const row of res.rows) {
-      const item = list.createDiv({ cls: "wb-list-item" });
+      const item = list.createDiv({ cls: "csvd-list-item" });
       const name = db.title(row, ctx);
       clickable(item, `Open ${name}`, (evt) => this.openDatabase(file, "card", evt, db.idOf(row)));
-      item.createDiv({ cls: "wb-list-title", text: name });
-      const cells = item.createDiv({ cls: "wb-list-cells" });
+      item.createDiv({ cls: "csvd-list-title", text: name });
+      const cells = item.createDiv({ cls: "csvd-list-cells" });
       for (const c of columns) {
         const raw = db.get(row, c.key);
         const titles = relations.get(c.key);
@@ -571,7 +576,7 @@ export class DashboardView extends TextFileView {
             : raw;
         if (!text) continue;
         cells.createSpan({
-          cls: "wb-list-cell",
+          cls: "csvd-list-cell",
           text,
           attr: { title: c.field ? fieldLabel(c.field) : c.key },
         });
@@ -579,7 +584,7 @@ export class DashboardView extends TextFileView {
     }
     if (res.matched > res.rows.length) {
       card.createDiv({
-        cls: "wb-widget-caption",
+        cls: "csvd-widget-caption",
         text: `${res.rows.length} of ${new Intl.NumberFormat(ctx.locale).format(res.matched)} ${src.name.toLowerCase()}`,
       });
     }
@@ -612,12 +617,12 @@ export class DashboardView extends TextFileView {
     const pct = Math.round(ratio * 100);
 
     this.header(card, title, w.props.icon);
-    const line = card.createDiv({ cls: "wb-progress-line" });
-    line.createSpan({ cls: "wb-progress-value", text: formatResult(value, ctx) });
-    line.createSpan({ cls: "wb-progress-goal", text: `of ${goalText}` });
-    line.createSpan({ cls: "wb-progress-pct", text: `${pct} %` });
+    const line = card.createDiv({ cls: "csvd-progress-line" });
+    line.createSpan({ cls: "csvd-progress-value", text: formatResult(value, ctx) });
+    line.createSpan({ cls: "csvd-progress-goal", text: `of ${goalText}` });
+    line.createSpan({ cls: "csvd-progress-pct", text: `${pct} %` });
     const track = card.createDiv({
-      cls: "wb-progress-track",
+      cls: "csvd-progress-track",
       attr: {
         role: "progressbar",
         "aria-valuemin": "0",
@@ -625,9 +630,9 @@ export class DashboardView extends TextFileView {
         "aria-valuenow": String(pct),
       },
     });
-    const fill = track.createDiv({ cls: `wb-progress-fill${ratio >= 1 ? " is-complete" : ""}` });
-    fill.setCssProps({ "--wb-bar-size": `${Math.max(0, Math.min(100, ratio * 100))}%` });
-    if (w.props.caption) card.createDiv({ cls: "wb-widget-caption", text: w.props.caption });
+    const fill = track.createDiv({ cls: `csvd-progress-fill${ratio >= 1 ? " is-complete" : ""}` });
+    fill.setCssProps({ "--csvd-bar-size": `${Math.max(0, Math.min(100, ratio * 100))}%` });
+    if (w.props.caption) card.createDiv({ cls: "csvd-widget-caption", text: w.props.caption });
     clickable(card, `Open ${src.name} as table`, (evt) =>
       this.openDatabase(src.file, "table", evt),
     );

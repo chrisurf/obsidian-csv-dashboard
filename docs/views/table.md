@@ -1,8 +1,8 @@
 <!-- guide:header -->
 
-[🏠 User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/README.md) · **[Views](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md)** · [Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/README.md)
+[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md) · **[Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md)** · [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
 
-📍 [User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) › [Views](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md) › **Table view**
+📍 [User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) › [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md) › **Table view**
 
 <!-- /guide:header -->
 
@@ -10,17 +10,17 @@
 
 The table shows all records at once, like a spreadsheet. Use it to scan, sort and make quick changes.
 
-![The customers in the table view](https://raw.githubusercontent.com/chrisurf/obsidian-widgets/main/docs/images/table.png)
+![The customers in the table view](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/table.png)
 
 ## Read the table
 
 - Every column header shows the field's icon and label.
 - Values are formatted like on the card: links, dates, amounts, colored chips for choices, stars for ratings, ✓ for yes/no.
-- [Relation](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/relations.md) columns show the linked record's name as a chip, not its ID. Click it to open that record.
+- [Relation](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md) columns show the linked record's name as a chip, not its ID. Click it to open that record.
 - Large tables load in chunks while you scroll, so even thousands of rows stay quick.
 - The number of records is shown at the bottom right.
 
-![Support tickets with the linked customer shown as a chip](https://raw.githubusercontent.com/chrisurf/obsidian-widgets/main/docs/images/table-relations.png)
+![Support tickets with the linked customer shown as a chip](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/table-relations.png)
 
 ## Sort
 
@@ -32,9 +32,9 @@ Click a column header to sort by it. Click again to reverse the order, a third t
 - Type the new value and press **Enter**, or click elsewhere. **Escape** cancels.
 - Yes/no fields are checkboxes you tick directly.
 - Long text, multiple choice, media and relation fields have more room in the form: editing one of them opens the record in the form.
-- Invalid values aren't saved: the cell tells you what's wrong (see [Validation and formats](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/validation-and-formats.md)).
+- Invalid values aren't saved: the cell tells you what's wrong (see [Validation and formats](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/validation-and-formats.md)).
 
-Fields that are [read-only](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/configure-fields.md#rules) can't be edited here.
+Fields that are [read-only](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#rules) can't be edited here.
 
 ## Row menu
 
@@ -53,15 +53,15 @@ Select **New record** at the bottom left, or the **+** at the top right. The new
 
 ## Choose the columns
 
-Which fields appear as columns is part of each field's visibility. Turn off **Show in the table** in [Configure fields](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/configure-fields.md#visibility) to hide a column.
+Which fields appear as columns is part of each field's visibility. Turn off **Show in the table** in [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#visibility) to hide a column.
 
 <!-- guide:footer -->
 
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/card.md"><b>Card view</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/form.md"><b>Form view</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md"><b>Card view</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md"><b>Form view</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

@@ -1,7 +1,7 @@
 {
-  "name": "widgetbase",
+  "name": "csv-dashboard",
   "version": "0.1.0",
-  "description": "WidgetBase for Obsidian — CSV files as small relational databases with table, form and card views, validation, relations and Markdown dashboards.",
+  "description": "CSV Dashboard for Obsidian — CSV files as small relational databases with table, form and card views, validation, relations and Markdown dashboards.",
   "main": "main.js",
   "packageManager": "npm@11.3.0",
   "scripts": {

@@ -19,15 +19,15 @@ export function choiceColor(field: FieldSchema, value: string): string | undefin
 }
 
 export function renderChip(parent: HTMLElement, text: string, color?: string): HTMLElement {
-  const chip = parent.createSpan({ cls: "wb-chip", text });
+  const chip = parent.createSpan({ cls: "csvd-chip", text });
   if (color) chip.dataset.color = color;
   return chip;
 }
 
 function renderStars(parent: HTMLElement, value: number, max: number): void {
-  const el = parent.createSpan({ cls: "wb-stars", attr: { "aria-label": `${value} of ${max}` } });
+  const el = parent.createSpan({ cls: "csvd-stars", attr: { "aria-label": `${value} of ${max}` } });
   for (let i = 1; i <= max; i++) {
-    const s = el.createSpan({ cls: i <= value ? "wb-star is-on" : "wb-star" });
+    const s = el.createSpan({ cls: i <= value ? "csvd-star is-on" : "csvd-star" });
     setIcon(s, "star");
   }
 }
@@ -48,7 +48,7 @@ export function renderValue(
       renderChip(parent, value.trim(), choiceColor(field, value.trim()));
       return true;
     case "multiselect": {
-      const wrap = parent.createSpan({ cls: "wb-chips" });
+      const wrap = parent.createSpan({ cls: "csvd-chips" });
       for (const v of splitList(value)) renderChip(wrap, v, choiceColor(field, v));
       return true;
     }
@@ -58,7 +58,7 @@ export function renderValue(
         parent.createSpan({ text: value });
         return true;
       }
-      const el = parent.createSpan({ cls: `wb-bool ${b ? "is-true" : "is-false"}` });
+      const el = parent.createSpan({ cls: `csvd-bool ${b ? "is-true" : "is-false"}` });
       setIcon(el, b ? "check" : "minus");
       if (!opts.compact) el.createSpan({ text: b ? "Yes" : "No" });
       return true;
@@ -69,11 +69,11 @@ export function renderValue(
       return true;
     }
     case "email":
-      parent.createEl("a", { cls: "wb-link", text: value, href: `mailto:${value.trim()}` });
+      parent.createEl("a", { cls: "csvd-link", text: value, href: `mailto:${value.trim()}` });
       return true;
     case "phone":
       parent.createEl("a", {
-        cls: "wb-link",
+        cls: "csvd-link",
         text: value,
         href: `tel:${value.replace(/[^\d+]/g, "")}`,
       });
@@ -84,7 +84,7 @@ export function renderValue(
         ? value.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")
         : value;
       parent.createEl("a", {
-        cls: "wb-link external-link",
+        cls: "csvd-link external-link",
         text,
         href,
         attr: { target: "_blank", rel: "noopener" },
@@ -95,9 +95,9 @@ export function renderValue(
       return renderRelation(ctx, parent, field, value);
     case "longtext":
       if (opts.compact) {
-        parent.createSpan({ cls: "wb-clamp", text: value.replace(/\s*\n\s*/g, " ") });
+        parent.createSpan({ cls: "csvd-clamp", text: value.replace(/\s*\n\s*/g, " ") });
       } else {
-        const md = parent.createDiv({ cls: "wb-markdown markdown-rendered" });
+        const md = parent.createDiv({ cls: "csvd-markdown markdown-rendered" });
         void MarkdownRenderer.render(ctx.app, value, md, ctx.file.path, ctx.component);
       }
       return true;
@@ -105,14 +105,14 @@ export function renderValue(
     case "number":
     case "decimal":
     case "percent":
-      parent.createSpan({ cls: "wb-num", text: displayValue(value, field, ctx.fmt) });
+      parent.createSpan({ cls: "csvd-num", text: displayValue(value, field, ctx.fmt) });
       return true;
     default:
       if (MEDIA_TYPES.includes(field.type)) {
         const kind = field.type as "image" | "audio" | "video" | "file";
         renderMedia(ctx.app, parent, value, ctx.file.path, kind, {
           compact: opts.compact,
-          cls: opts.compact ? "wb-thumb" : "wb-media",
+          cls: opts.compact ? "csvd-thumb" : "csvd-media",
         });
         return true;
       }
@@ -131,10 +131,10 @@ export function renderRelation(
   const ids = splitList(value);
   if (ids.length === 0) return false;
   const target = field.relation?.target ? ctx.related(field.relation.target) : null;
-  const wrap = parent.createSpan({ cls: "wb-chips" });
+  const wrap = parent.createSpan({ cls: "csvd-chips" });
   for (const id of ids) {
-    const chip = wrap.createEl("a", { cls: "wb-chip wb-chip-link" });
-    setIcon(chip.createSpan({ cls: "wb-chip-icon" }), target?.db.schema.icon ?? "link-2");
+    const chip = wrap.createEl("a", { cls: "csvd-chip csvd-chip-link" });
+    setIcon(chip.createSpan({ cls: "csvd-chip-icon" }), target?.db.schema.icon ?? "link-2");
     if (!target) {
       chip.createSpan({ text: id });
       chip.addClass("is-unresolved");

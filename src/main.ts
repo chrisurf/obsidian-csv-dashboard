@@ -1,3 +1,3 @@
-import WidgetBasePlugin from "./plugin";
+import CsvDashboardPlugin from "./plugin";
 
-export default WidgetBasePlugin;
+export default CsvDashboardPlugin;

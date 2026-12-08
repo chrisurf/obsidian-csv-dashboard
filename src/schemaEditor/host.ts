@@ -1,12 +1,12 @@
 import type { App, TFile } from "obsidian";
 import type { Database } from "../data/database";
-import type WidgetBasePlugin from "../plugin";
+import type CsvDashboardPlugin from "../plugin";
 import type { SchemaDraft } from "./draft";
 
 /** What the detail panes need from the editor modal. */
 export interface EditorHost {
   app: App;
-  plugin: WidgetBasePlugin;
+  plugin: CsvDashboardPlugin;
   file: TFile;
   /** The database as loaded (read-only here: values, columns). */
   db: Database;

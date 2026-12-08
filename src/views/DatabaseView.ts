@@ -18,7 +18,7 @@ import {
 } from "obsidian";
 import { Database } from "../data/database";
 import { isCsv } from "../data/store";
-import type WidgetBasePlugin from "../plugin";
+import type CsvDashboardPlugin from "../plugin";
 import { ViewMode } from "../schema/types";
 import { validateValue } from "../schema/validate";
 import { VIEW_TYPE_DATABASE } from "../settings/settings";
@@ -74,7 +74,7 @@ export class DatabaseView extends TextFileView {
 
   constructor(
     leaf: WorkspaceLeaf,
-    private plugin: WidgetBasePlugin,
+    private plugin: CsvDashboardPlugin,
   ) {
     super(leaf);
     this.mode = plugin.settings.defaultView;
@@ -102,11 +102,11 @@ export class DatabaseView extends TextFileView {
   }
 
   async onOpen(): Promise<void> {
-    this.contentEl.addClass("wb-view");
-    this.toolbarEl = this.contentEl.createDiv({ cls: "wb-toolbar" });
-    this.searchEl = this.contentEl.createDiv({ cls: "wb-search-slot" });
-    this.bodyEl = this.contentEl.createDiv({ cls: "wb-body" });
-    this.footerEl = this.contentEl.createDiv({ cls: "wb-footer" });
+    this.contentEl.addClass("csvd-view");
+    this.toolbarEl = this.contentEl.createDiv({ cls: "csvd-toolbar" });
+    this.searchEl = this.contentEl.createDiv({ cls: "csvd-search-slot" });
+    this.bodyEl = this.contentEl.createDiv({ cls: "csvd-body" });
+    this.footerEl = this.contentEl.createDiv({ cls: "csvd-footer" });
     this.unsubscribe = this.plugin.store.onChange((path) => {
       if (this.file && path !== this.file.path && this.isRelatedPath(path))
         void this.loadRelated(true);
@@ -331,38 +331,38 @@ export class DatabaseView extends TextFileView {
   private clearMobileNavbar(): void {
     const bar = activeDocument.querySelector<HTMLElement>(".mobile-navbar");
     const covered = bar ? Math.max(0, window.innerHeight - bar.getBoundingClientRect().top) : 0;
-    this.contentEl.setCssProps({ "--wb-navbar-offset": `${covered}px` });
+    this.contentEl.setCssProps({ "--csvd-navbar-offset": `${covered}px` });
   }
 
   private renderToolbar(): void {
     const bar = this.toolbarEl;
     bar.empty();
     const db = this.db;
-    const title = bar.createDiv({ cls: "wb-toolbar-title" });
-    setIcon(title.createSpan({ cls: "wb-toolbar-icon" }), db?.schema.icon ?? "table-2");
+    const title = bar.createDiv({ cls: "csvd-toolbar-title" });
+    setIcon(title.createSpan({ cls: "csvd-toolbar-icon" }), db?.schema.icon ?? "table-2");
     title.createSpan({
-      cls: "wb-toolbar-name",
+      cls: "csvd-toolbar-name",
       text: db?.schema.name || this.file?.basename || "",
     });
-    if (db) title.createSpan({ cls: "wb-count", text: String(db.size) });
+    if (db) title.createSpan({ cls: "csvd-count", text: String(db.size) });
 
-    const sw = bar.createDiv({ cls: "wb-switch", attr: { role: "tablist" } });
+    const sw = bar.createDiv({ cls: "csvd-switch", attr: { role: "tablist" } });
     for (const m of MODES) {
       const b = sw.createEl("button", {
-        cls: "wb-switch-btn",
+        cls: "csvd-switch-btn",
         attr: { role: "tab", "aria-label": `${m.label} view`, type: "button" },
       });
       b.toggleClass("is-active", this.mode === m.mode);
       b.setAttr("aria-selected", String(this.mode === m.mode));
-      setIcon(b.createSpan({ cls: "wb-switch-icon" }), m.icon);
-      b.createSpan({ cls: "wb-switch-label", text: m.label });
+      setIcon(b.createSpan({ cls: "csvd-switch-icon" }), m.icon);
+      b.createSpan({ cls: "csvd-switch-label", text: m.label });
       b.addEventListener("click", () => this.setMode(m.mode));
     }
 
-    const actions = bar.createDiv({ cls: "wb-toolbar-actions" });
+    const actions = bar.createDiv({ cls: "csvd-toolbar-actions" });
     const action = (icon: string, label: string, fn: () => void, active = false) => {
       const b = actions.createEl("button", {
-        cls: "clickable-icon wb-action",
+        cls: "clickable-icon csvd-action",
         attr: { "aria-label": label, type: "button" },
       });
       setIcon(b, icon);
@@ -391,7 +391,7 @@ export class DatabaseView extends TextFileView {
     const add = action("plus", `New ${db?.schema.recordName?.toLowerCase() ?? "record"}`, () =>
       this.newRecord(),
     );
-    add.addClass("wb-action-primary");
+    add.addClass("csvd-action-primary");
   }
 
   private renderSearch(): void {
@@ -423,10 +423,10 @@ export class DatabaseView extends TextFileView {
 
   /** The “only matches” toggle under the search box (table only). */
   private renderSearchExtras(): void {
-    this.searchEl.querySelector(".wb-search-extras")?.remove();
+    this.searchEl.querySelector(".csvd-search-extras")?.remove();
     if (this.mode !== "table" || !this.search) return;
-    const extras = this.search.el.createDiv({ cls: "wb-search-extras" });
-    const label = extras.createEl("label", { cls: "wb-only-matches" });
+    const extras = this.search.el.createDiv({ cls: "csvd-search-extras" });
+    const label = extras.createEl("label", { cls: "csvd-only-matches" });
     const box = label.createEl("input", { type: "checkbox" });
     box.checked = this.onlyMatches;
     label.createSpan({ text: "Show only matching records" });
@@ -442,10 +442,10 @@ export class DatabaseView extends TextFileView {
       renderEmpty(this.bodyEl, db.schema.recordName ?? "record", () => this.newRecord());
       return;
     }
-    const wrap = this.bodyEl.createDiv({ cls: "wb-page" });
+    const wrap = this.bodyEl.createDiv({ cls: "csvd-page" });
     renderCard(ctx, wrap, this.row);
-    const edit = wrap.createDiv({ cls: "wb-card-actions" });
-    const b = edit.createEl("button", { cls: "wb-card-edit", attr: { type: "button" } });
+    const edit = wrap.createDiv({ cls: "csvd-card-actions" });
+    const b = edit.createEl("button", { cls: "csvd-card-edit", attr: { type: "button" } });
     setIcon(b.createSpan(), "pencil");
     b.createSpan({ text: "Edit" });
     b.addEventListener("click", () => this.setMode("form"));
@@ -458,9 +458,9 @@ export class DatabaseView extends TextFileView {
       renderEmpty(this.bodyEl, db.schema.recordName ?? "record", () => this.newRecord());
       return;
     }
-    const wrap = this.bodyEl.createDiv({ cls: "wb-page" });
+    const wrap = this.bodyEl.createDiv({ cls: "csvd-page" });
     if (this.draftIsNew && this.draft && !this.layoutMode) {
-      const banner = wrap.createDiv({ cls: "wb-banner" });
+      const banner = wrap.createDiv({ cls: "csvd-banner" });
       setIcon(banner.createSpan(), "sparkles");
       banner.createSpan({
         text: this.plugin.settings.autoSave
@@ -489,8 +489,8 @@ export class DatabaseView extends TextFileView {
     });
     this.form.render(wrap);
     if (this.layoutMode) {
-      const done = this.footerEl.createDiv({ cls: "wb-savebar" });
-      done.createSpan({ cls: "wb-savebar-text", text: "Editing the form layout" });
+      const done = this.footerEl.createDiv({ cls: "csvd-savebar" });
+      done.createSpan({ cls: "csvd-savebar-text", text: "Editing the form layout" });
       const b = done.createEl("button", { cls: "mod-cta", text: "Done" });
       b.addEventListener("click", () => this.editLayout());
       return;
@@ -500,9 +500,9 @@ export class DatabaseView extends TextFileView {
   }
 
   private renderSaveBar(): void {
-    const bar = this.footerEl.createDiv({ cls: "wb-savebar" });
+    const bar = this.footerEl.createDiv({ cls: "csvd-savebar" });
     bar.createSpan({
-      cls: "wb-savebar-text",
+      cls: "csvd-savebar-text",
       text: this.draftIsNew ? "Not saved yet" : "Unsaved changes",
     });
     const discard = bar.createEl("button", { text: "Discard" });

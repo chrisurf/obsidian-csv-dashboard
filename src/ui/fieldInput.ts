@@ -86,9 +86,9 @@ const INPUT_TYPES: Record<string, { type: string; mode?: string; icon?: string }
 function textInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const { field } = opts;
   const kind = INPUT_TYPES[field.type];
-  const wrap = parent.createDiv({ cls: "wb-input-wrap" });
+  const wrap = parent.createDiv({ cls: "csvd-input-wrap" });
   const input = wrap.createEl("input", {
-    cls: "wb-input",
+    cls: "csvd-input",
     type: kind?.type ?? "text",
     value: opts.value,
     attr: {
@@ -106,7 +106,7 @@ function textInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
 
   if (kind?.icon && !opts.compact) {
     const action = wrap.createEl("a", {
-      cls: "wb-input-action clickable-icon",
+      cls: "csvd-input-action clickable-icon",
       attr: { "aria-label": "Open" },
     });
     setIcon(action, kind.icon);
@@ -125,14 +125,14 @@ function textInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
 }
 
 function readonlyInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
-  const el = parent.createDiv({ cls: "wb-input wb-readonly", text: opts.value || "—" });
-  if (opts.field.type === "id") setIcon(el.createSpan({ cls: "wb-readonly-icon" }), "lock");
+  const el = parent.createDiv({ cls: "csvd-input csvd-readonly", text: opts.value || "—" });
+  if (opts.field.type === "id") setIcon(el.createSpan({ cls: "csvd-readonly-icon" }), "lock");
   return { el, focus: () => undefined, setValue: (v) => el.setText(v || "—") };
 }
 
 function textareaInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const ta = parent.createEl("textarea", {
-    cls: "wb-input wb-textarea",
+    cls: "csvd-input csvd-textarea",
     text: opts.value,
     attr: { placeholder: opts.field.placeholder ?? "", rows: opts.compact ? "2" : "3" },
   });
@@ -172,17 +172,17 @@ function currencySymbol(field: FieldSchema, ctx: ViewContext): string {
 
 function numberInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const { field, ctx } = opts;
-  const wrap = parent.createDiv({ cls: "wb-input-wrap wb-number" });
+  const wrap = parent.createDiv({ cls: "csvd-input-wrap csvd-number" });
   if (field.type === "currency")
-    wrap.createSpan({ cls: "wb-affix", text: currencySymbol(field, ctx) });
+    wrap.createSpan({ cls: "csvd-affix", text: currencySymbol(field, ctx) });
   const integer = field.type === "number";
   const input = wrap.createEl("input", {
-    cls: "wb-input",
+    cls: "csvd-input",
     type: "text",
     value: opts.value,
     attr: { inputmode: integer ? "numeric" : "decimal", placeholder: field.placeholder ?? "" },
   });
-  if (field.type === "percent") wrap.createSpan({ cls: "wb-affix", text: "%" });
+  if (field.type === "percent") wrap.createSpan({ cls: "csvd-affix", text: "%" });
 
   const normalize = (v: string): string => {
     const n =
@@ -205,13 +205,13 @@ function numberInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
 function ratingInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const { field } = opts;
   const max = field.max ?? 5;
-  const el = parent.createDiv({ cls: "wb-rating-input", attr: { role: "radiogroup" } });
+  const el = parent.createDiv({ cls: "csvd-rating-input", attr: { role: "radiogroup" } });
   let current = Math.round(fieldNumber(opts.value, field) ?? 0);
   const stars: HTMLElement[] = [];
   const paint = () => stars.forEach((s, i) => s.toggleClass("is-on", i < current));
   for (let i = 1; i <= max; i++) {
     const b = el.createEl("button", {
-      cls: "wb-star clickable-icon",
+      cls: "csvd-star clickable-icon",
       attr: { "aria-label": `${i} of ${max}`, type: "button" },
     });
     setIcon(b, "star");
@@ -237,9 +237,9 @@ function ratingInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
 
 function booleanInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const { field } = opts;
-  const el = parent.createDiv({ cls: "wb-bool-input" });
+  const el = parent.createDiv({ cls: "csvd-bool-input" });
   const toggle = new ToggleComponent(el);
-  const label = el.createSpan({ cls: "wb-bool-label" });
+  const label = el.createSpan({ cls: "csvd-bool-label" });
   const show = (v: string) => {
     const b = fieldBoolean(v, field) ?? false;
     toggle.setValue(b);
@@ -258,29 +258,29 @@ function booleanInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput 
 function dateInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const { field } = opts;
   const kind = field.type === "datetime" ? "datetime" : field.type === "time" ? "time" : "date";
-  const wrap = parent.createDiv({ cls: "wb-input-wrap wb-date" });
+  const wrap = parent.createDiv({ cls: "csvd-input-wrap csvd-date" });
   const input = wrap.createEl("input", {
-    cls: "wb-input",
+    cls: "csvd-input",
     type: kind === "datetime" ? "datetime-local" : kind,
   });
-  const note = wrap.createDiv({ cls: "wb-date-note" });
+  const note = wrap.createDiv({ cls: "csvd-date-note" });
   const show = (v: string) => {
     const p = fieldDate(v, field);
     input.value = p ? toInputValue(p, kind) : "";
     note.setText(v.trim() && !p ? `Stored as “${v}”` : "");
-    note.toggleClass("wb-hidden", !(v.trim() && !p));
+    note.toggleClass("csvd-hidden", !(v.trim() && !p));
   };
   show(opts.value);
   input.addEventListener("change", () => {
     const p = fromInputValue(input.value, kind);
     const v = p ? storeDate(p, field) : "";
-    note.addClass("wb-hidden");
+    note.addClass("csvd-hidden");
     opts.onInput?.(v);
     opts.onCommit(v);
   });
   if (!opts.compact) {
     const today = wrap.createEl("button", {
-      cls: "wb-input-action clickable-icon",
+      cls: "csvd-input-action clickable-icon",
       attr: { "aria-label": kind === "time" ? "Now" : "Today", type: "button" },
     });
     setIcon(today, kind === "time" ? "clock" : "calendar-check");
@@ -315,19 +315,19 @@ function choiceOptions(opts: FieldInputOptions) {
 
 function selectInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const { field, ctx } = opts;
-  const wrap = parent.createDiv({ cls: "wb-input-wrap wb-select" });
-  const dot = wrap.createSpan({ cls: "wb-select-dot" });
+  const wrap = parent.createDiv({ cls: "csvd-input-wrap csvd-select" });
+  const dot = wrap.createSpan({ cls: "csvd-select-dot" });
   const input = wrap.createEl("input", {
-    cls: "wb-input",
+    cls: "csvd-input",
     type: "text",
     value: opts.value,
     attr: { placeholder: field.placeholder ?? "Choose…", autocomplete: "off" },
   });
-  const caret = wrap.createSpan({ cls: "wb-select-caret" });
+  const caret = wrap.createSpan({ cls: "csvd-select-caret" });
   setIcon(caret, "chevron-down");
   const paintDot = () => {
     const c = choiceColor(field, input.value.trim());
-    dot.toggleClass("wb-hidden", !input.value.trim());
+    dot.toggleClass("csvd-hidden", !input.value.trim());
     if (c) dot.dataset.color = c;
     else delete dot.dataset.color;
   };
@@ -379,10 +379,10 @@ function selectInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
 
 function multiselectInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const { field, ctx } = opts;
-  const wrap = parent.createDiv({ cls: "wb-input wb-multi" });
-  const chips = wrap.createDiv({ cls: "wb-chips" });
+  const wrap = parent.createDiv({ cls: "csvd-input csvd-multi" });
+  const chips = wrap.createDiv({ cls: "csvd-chips" });
   const input = wrap.createEl("input", {
-    cls: "wb-multi-input",
+    cls: "csvd-multi-input",
     type: "text",
     attr: { placeholder: "Add…", autocomplete: "off" },
   });
@@ -392,7 +392,7 @@ function multiselectInput(parent: HTMLElement, opts: FieldInputOptions): FieldIn
     chips.empty();
     for (const v of values) {
       const chip = renderChip(chips, v, choiceColor(field, v));
-      const x = chip.createSpan({ cls: "wb-chip-remove", attr: { "aria-label": `Remove ${v}` } });
+      const x = chip.createSpan({ cls: "csvd-chip-remove", attr: { "aria-label": `Remove ${v}` } });
       setIcon(x, "x");
       x.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -446,9 +446,9 @@ function multiselectInput(parent: HTMLElement, opts: FieldInputOptions): FieldIn
 
 function relationInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const { field, ctx } = opts;
-  const wrap = parent.createDiv({ cls: "wb-input wb-relation" });
-  const chips = wrap.createDiv({ cls: "wb-chips" });
-  const add = wrap.createEl("button", { cls: "wb-relation-add", attr: { type: "button" } });
+  const wrap = parent.createDiv({ cls: "csvd-input csvd-relation" });
+  const chips = wrap.createDiv({ cls: "csvd-chips" });
+  const add = wrap.createEl("button", { cls: "csvd-relation-add", attr: { type: "button" } });
   let ids = splitList(opts.value);
   const multiple = !!field.relation?.multiple;
 
@@ -465,23 +465,23 @@ function relationInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput
     });
     if (!field.relation?.target) {
       chips.createSpan({
-        cls: "wb-muted",
+        cls: "csvd-muted",
         text: "Choose the linked database in “Configure fields”.",
       });
-      add.addClass("wb-hidden");
+      add.addClass("csvd-hidden");
       return;
     }
     if (!target) {
       chips.createSpan({
-        cls: "wb-muted",
+        cls: "csvd-muted",
         text: `${field.relation.target} not found in this folder.`,
       });
       return;
     }
     for (const id of ids) {
       const row = target.db.rowById(id);
-      const chip = chips.createSpan({ cls: "wb-chip wb-chip-link" });
-      setIcon(chip.createSpan({ cls: "wb-chip-icon" }), target.db.schema.icon ?? "link-2");
+      const chip = chips.createSpan({ cls: "csvd-chip csvd-chip-link" });
+      setIcon(chip.createSpan({ cls: "csvd-chip-icon" }), target.db.schema.icon ?? "link-2");
       const label = chip.createSpan({
         text:
           row < 0
@@ -489,7 +489,7 @@ function relationInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput
             : target.db.title(row, ctx.fmt, field.relation.displayField),
       });
       if (row >= 0) label.addEventListener("click", () => ctx.openRecord(target.file, id, "card"));
-      const x = chip.createSpan({ cls: "wb-chip-remove", attr: { "aria-label": "Unlink" } });
+      const x = chip.createSpan({ cls: "csvd-chip-remove", attr: { "aria-label": "Unlink" } });
       setIcon(x, "x");
       x.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -540,17 +540,17 @@ export function mediaPathFor(file: TFile, csv: TFile): string {
 function mediaInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const { field, ctx } = opts;
   const kind = field.type as MediaKind;
-  const wrap = parent.createDiv({ cls: "wb-media-input" });
-  const preview = wrap.createDiv({ cls: "wb-media-preview" });
-  const row = wrap.createDiv({ cls: "wb-input-wrap" });
+  const wrap = parent.createDiv({ cls: "csvd-media-input" });
+  const preview = wrap.createDiv({ cls: "csvd-media-preview" });
+  const row = wrap.createDiv({ cls: "csvd-input-wrap" });
   const input = row.createEl("input", {
-    cls: "wb-input",
+    cls: "csvd-input",
     type: "text",
     value: opts.value,
     attr: { placeholder: field.placeholder ?? "Path, [[link]] or https://…", spellcheck: "false" },
   });
   const pick = row.createEl("button", {
-    cls: "wb-input-action clickable-icon",
+    cls: "csvd-input-action clickable-icon",
     attr: { "aria-label": "Choose from vault", type: "button" },
   });
   setIcon(pick, "folder-open");
@@ -560,7 +560,7 @@ function mediaInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
     if (opts.compact) return;
     const title = opts.row !== null ? ctx.db.title(opts.row, ctx.fmt) : "";
     renderMedia(ctx.app, preview, v, ctx.file.path, kind, {
-      cls: "wb-media",
+      cls: "csvd-media",
       avatar: kind === "image",
       fallbackName: title,
     });

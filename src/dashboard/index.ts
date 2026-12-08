@@ -1,5 +1,5 @@
 /**
- * Dashboards: Markdown notes with `widgetbase: dashboard` in the frontmatter,
+ * Dashboards: Markdown notes with `csv-dashboard: true` in the frontmatter,
  * rendered as database tiles and widgets. This module registers the view,
  * opens dashboard notes in it, and offers the switch back to the note.
  */
@@ -16,7 +16,7 @@ import {
   WorkspaceLeaf,
 } from "obsidian";
 import { around } from "monkey-around";
-import type WidgetBasePlugin from "../plugin";
+import type CsvDashboardPlugin from "../plugin";
 import { VIEW_TYPE_DASHBOARD } from "../settings/settings";
 import { CreateDashboardModal, DashboardCandidate } from "./CreateDashboardModal";
 import { DashboardView } from "./DashboardView";
@@ -27,7 +27,7 @@ export { DashboardView } from "./DashboardView";
 export { isDashboardFile } from "./switch";
 
 /** Registers the dashboard view and the switch between note and dashboard. */
-export function registerDashboards(plugin: WidgetBasePlugin): void {
+export function registerDashboards(plugin: CsvDashboardPlugin): void {
   const { app } = plugin;
   plugin.registerView(VIEW_TYPE_DASHBOARD, (leaf) => new DashboardView(leaf, plugin));
 
@@ -66,7 +66,7 @@ export function registerDashboards(plugin: WidgetBasePlugin): void {
         const a = view.addAction("layout-dashboard", "Open as dashboard", () => {
           if (view.file) void showAsDashboard(view.leaf, view.file);
         });
-        a.addClass("wb-open-dashboard-action");
+        a.addClass("csvd-open-dashboard-action");
         actions.set(view, a);
         added.add(a);
       } else if (!want && el) {
@@ -129,7 +129,10 @@ export function registerDashboards(plugin: WidgetBasePlugin): void {
 }
 
 /** Asks which CSV files of `folder` to include and writes a dashboard note. */
-export async function createDashboardFor(plugin: WidgetBasePlugin, folder: TFolder): Promise<void> {
+export async function createDashboardFor(
+  plugin: CsvDashboardPlugin,
+  folder: TFolder,
+): Promise<void> {
   const { app } = plugin;
   const files = plugin.store.csvInFolder(folder);
   if (files.length === 0) {
@@ -143,7 +146,7 @@ export async function createDashboardFor(plugin: WidgetBasePlugin, folder: TFold
       const name = db.schema.name?.trim() || file.basename;
       candidates.push({ file, db, name, icon: guessIcon(name, db) });
     } catch (e) {
-      console.error(`WidgetBase: cannot read ${file.path}`, e);
+      console.error(`CSV Dashboard: cannot read ${file.path}`, e);
     }
   }
   if (candidates.length === 0) {
@@ -182,6 +185,6 @@ export async function createDashboardFor(plugin: WidgetBasePlugin, folder: TFold
 }
 
 /** Opens a dashboard note in the dashboard view (used by other modules). */
-export async function openDashboard(plugin: WidgetBasePlugin, file: TFile): Promise<void> {
+export async function openDashboard(plugin: CsvDashboardPlugin, file: TFile): Promise<void> {
   await showAsDashboard(plugin.app.workspace.getLeaf(false), file);
 }

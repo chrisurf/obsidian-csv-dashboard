@@ -1,14 +1,14 @@
 <!-- guide:header -->
 
-[🏠 User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) · **[Getting started](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/README.md)** · [Views](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md) · [Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/README.md)
+[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · **[Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md)** · [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md) · [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
 
-📍 [User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) › [Getting started](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/README.md) › **The sample CRM**
+📍 [User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) › [Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md) › **The sample CRM**
 
 <!-- /guide:header -->
 
 # The sample CRM
 
-The fastest way to see what WidgetBase can do is a small, ready-made CRM. All names, companies, emails and phone numbers in it are made up.
+The fastest way to see what CSV Dashboard can do is a small, ready-made CRM. All names, companies, emails and phone numbers in it are made up.
 
 ## What's inside
 
@@ -24,15 +24,15 @@ The folder **Sample CRM** holds four databases that are linked to each other, an
 
 ## Get it
 
-The vault is part of the repository, in [`test/vaults/crm`](https://github.com/chrisurf/obsidian-widgets/tree/main/test/vaults/crm).
+The vault is part of the repository, in [`test/vaults/crm`](https://github.com/chrisurf/obsidian-csv-dashboard/tree/main/test/vaults/crm).
 
 1. Download the repository from GitHub (**Code → Download ZIP**) and unpack it.
-2. Either open the folder `test/vaults/crm` as a vault in Obsidian (**Open folder as vault**) and install WidgetBase there, or copy the folder **Sample CRM** into your own vault.
+2. Either open the folder `test/vaults/crm` as a vault in Obsidian (**Open folder as vault**) and install CSV Dashboard there, or copy the folder **Sample CRM** into your own vault.
 
 ## Things to try
 
 - Open **Dashboard.md**. Click a database tile, a row in _Latest orders_ or the **+** on a tile.
-- Open **Customers.csv** as a card and scroll down: the orders and tickets of that customer are listed under the fields. Customer 7 has a broken photo link on purpose, to show the [File not found](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/media.md) placeholder.
+- Open **Customers.csv** as a card and scroll down: the orders and tickets of that customer are listed under the fields. Customer 7 has a broken photo link on purpose, to show the [File not found](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/media.md) placeholder.
 - Open **Support.csv** as a table: the customer column shows linked names, not IDs.
 - Type an invalid email into a customer's form and see the message under the field.
 - Select **Configure fields** and look at how _Annual revenue_ or _Status_ are set up.
@@ -43,8 +43,8 @@ The vault is part of the repository, in [`test/vaults/crm`](https://github.com/c
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/first-database.md"><b>Your first database</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md"><b>Views</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/first-database.md"><b>Your first database</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md"><b>Views</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

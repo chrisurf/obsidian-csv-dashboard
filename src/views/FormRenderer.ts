@@ -54,30 +54,30 @@ export class FormRenderer {
     this.destroy();
     this.inputs.clear();
     this.errorEls.clear();
-    const form = parent.createDiv({ cls: "wb-form" });
+    const form = parent.createDiv({ cls: "csvd-form" });
     form.toggleClass("is-layout-mode", this.host.layoutMode);
     const { db } = this.ctx;
     const values = this.host.values();
 
     if (this.host.layoutMode) {
-      const hint = form.createDiv({ cls: "wb-layout-hint" });
+      const hint = form.createDiv({ cls: "csvd-layout-hint" });
       setIcon(hint.createSpan(), "move");
       hint.createSpan({
         text: "Drag fields by their handle, change widths, hide fields or add sections.",
       });
     }
 
-    const sectionsEl = form.createDiv({ cls: "wb-form-sections" });
+    const sectionsEl = form.createDiv({ cls: "csvd-form-sections" });
     for (const section of db.schema.layout.sections) {
       const items = section.items.filter((it) => {
         const f = db.field(it.key);
         return f && (f.visible.form || false);
       });
       if (!this.host.layoutMode && items.length === 0) continue;
-      const sec = sectionsEl.createDiv({ cls: "wb-form-section" });
+      const sec = sectionsEl.createDiv({ cls: "csvd-form-section" });
       sec.dataset.section = section.id;
       this.renderSectionHead(sec, section);
-      const grid = sec.createDiv({ cls: "wb-grid wb-form-grid" });
+      const grid = sec.createDiv({ cls: "csvd-grid csvd-form-grid" });
       grid.dataset.section = section.id;
       for (const it of items) {
         const field = db.field(it.key);
@@ -85,12 +85,12 @@ export class FormRenderer {
         this.renderField(grid, field, it.width, values[db.col(field.key)] ?? "");
       }
       if (this.host.layoutMode && items.length === 0) {
-        grid.createDiv({ cls: "wb-grid-empty", text: "Drop fields here" });
+        grid.createDiv({ cls: "csvd-grid-empty", text: "Drop fields here" });
       }
     }
 
     if (this.host.layoutMode) {
-      const add = form.createEl("button", { cls: "wb-add-section", attr: { type: "button" } });
+      const add = form.createEl("button", { cls: "csvd-add-section", attr: { type: "button" } });
       setIcon(add.createSpan(), "plus");
       add.createSpan({ text: "Add section" });
       add.addEventListener("click", () => {
@@ -106,17 +106,17 @@ export class FormRenderer {
     const { db } = this.ctx;
     if (!this.host.layoutMode) {
       if (section.title && db.schema.layout.sections.length > 1) {
-        sec.createDiv({ cls: "wb-section-title", text: section.title });
+        sec.createDiv({ cls: "csvd-section-title", text: section.title });
       }
       return;
     }
-    const head = sec.createDiv({ cls: "wb-section-head" });
+    const head = sec.createDiv({ cls: "csvd-section-head" });
     setIcon(
-      head.createSpan({ cls: "wb-section-handle", attr: { "aria-label": "Drag section" } }),
+      head.createSpan({ cls: "csvd-section-handle", attr: { "aria-label": "Drag section" } }),
       "grip-vertical",
     );
     const title = head.createEl("input", {
-      cls: "wb-section-input",
+      cls: "csvd-section-input",
       type: "text",
       value: section.title,
       attr: { "aria-label": "Section title" },
@@ -143,26 +143,26 @@ export class FormRenderer {
   }
 
   private renderField(grid: HTMLElement, field: FieldSchema, width: number, value: string): void {
-    const cell = grid.createDiv({ cls: "wb-cell wb-form-field" });
+    const cell = grid.createDiv({ cls: "csvd-cell csvd-form-field" });
     cell.dataset.key = field.key;
     cell.dataset.span = String(width);
-    cell.setCssProps({ "--wb-span": String(width) });
+    cell.setCssProps({ "--csvd-span": String(width) });
 
     if (this.host.layoutMode) this.renderFieldTools(cell, field, width);
 
-    const labelRow = cell.createDiv({ cls: "wb-label-row" });
-    const label = labelRow.createEl("label", { cls: "wb-label", text: fieldLabel(field) });
+    const labelRow = cell.createDiv({ cls: "csvd-label-row" });
+    const label = labelRow.createEl("label", { cls: "csvd-label", text: fieldLabel(field) });
     if (field.required)
-      label.createSpan({ cls: "wb-required", text: " *", attr: { "aria-label": "required" } });
+      label.createSpan({ cls: "csvd-required", text: " *", attr: { "aria-label": "required" } });
     if (field.description) {
       const help = labelRow.createSpan({
-        cls: "wb-help",
+        cls: "csvd-help",
         attr: { "aria-label": field.description },
       });
       setIcon(help, "info");
     }
 
-    const error = cell.createDiv({ cls: "wb-error" });
+    const error = cell.createDiv({ cls: "csvd-error" });
     const showError = (msg: string | null) => {
       error.setText(msg ?? "");
       cell.toggleClass("has-error", !!msg);
@@ -182,27 +182,27 @@ export class FormRenderer {
     });
     cell.appendChild(error);
     if (field.description && !this.host.layoutMode)
-      cell.createDiv({ cls: "wb-description", text: field.description });
+      cell.createDiv({ cls: "csvd-description", text: field.description });
     showError(this.host.errors[field.key] ?? null);
     this.inputs.set(field.key, input);
   }
 
   private renderFieldTools(cell: HTMLElement, field: FieldSchema, width: number): void {
-    const tools = cell.createDiv({ cls: "wb-field-tools" });
+    const tools = cell.createDiv({ cls: "csvd-field-tools" });
     setIcon(
-      tools.createSpan({ cls: "wb-field-handle", attr: { "aria-label": "Drag to move" } }),
+      tools.createSpan({ cls: "csvd-field-handle", attr: { "aria-label": "Drag to move" } }),
       "grip-vertical",
     );
     setIcon(
       tools.createSpan({
-        cls: "wb-field-type",
+        cls: "csvd-field-type",
         attr: { "aria-label": TYPE_INFO[field.type].label },
       }),
       TYPE_INFO[field.type].icon,
     );
-    tools.createDiv({ cls: "wb-field-tools-spacer" });
+    tools.createDiv({ cls: "csvd-field-tools-spacer" });
     const w = tools.createEl("button", {
-      cls: "wb-width-btn",
+      cls: "csvd-width-btn",
       text: WIDTH_LABELS[width] ?? String(width),
       attr: { "aria-label": "Width", type: "button" },
     });
@@ -239,22 +239,22 @@ export class FormRenderer {
   /** Fields hidden in the form: drag them back or tap “Show”. */
   private renderTray(form: HTMLElement): void {
     const hidden = this.ctx.db.schema.fields.filter((f) => !f.visible.form);
-    const tray = form.createDiv({ cls: "wb-tray" });
-    const head = tray.createDiv({ cls: "wb-tray-head" });
+    const tray = form.createDiv({ cls: "csvd-tray" });
+    const head = tray.createDiv({ cls: "csvd-tray-head" });
     setIcon(head.createSpan(), "eye-off");
     head.createSpan({ text: `Hidden in form (${hidden.length})` });
-    const list = tray.createDiv({ cls: "wb-tray-list" });
+    const list = tray.createDiv({ cls: "csvd-tray-list" });
     list.dataset.section = "__hidden";
     if (hidden.length === 0)
-      list.createDiv({ cls: "wb-grid-empty", text: "Drag a field here to hide it" });
+      list.createDiv({ cls: "csvd-grid-empty", text: "Drag a field here to hide it" });
     for (const f of hidden) {
-      const item = list.createDiv({ cls: "wb-tray-item" });
+      const item = list.createDiv({ cls: "csvd-tray-item" });
       item.dataset.key = f.key;
-      setIcon(item.createSpan({ cls: "wb-field-handle" }), "grip-vertical");
-      setIcon(item.createSpan({ cls: "wb-field-type" }), TYPE_INFO[f.type].icon);
-      item.createSpan({ cls: "wb-tray-label", text: fieldLabel(f) });
+      setIcon(item.createSpan({ cls: "csvd-field-handle" }), "grip-vertical");
+      setIcon(item.createSpan({ cls: "csvd-field-type" }), TYPE_INFO[f.type].icon);
+      item.createSpan({ cls: "csvd-tray-label", text: fieldLabel(f) });
       const show = item.createEl("button", {
-        cls: "wb-tray-show",
+        cls: "csvd-tray-show",
         text: "Show",
         attr: { type: "button" },
       });
@@ -268,23 +268,23 @@ export class FormRenderer {
   private enableDragging(form: HTMLElement, sectionsEl: HTMLElement): void {
     const common: Sortable.Options = {
       animation: 160,
-      handle: ".wb-field-handle",
-      ghostClass: "wb-drag-ghost",
-      chosenClass: "wb-drag-chosen",
+      handle: ".csvd-field-handle",
+      ghostClass: "csvd-drag-ghost",
+      chosenClass: "csvd-drag-chosen",
       delay: 120,
       delayOnTouchOnly: true,
-      group: "wb-fields",
-      filter: ".wb-grid-empty",
+      group: "csvd-fields",
+      filter: ".csvd-grid-empty",
       onEnd: () => this.readLayoutFromDom(form),
     };
-    form.querySelectorAll<HTMLElement>(".wb-form-grid, .wb-tray-list").forEach((el) => {
+    form.querySelectorAll<HTMLElement>(".csvd-form-grid, .csvd-tray-list").forEach((el) => {
       this.sortables.push(Sortable.create(el, common));
     });
     this.sortables.push(
       Sortable.create(sectionsEl, {
         animation: 160,
-        handle: ".wb-section-handle",
-        ghostClass: "wb-drag-ghost",
+        handle: ".csvd-section-handle",
+        ghostClass: "csvd-drag-ghost",
         delay: 120,
         delayOnTouchOnly: true,
         onEnd: () => this.readLayoutFromDom(form),
@@ -301,9 +301,9 @@ export class FormRenderer {
     );
     const keysIn = (el: Element) =>
       Array.from(el.querySelectorAll<HTMLElement>("[data-key]")).map((x) => x.dataset.key ?? "");
-    const grids = Array.from(form.querySelectorAll<HTMLElement>(".wb-form-grid"));
+    const grids = Array.from(form.querySelectorAll<HTMLElement>(".csvd-form-grid"));
     const gridKeys = new Set(grids.flatMap(keysIn));
-    const tray = form.querySelector(".wb-tray-list");
+    const tray = form.querySelector(".csvd-tray-list");
     const trayKeys = new Set(tray ? keysIn(tray) : []);
     const isHidden = (key: string) =>
       trayKeys.has(key) || !schema.fields.find((f) => f.key === key)?.visible.form;

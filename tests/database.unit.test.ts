@@ -9,7 +9,7 @@ describe("Unit: database", () => {
     expect(db.schemaStored).toBe(false);
     db.schema.name = "People";
     const out = db.serialize();
-    expect(out.split("\n")[0]).toMatch(/^#widgetbase:v1:/);
+    expect(out.split("\n")[0]).toMatch(/^#csv-dashboard:v1:/);
     expect(out.split("\n").slice(1).join("\n")).toBe(CSV);
     const again = Database.parse(out);
     expect(again.schemaStored).toBe(true);

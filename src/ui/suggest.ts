@@ -48,13 +48,13 @@ export class ChoiceSuggest extends AbstractInputSuggest<ChoiceItem> {
   }
 
   renderSuggestion(item: ChoiceItem, el: HTMLElement): void {
-    el.addClass("wb-choice-suggestion");
+    el.addClass("csvd-choice-suggestion");
     if (item.create) {
-      setIcon(el.createSpan({ cls: "wb-choice-create-icon" }), "plus");
+      setIcon(el.createSpan({ cls: "csvd-choice-create-icon" }), "plus");
       el.createSpan({ text: `Create “${item.value}”` });
       return;
     }
-    const chip = el.createSpan({ cls: "wb-chip", text: item.value });
+    const chip = el.createSpan({ cls: "csvd-chip", text: item.value });
     if (item.color) chip.dataset.color = item.color;
   }
 
@@ -86,16 +86,16 @@ export class RecordSuggestModal extends SuggestModal<number> {
   }
 
   renderSuggestion(row: number, el: HTMLElement): void {
-    el.addClass("wb-record-suggestion");
+    el.addClass("csvd-record-suggestion");
     el.createDiv({
-      cls: "wb-record-suggestion-title",
+      cls: "csvd-record-suggestion-title",
       text: this.db.title(row, this.fmt, this.displayField),
     });
     const sub = this.db.schema.subtitleField;
     const subField = sub ? this.db.field(sub) : undefined;
     const meta = [`#${this.db.idOf(row)}`];
     if (subField) meta.push(displayValue(this.db.get(row, subField.key), subField, this.fmt));
-    el.createDiv({ cls: "wb-record-suggestion-meta", text: meta.filter(Boolean).join(" · ") });
+    el.createDiv({ cls: "csvd-record-suggestion-meta", text: meta.filter(Boolean).join(" · ") });
   }
 
   onChooseSuggestion(row: number): void {

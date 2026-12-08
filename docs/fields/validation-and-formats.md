@@ -1,18 +1,18 @@
 <!-- guide:header -->
 
-[🏠 User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/README.md) · [Views](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md) · **[Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md)** · [Dashboards](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/README.md)
+[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md) · [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md) · **[Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md)** · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
 
-📍 [User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) › [Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md) › **Validation and formats**
+📍 [User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) › [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) › **Validation and formats**
 
 <!-- /guide:header -->
 
 # Validation and formats
 
-WidgetBase checks every value while you type and shows it in a format that's easy to read — without changing how it's written in the file.
+CSV Dashboard checks every value while you type and shows it in a format that's easy to read — without changing how it's written in the file.
 
 ## What is checked
 
-Each [field type](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/field-types.md) has its own rules: a number must be a number, a date a real date, an email an email address. On top of that, you can add rules per field in [Configure fields](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/configure-fields.md#rules):
+Each [field type](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md) has its own rules: a number must be a number, a date a real date, an email an email address. On top of that, you can add rules per field in [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#rules):
 
 | Rule                  | What it means                                                     |
 | --------------------- | ----------------------------------------------------------------- |
@@ -29,7 +29,7 @@ For example, a pattern `^[A-Z]{3}-\d{4}$` with the message _Use three letters, a
 
 Messages appear under the field, in plain words:
 
-![An invalid email address, with the message under the field](https://raw.githubusercontent.com/chrisurf/obsidian-widgets/main/docs/images/form-validation.png)
+![An invalid email address, with the message under the field](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/form-validation.png)
 
 - _Enter a valid email address, e.g. name@example.com._
 - _Enter a valid phone number, e.g. +1 555 0100._
@@ -44,10 +44,10 @@ An invalid value is never written to the file. In the table, the cell shows the 
 
 - **Decimals** — how many decimals to show. Currency shows 2 by default.
 - **Decimal separator in the file** — _Dot (1250.50)_ or _Comma (1250,50)_. This is how the number is _written_ in the CSV, so files from a German or French spreadsheet keep working.
-- **Currency** — for example EUR, USD, GBP or CHF. Empty: the currency from the [settings](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/settings.md#formats).
+- **Currency** — for example EUR, USD, GBP or CHF. Empty: the currency from the [settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#formats).
 - **Locale** — the language used to show the number, for example `en-US` (_€48,500.00_) or `de-DE` (_48.500,00 €_). Empty: the setting _Language for numbers and dates_.
 
-You always type numbers the usual way in the form; WidgetBase writes them in the file's format.
+You always type numbers the usual way in the form; CSV Dashboard writes them in the file's format.
 
 ## Dates and times
 
@@ -71,8 +71,8 @@ A default is filled into every new record. Write it as it's stored in the file �
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/configure-fields.md"><b>Configure fields</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/automatic-detection.md"><b>Automatic detection</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md"><b>Configure fields</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/automatic-detection.md"><b>Automatic detection</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

@@ -31,7 +31,7 @@ export function dropdownWithCustom(
     d.setValue(known ? value : CUSTOM);
     d.onChange((v) => {
       const custom = v === CUSTOM;
-      text?.inputEl.toggleClass("wb-se-hidden", !custom);
+      text?.inputEl.toggleClass("csvd-se-hidden", !custom);
       if (custom) {
         text?.inputEl.focus();
         onChange(text?.getValue().trim() || undefined);
@@ -44,8 +44,8 @@ export function dropdownWithCustom(
     text = t;
     t.setPlaceholder(customPlaceholder);
     t.setValue(known ? "" : value);
-    t.inputEl.addClass("wb-se-custom-input");
-    t.inputEl.toggleClass("wb-se-hidden", known);
+    t.inputEl.addClass("csvd-se-custom-input");
+    t.inputEl.toggleClass("csvd-se-hidden", known);
     t.onChange((v) => onChange(v.trim() || undefined));
   });
 }
@@ -60,7 +60,7 @@ export function numberInput(
 ): void {
   setting.addText((t) => {
     t.inputEl.type = "number";
-    t.inputEl.addClass("wb-se-number");
+    t.inputEl.addClass("csvd-se-number");
     if (opts.min !== undefined) t.inputEl.min = String(opts.min);
     if (opts.max !== undefined) t.inputEl.max = String(opts.max);
     t.inputEl.step = opts.step ?? "any";
@@ -96,5 +96,5 @@ export function notice(
   kind: "info" | "warning" | "error",
   text: string,
 ): HTMLElement {
-  return el.createDiv({ cls: `wb-se-message is-${kind}`, text });
+  return el.createDiv({ cls: `csvd-se-message is-${kind}`, text });
 }

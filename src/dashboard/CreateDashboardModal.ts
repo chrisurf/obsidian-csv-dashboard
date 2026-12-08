@@ -43,7 +43,7 @@ export class CreateDashboardModal extends Modal {
 
   onOpen(): void {
     const { contentEl } = this;
-    this.modalEl.addClass("wb-create-dashboard-modal");
+    this.modalEl.addClass("csvd-create-dashboard-modal");
     this.setTitle(`Create dashboard for ${this.folderName}`);
 
     const rows = this.candidates.map((c) => ({ ...c, include: true, openAs: this.defaultView }));
@@ -52,8 +52,8 @@ export class CreateDashboardModal extends Modal {
       cls: "setting-item-description",
       text: "Choose the databases to show and how a click opens them.",
     });
-    const list = contentEl.createDiv({ cls: "wb-create-dashboard-list" });
-    const head = list.createDiv({ cls: "wb-create-dashboard-row wb-create-dashboard-head" });
+    const list = contentEl.createDiv({ cls: "csvd-create-dashboard-list" });
+    const head = list.createDiv({ cls: "csvd-create-dashboard-row csvd-create-dashboard-head" });
     head.createSpan();
     head.createSpan({ text: "Name" });
     head.createSpan({ text: "Open as" });
@@ -62,16 +62,16 @@ export class CreateDashboardModal extends Modal {
     const update = () => submit?.setDisabled(!rows.some((r) => r.include));
 
     for (const r of rows) {
-      const row = list.createDiv({ cls: "wb-create-dashboard-row" });
+      const row = list.createDiv({ cls: "csvd-create-dashboard-row" });
       const check = row.createEl("input", {
         type: "checkbox",
         attr: { "aria-label": `Include ${r.file.name}` },
       });
       check.checked = true;
-      const nameCell = row.createDiv({ cls: "wb-create-dashboard-name" });
+      const nameCell = row.createDiv({ cls: "csvd-create-dashboard-name" });
       const text = new TextComponent(nameCell).setValue(r.name).onChange((v) => (r.name = v));
       text.inputEl.setAttr("aria-label", `Name of ${r.file.name}`);
-      nameCell.createDiv({ cls: "wb-create-dashboard-file", text: r.file.name });
+      nameCell.createDiv({ cls: "csvd-create-dashboard-file", text: r.file.name });
       const dd = new DropdownComponent(row);
       for (const m of VIEW_MODES) dd.addOption(m, MODE_LABELS[m]);
       dd.setValue(r.openAs).onChange((v) => (r.openAs = v as ViewMode));

@@ -5,7 +5,7 @@
  */
 
 import { TAbstractFile, TFile, TFolder, debounce } from "obsidian";
-import type WidgetBasePlugin from "../plugin";
+import type CsvDashboardPlugin from "../plugin";
 import { DetectOptions } from "../schema/detect";
 import { Database } from "./database";
 
@@ -17,7 +17,7 @@ export class DatabaseStore {
   private idCache = new Map<string, { mtime: number; ids: string[] | null }>();
   private listeners = new Set<Listener>();
 
-  constructor(private plugin: WidgetBasePlugin) {
+  constructor(private plugin: CsvDashboardPlugin) {
     const { vault } = plugin.app;
     const changed = (f: TAbstractFile) => {
       if (f instanceof TFile && isCsv(f)) {

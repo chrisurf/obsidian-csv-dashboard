@@ -50,7 +50,7 @@ export function renderRelationEditor(host: EditorHost, el: HTMLElement, df: Draf
       }),
     );
 
-  const targetEl = el.createDiv("wb-se-relation-target");
+  const targetEl = el.createDiv("csvd-se-relation-target");
   let token = 0;
 
   const renderTarget = async (): Promise<void> => {

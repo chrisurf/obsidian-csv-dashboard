@@ -13,7 +13,9 @@ const desktop: WebdriverIO.Capabilities = {
 const mobile: WebdriverIO.Capabilities = {
   ...latest,
   "wdio:obsidianOptions": { ...latest["wdio:obsidianOptions"], emulateMobile: true },
-  "goog:chromeOptions": { mobileEmulation: { deviceMetrics: { width: 390, height: 844, pixelRatio: 3 } } },
+  "goog:chromeOptions": {
+    mobileEmulation: { deviceMetrics: { width: 390, height: 844, pixelRatio: 3 } },
+  },
 };
 
 export const config: WebdriverIO.Config = {
@@ -21,5 +23,10 @@ export const config: WebdriverIO.Config = {
   specs: ["./test/specs/user-guide.e2e.ts"],
   exclude: [],
   mochaOpts: { ui: "bdd", timeout: 600000 },
-  capabilities: env.GUIDE_ONLY === "desktop" ? [desktop] : env.GUIDE_ONLY === "mobile" ? [mobile] : [desktop, mobile],
+  capabilities:
+    env.GUIDE_ONLY === "desktop"
+      ? [desktop]
+      : env.GUIDE_ONLY === "mobile"
+        ? [mobile]
+        : [desktop, mobile],
 };

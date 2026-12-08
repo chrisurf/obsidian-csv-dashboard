@@ -29,7 +29,7 @@ const today = { year: 2024, month: 12, day: 1, hour: 0, minute: 0, second: 0 };
 describe("Unit: dashboard parser", () => {
   const NOTE = [
     "---",
-    "widgetbase: dashboard",
+    "csv-dashboard: true",
     "tags: [crm]",
     "---",
     "# Sample CRM",
@@ -323,7 +323,7 @@ describe("Unit: dashboard template", () => {
       { link: "Orders.csv", name: "Orders", openAs: "table", icon: "shopping-cart", db: orders },
       { link: "Support.csv", name: "Support", openAs: "form", icon: "life-buoy", db: support },
     ]);
-    expect(md.startsWith("---\nwidgetbase: dashboard\n---\n\n# Sample CRM\n")).toBe(true);
+    expect(md.startsWith("---\ncsv-dashboard: true\n---\n\n# Sample CRM\n")).toBe(true);
     const blocks = parseDashboard(stripFrontmatter(md));
     const dbs = blocks.find((b) => b.kind === "databases");
     expect(dbs).toEqual({

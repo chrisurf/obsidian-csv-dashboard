@@ -31,7 +31,7 @@ describe("Unit: schema line", () => {
   });
 
   it("returns null for damaged lines", () => {
-    expect(decodeSchemaLine("#widgetbase:v1:@@@")).toBeNull();
+    expect(decodeSchemaLine("#csv-dashboard:v1:@@@")).toBeNull();
     expect(decodeSchemaLine("Name,Email")).toBeNull();
   });
 });

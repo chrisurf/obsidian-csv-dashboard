@@ -9,7 +9,7 @@ let minAppVersion = "0.15.0"; // Default value
 try {
   const manifestJson = JSON.parse(readFileSync("manifest.json", "utf8"));
   minAppVersion = manifestJson.minAppVersion || minAppVersion;
-  
+
   // Update manifest.json version
   manifestJson.version = currentVersion;
   writeFileSync("manifest.json", JSON.stringify(manifestJson, null, 2));
@@ -27,9 +27,9 @@ try {
   } catch {
     // File doesn't exist yet, that's OK
   }
-  
+
   versionsJson[currentVersion] = minAppVersion;
-  
+
   writeFileSync("versions.json", JSON.stringify(versionsJson, null, 2));
   console.log(`Updated versions.json for version ${currentVersion}`);
 } catch (error) {

@@ -19,7 +19,7 @@ export function confirm<T extends string>(
     const modal = new (class extends Modal {
       onOpen() {
         this.setTitle(title);
-        this.modalEl.addClass("wb-modal", "wb-confirm");
+        this.modalEl.addClass("csvd-modal", "csvd-confirm");
         this.contentEl.createEl("p", { text: message });
         const row = this.contentEl.createDiv({ cls: "modal-button-container" });
         for (const c of choices) {

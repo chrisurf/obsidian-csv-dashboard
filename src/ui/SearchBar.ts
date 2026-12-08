@@ -33,11 +33,11 @@ export class SearchBar {
     parent: HTMLElement,
     private opts: SearchBarOptions,
   ) {
-    this.el = parent.createDiv({ cls: "wb-search" });
-    const box = this.el.createDiv({ cls: "wb-search-box" });
-    setIcon(box.createSpan({ cls: "wb-search-icon" }), "search");
+    this.el = parent.createDiv({ cls: "csvd-search" });
+    const box = this.el.createDiv({ cls: "csvd-search-box" });
+    setIcon(box.createSpan({ cls: "csvd-search-icon" }), "search");
     this.input = box.createEl("input", {
-      cls: "wb-search-input",
+      cls: "csvd-search-input",
       type: "search",
       attr: {
         placeholder: "Search records…",
@@ -45,13 +45,16 @@ export class SearchBar {
         enterkeyhint: "search",
       },
     });
-    this.counter = box.createSpan({ cls: "wb-search-count" });
+    this.counter = box.createSpan({ cls: "csvd-search-count" });
     const prev = this.button(box, "chevron-up", "Previous match", () => this.step(-1));
     const next = this.button(box, "chevron-down", "Next match", () => this.step(1));
-    prev.addClass("wb-search-step");
-    next.addClass("wb-search-step");
+    prev.addClass("csvd-search-step");
+    next.addClass("csvd-search-step");
     this.button(box, "x", "Close search", () => this.opts.onClose());
-    this.list = this.el.createDiv({ cls: "wb-search-list wb-hidden", attr: { role: "listbox" } });
+    this.list = this.el.createDiv({
+      cls: "csvd-search-list csvd-hidden",
+      attr: { role: "listbox" },
+    });
 
     this.input.addEventListener("input", () => this.update());
     this.input.addEventListener("keydown", (e) => this.onKey(e));
@@ -61,7 +64,7 @@ export class SearchBar {
 
   private button(parent: HTMLElement, icon: string, label: string, fn: () => void): HTMLElement {
     const b = parent.createEl("button", {
-      cls: "clickable-icon wb-search-btn",
+      cls: "clickable-icon csvd-search-btn",
       attr: { "aria-label": label, type: "button" },
     });
     setIcon(b, icon);
@@ -106,11 +109,11 @@ export class SearchBar {
     const db = this.opts.db();
     const fmt = this.opts.fmt();
     this.hits.slice(0, 8).forEach((h, i) => {
-      const item = this.list.createDiv({ cls: "wb-search-item", attr: { role: "option" } });
+      const item = this.list.createDiv({ cls: "csvd-search-item", attr: { role: "option" } });
       item.toggleClass("is-active", i === this.active);
-      item.createDiv({ cls: "wb-search-item-title", text: db.title(h.row, fmt) });
+      item.createDiv({ cls: "csvd-search-item-title", text: db.title(h.row, fmt) });
       if (h.key !== db.schema.titleField)
-        item.createDiv({ cls: "wb-search-item-snippet", text: h.snippet });
+        item.createDiv({ cls: "csvd-search-item-snippet", text: h.snippet });
       item.addEventListener("mousedown", (e) => {
         e.preventDefault();
         this.go(i);
@@ -118,7 +121,7 @@ export class SearchBar {
     });
     if (this.hits.length > 8) {
       this.list.createDiv({
-        cls: "wb-search-more",
+        cls: "csvd-search-more",
         text: `${this.hits.length - 8} more — use the arrows to step through all`,
       });
     }
@@ -126,11 +129,11 @@ export class SearchBar {
   }
 
   private showList(): void {
-    if (this.hits.length) this.list.removeClass("wb-hidden");
+    if (this.hits.length) this.list.removeClass("csvd-hidden");
   }
 
   private hideList(): void {
-    this.list.addClass("wb-hidden");
+    this.list.addClass("csvd-hidden");
   }
 
   private go(index: number): void {
@@ -150,7 +153,7 @@ export class SearchBar {
   }
 
   private onKey(e: KeyboardEvent): void {
-    const open = !this.list.hasClass("wb-hidden");
+    const open = !this.list.hasClass("csvd-hidden");
     if (e.key === "ArrowDown" && open) {
       e.preventDefault();
       this.active = Math.min(this.active + 1, Math.min(this.hits.length, 8) - 1);

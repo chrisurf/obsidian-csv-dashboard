@@ -1,14 +1,14 @@
 <!-- guide:header -->
 
-[🏠 User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/README.md) · [Views](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md) · **[Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md)** · [Dashboards](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/README.md)
+[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md) · [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md) · **[Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md)** · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
 
-📍 [User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) › [Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md) › **Automatic detection**
+📍 [User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) › [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) › **Automatic detection**
 
 <!-- /guide:header -->
 
 # Automatic detection
 
-When you open a CSV that WidgetBase hasn't seen before, it looks at the column names and the values and picks a type for every column. Most files look right straight away.
+When you open a CSV that CSV Dashboard hasn't seen before, it looks at the column names and the values and picks a type for every column. Most files look right straight away.
 
 ## What is detected
 
@@ -34,7 +34,7 @@ When you open a CSV that WidgetBase hasn't seen before, it looks at the column n
 | **Relation**        | A column named after another CSV in the same folder — _Customer_ or _customer_id_ next to _Customers.csv_ — whose values are all IDs of that file. |
 | **Text**            | Everything else.                                                                                                                                   |
 
-WidgetBase also picks a **title** (a column like _Name_, _Title_, _Subject_ or _Product_), a **subtitle** (_Company_, _Email_, _Status_ …) and an **image** field for the card.
+CSV Dashboard also picks a **title** (a column like _Name_, _Title_, _Subject_ or _Product_), a **subtitle** (_Company_, _Email_, _Status_ …) and an **image** field for the card.
 
 ## When the detection is saved
 
@@ -43,23 +43,23 @@ The detected configuration is used right away, but it isn't written into the fil
 Two ways to write it sooner:
 
 - The command _Store the detected schema in all CSV files_ writes it into every CSV that has no configuration yet.
-- The setting **Configure all CSV files automatically** does the same on every start. It's off by default, because other tools may read your CSV files. See [Settings](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/settings.md#saving).
+- The setting **Configure all CSV files automatically** does the same on every start. It's off by default, because other tools may read your CSV files. See [Settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#saving).
 
 ## Detect again
 
-Changed a lot of values, or imported new data? Open [Configure fields](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/configure-fields.md) and select **Detect types again**. WidgetBase guesses every column afresh. Review the result and select **Save** — or **Cancel** to keep what you had.
+Changed a lot of values, or imported new data? Open [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md) and select **Detect types again**. CSV Dashboard guesses every column afresh. Review the result and select **Save** — or **Cancel** to keep what you had.
 
 ## When a guess is wrong
 
-Open [Configure fields](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/configure-fields.md), select the field and pick another type. Your values stay exactly as they are.
+Open [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md), select the field and pick another type. Your values stay exactly as they are.
 
 <!-- guide:footer -->
 
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/validation-and-formats.md"><b>Validation and formats</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/media.md"><b>Images, audio and video</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/validation-and-formats.md"><b>Validation and formats</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/media.md"><b>Images, audio and video</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

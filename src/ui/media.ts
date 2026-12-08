@@ -69,11 +69,11 @@ export function paletteColor(text: string): string {
 }
 
 /** The default image: initials on the theme's accent palette, or an icon. */
-export function renderAvatar(parent: HTMLElement, name: string, cls = "wb-avatar"): HTMLElement {
-  const el = parent.createDiv({ cls: `${cls} wb-avatar-default` });
+export function renderAvatar(parent: HTMLElement, name: string, cls = "csvd-avatar"): HTMLElement {
+  const el = parent.createDiv({ cls: `${cls} csvd-avatar-default` });
   if (name.trim()) {
     el.dataset.color = paletteColor(name);
-    el.createSpan({ cls: "wb-avatar-initials", text: initials(name) });
+    el.createSpan({ cls: "csvd-avatar-initials", text: initials(name) });
   } else {
     setIcon(el, "image");
   }
@@ -81,10 +81,10 @@ export function renderAvatar(parent: HTMLElement, name: string, cls = "wb-avatar
 }
 
 function renderMissing(parent: HTMLElement, target: string, cls: string): HTMLElement {
-  const el = parent.createDiv({ cls: `${cls} wb-media-missing` });
-  setIcon(el.createDiv({ cls: "wb-media-missing-icon" }), "image-off");
-  el.createDiv({ cls: "wb-media-missing-text", text: "File not found" });
-  el.createDiv({ cls: "wb-media-missing-path", text: target });
+  const el = parent.createDiv({ cls: `${cls} csvd-media-missing` });
+  setIcon(el.createDiv({ cls: "csvd-media-missing-icon" }), "image-off");
+  el.createDiv({ cls: "csvd-media-missing-text", text: "File not found" });
+  el.createDiv({ cls: "csvd-media-missing-path", text: target });
   el.setAttr("title", `Not found: ${target}`);
   return el;
 }
@@ -109,7 +109,7 @@ export function renderMedia(
   kind: MediaKind,
   opts: MediaOptions = {},
 ): HTMLElement | null {
-  const cls = opts.cls ?? "wb-media";
+  const cls = opts.cls ?? "csvd-media";
   if (!raw.trim()) {
     if (kind === "image" && opts.avatar) return renderAvatar(parent, opts.fallbackName ?? "", cls);
     return null;
@@ -119,7 +119,7 @@ export function renderMedia(
 
   if (m.kind === "image") {
     const img = parent.createEl("img", {
-      cls: `${cls} wb-media-image`,
+      cls: `${cls} csvd-media-image`,
       attr: { src: m.src, alt: m.target, loading: "lazy" },
     });
     img.addEventListener("error", () => {
@@ -129,7 +129,7 @@ export function renderMedia(
     return img;
   }
   if (opts.compact) {
-    const el = parent.createDiv({ cls: "wb-media-chip" });
+    const el = parent.createDiv({ cls: "csvd-media-chip" });
     setIcon(
       el.createSpan(),
       m.kind === "audio" ? "music" : m.kind === "video" ? "video" : "paperclip",
@@ -138,8 +138,8 @@ export function renderMedia(
     return el;
   }
   if (m.kind === "audio") {
-    const wrap = parent.createDiv({ cls: `${cls} wb-media-audio` });
-    wrap.createDiv({ cls: "wb-media-caption", text: m.target.split("/").pop() ?? "" });
+    const wrap = parent.createDiv({ cls: `${cls} csvd-media-audio` });
+    wrap.createDiv({ cls: "csvd-media-caption", text: m.target.split("/").pop() ?? "" });
     const audio = wrap.createEl("audio", {
       attr: { src: m.src, controls: "", preload: "metadata" },
     });
@@ -150,7 +150,7 @@ export function renderMedia(
   }
   if (m.kind === "video") {
     const video = parent.createEl("video", {
-      cls: `${cls} wb-media-video`,
+      cls: `${cls} csvd-media-video`,
       attr: { src: m.src, controls: "", preload: "metadata", playsinline: "" },
     });
     video.addEventListener("error", () =>
@@ -158,7 +158,7 @@ export function renderMedia(
     );
     return video;
   }
-  const link = parent.createEl("a", { cls: "wb-media-file", href: m.src });
+  const link = parent.createEl("a", { cls: "csvd-media-file", href: m.src });
   setIcon(link.createSpan(), "paperclip");
   link.createSpan({ text: m.target.split("/").pop() ?? m.target });
   if (m.file) {

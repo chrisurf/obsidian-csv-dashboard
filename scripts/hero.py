@@ -68,7 +68,7 @@ def main() -> None:
     base = background().convert("RGBA")
     d = ImageDraw.Draw(base)
 
-    d.text((140, 250), "WidgetBase", font=font(150, bold=True), fill=(255, 255, 255))
+    d.text((140, 280), "CSV Dashboard", font=font(118, bold=True), fill=(255, 255, 255))
     d.rounded_rectangle((146, 440, 146 + 120, 448), 4, fill=ACCENT)
     lines = ["Your CSV files as databases —", "with cards, tables, forms", "and dashboards in Obsidian."]
     for i, line in enumerate(lines):

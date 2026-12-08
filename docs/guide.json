@@ -1,16 +1,16 @@
 {
-  "repo": "chrisurf/obsidian-widgets",
+  "repo": "chrisurf/obsidian-csv-dashboard",
   "branch": "main",
   "title": "User Guide",
   "sections": [
     {
       "dir": "getting-started",
       "title": "Getting started",
-      "description": "Install WidgetBase, open your first database and try the sample CRM.",
+      "description": "Install CSV Dashboard, open your first database and try the sample CRM.",
       "pages": [
         {
           "file": "install.md",
-          "title": "Install WidgetBase",
+          "title": "Install CSV Dashboard",
           "description": "Install and enable the plugin, and see your CSV files appear."
         },
         {
@@ -85,7 +85,7 @@
         {
           "file": "automatic-detection.md",
           "title": "Automatic detection",
-          "description": "How WidgetBase guesses the type of every column in a new CSV."
+          "description": "How CSV Dashboard guesses the type of every column in a new CSV."
         },
         {
           "file": "media.md",
@@ -117,7 +117,7 @@
         {
           "file": "create-a-dashboard.md",
           "title": "Create a dashboard",
-          "description": "Let WidgetBase write a starter dashboard for a folder."
+          "description": "Let CSV Dashboard write a starter dashboard for a folder."
         }
       ]
     },

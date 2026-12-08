@@ -1,4 +1,4 @@
-# WidgetBase — Concept
+# CSV Dashboard — Concept
 
 > Turn CSV files in your Obsidian vault into small relational databases with a
 > table, a form and a card view — and tie them together with a dashboard
@@ -26,7 +26,7 @@ the **database experience** around it:
 - there is no comfortable way to enter or browse records on a phone,
 - and there is no overview across several related tables.
 
-WidgetBase adds exactly that, while the data stays a plain CSV file.
+CSV Dashboard adds exactly that, while the data stays a plain CSV file.
 
 **Scope of the first version:** CSV files only. Rendering folders of Markdown
 notes as records is intentionally left out.
@@ -42,7 +42,7 @@ Plain text cannot truly hide anything, so the plugin uses the least intrusive
 form there is: **one single first line**
 
 ```
-#widgetbase:v1:eyJ2ZXJzaW9uIjoxLCJmaWVsZHMiOlt7…
+#csv-dashboard:v1:eyJ2ZXJzaW9uIjoxLCJmaWVsZHMiOlt7…
 ```
 
 - It is compact base64 (URL-safe) of a JSON document, so it contains no comma,
@@ -55,7 +55,7 @@ form there is: **one single first line**
 
 ## 3. Views of a database
 
-Opening a `.csv` file shows the WidgetBase view. A segmented switch at the top
+Opening a `.csv` file shows the CSV Dashboard view. A segmented switch at the top
 changes between three views; the default view is a setting.
 
 | View      | Purpose                                                                                   | Editable |
@@ -108,7 +108,7 @@ the column; a new value can be added right in the form.
 
 ### 4.2 Automatic detection
 
-When a CSV has no stored schema, WidgetBase looks at the header names and the
+When a CSV has no stored schema, CSV Dashboard looks at the header names and the
 values and proposes types: `id`/`key` columns become the ID, `email`/`phone`/
 `url` by name or content, dates in ISO or common European/US formats, numbers
 and decimals (dot or comma), yes/no pairs, image/audio/video by file
@@ -178,7 +178,7 @@ A read-only, easy-to-read profile of one record:
 
 Databases in the **same folder** form one data set.
 
-- Each database can have an **ID field**. If there is none, WidgetBase offers
+- Each database can have an **ID field**. If there is none, CSV Dashboard offers
   to add an `id` column; new records get the next number (or a short unique
   key for text IDs).
 - A **Relation** field points to another CSV in the folder and stores the ID of
@@ -192,11 +192,11 @@ A dashboard is a **Markdown note** with the frontmatter property
 
 ```yaml
 ---
-widgetbase: dashboard
+csv-dashboard: true
 ---
 ```
 
-It stays a perfectly readable note in Obsidian's normal views, and WidgetBase
+It stays a perfectly readable note in Obsidian's normal views, and CSV Dashboard
 renders it as a dashboard (by default, configurable; switch any time from the
 tab's actions).
 
@@ -247,7 +247,7 @@ Markdown, so the dashboard can be written by hand.
 ### 8.3 Creating a dashboard
 
 Right-click a CSV (or a folder) → **Create dashboard**: choose which CSV files
-of the folder to include and their names; WidgetBase writes the note with a
+of the folder to include and their names; CSV Dashboard writes the note with a
 database table and a starter metric per database.
 
 ## 9. Settings

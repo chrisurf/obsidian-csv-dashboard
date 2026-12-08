@@ -1,5 +1,5 @@
 import { App, PluginSettingTab, Setting, setIcon } from "obsidian";
-import type WidgetBasePlugin from "../plugin";
+import type CsvDashboardPlugin from "../plugin";
 import { DISPLAY_DATE_FORMATS, formatDate, today } from "../schema/dates";
 import { ViewMode } from "../schema/types";
 
@@ -21,10 +21,10 @@ const CURRENCIES = [
   "BRL",
 ];
 
-export class WidgetBaseSettingTab extends PluginSettingTab {
+export class CsvDashboardSettingTab extends PluginSettingTab {
   constructor(
     app: App,
-    private plugin: WidgetBasePlugin,
+    private plugin: CsvDashboardPlugin,
   ) {
     super(app, plugin);
   }
@@ -36,7 +36,7 @@ export class WidgetBaseSettingTab extends PluginSettingTab {
   private build(): void {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.addClass("wb-settings");
+    containerEl.addClass("csvd-settings");
     const s = this.plugin.settings;
     const save = () => void this.plugin.saveSettings();
 
@@ -62,7 +62,7 @@ export class WidgetBaseSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("Open dashboards as dashboards")
       .setDesc(
-        "Notes with “widgetbase: dashboard” in their properties open as a dashboard. Off: they open as normal notes, and you switch from the tab's menu.",
+        "Notes with “csv-dashboard: true” in their properties open as a dashboard. Off: they open as normal notes, and you switch from the tab's menu.",
       )
       .addToggle((t) =>
         t.setValue(s.openDashboards).onChange((v) => {
@@ -86,7 +86,7 @@ export class WidgetBaseSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("Store the configuration in the CSV")
       .setDesc(
-        "When WidgetBase saves a CSV, it writes field types, layout and relations into one line at the top of the file, so they travel with it.",
+        "When CSV Dashboard saves a CSV, it writes field types, layout and relations into one line at the top of the file, so they travel with it.",
       )
       .addToggle((t) =>
         t.setValue(s.storeSchemaOnSave).onChange((v) => {
@@ -164,16 +164,16 @@ export class WidgetBaseSettingTab extends PluginSettingTab {
       });
       return;
     }
-    const list = containerEl.createDiv({ cls: "wb-settings-dbs" });
+    const list = containerEl.createDiv({ cls: "csvd-settings-dbs" });
     for (const file of files) {
       const row = new Setting(list)
         .setName(file.basename)
         .setDesc(file.parent?.isRoot() ? "/" : (file.parent?.path ?? ""));
-      const status = row.nameEl.createSpan({ cls: "wb-settings-status" });
+      const status = row.nameEl.createSpan({ cls: "csvd-settings-status" });
       void this.plugin.store.load(file).then((db) => {
         status.setText(db.schemaStored ? "Configured" : "Detected");
         status.toggleClass("is-stored", db.schemaStored);
-        const icon = createSpan({ cls: "wb-settings-db-icon" });
+        const icon = createSpan({ cls: "csvd-settings-db-icon" });
         setIcon(icon, db.schema.icon ?? "table-2");
         row.nameEl.prepend(icon);
         row.descEl.setText(

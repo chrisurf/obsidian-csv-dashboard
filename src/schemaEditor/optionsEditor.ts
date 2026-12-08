@@ -13,8 +13,8 @@ export function renderOptionsEditor(host: EditorHost, el: HTMLElement, df: Draft
   const field = df.field;
   if (!field.options) field.options = [];
   const options = field.options;
-  const wrap = el.createDiv("wb-se-options");
-  const listEl = wrap.createDiv("wb-se-options-list");
+  const wrap = el.createDiv("csvd-se-options");
+  const listEl = wrap.createDiv("csvd-se-options-list");
   let sortable: Sortable | undefined;
 
   const nextColor = () => CHOICE_COLORS[options.length % CHOICE_COLORS.length];
@@ -22,7 +22,7 @@ export function renderOptionsEditor(host: EditorHost, el: HTMLElement, df: Draft
   const markDuplicates = () => {
     const counts = new Map<string, number>();
     options.forEach((o) => counts.set(o.value, (counts.get(o.value) ?? 0) + 1));
-    listEl.querySelectorAll<HTMLInputElement>("input.wb-se-option-input").forEach((input, i) => {
+    listEl.querySelectorAll<HTMLInputElement>("input.csvd-se-option-input").forEach((input, i) => {
       const v = options[i]?.value ?? "";
       input.toggleClass("is-invalid", !v.trim() || (counts.get(v) ?? 0) > 1);
     });
@@ -32,15 +32,15 @@ export function renderOptionsEditor(host: EditorHost, el: HTMLElement, df: Draft
     sortable?.destroy();
     listEl.empty();
     if (options.length === 0) {
-      listEl.createDiv({ cls: "wb-se-empty", text: "No choices yet." });
+      listEl.createDiv({ cls: "csvd-se-empty", text: "No choices yet." });
       return;
     }
     options.forEach((opt, index) => renderOption(opt, index));
     markDuplicates();
     sortable = Sortable.create(listEl, {
-      handle: ".wb-se-handle",
+      handle: ".csvd-se-handle",
       animation: 150,
-      draggable: ".wb-se-option",
+      draggable: ".csvd-se-option",
       onEnd: (evt) => {
         const from = evt.oldIndex ?? -1;
         const to = evt.newIndex ?? -1;
@@ -54,20 +54,20 @@ export function renderOptionsEditor(host: EditorHost, el: HTMLElement, df: Draft
   };
 
   const renderOption = (opt: ChoiceOption, index: number) => {
-    const item = listEl.createDiv("wb-se-option");
-    const row = item.createDiv("wb-se-option-row");
+    const item = listEl.createDiv("csvd-se-option");
+    const row = item.createDiv("csvd-se-option-row");
     const handle = row.createSpan({
-      cls: "wb-se-handle",
+      cls: "csvd-se-handle",
       attr: { "aria-label": "Drag to reorder" },
     });
     setIcon(handle, "grip-vertical");
 
     const swatch = row.createEl("button", {
-      cls: "wb-se-swatch clickable-icon",
-      attr: { "aria-label": "Color", "data-wb-color": opt.color ?? "none" },
+      cls: "csvd-se-swatch clickable-icon",
+      attr: { "aria-label": "Color", "data-csvd-color": opt.color ?? "none" },
     });
     const input = row.createEl("input", {
-      cls: "wb-se-option-input",
+      cls: "csvd-se-option-input",
       attr: { type: "text", "aria-label": "Choice", placeholder: "Choice" },
     });
     input.value = opt.value;
@@ -78,7 +78,7 @@ export function renderOptionsEditor(host: EditorHost, el: HTMLElement, df: Draft
     });
 
     const remove = row.createEl("button", {
-      cls: "clickable-icon wb-se-option-remove",
+      cls: "clickable-icon csvd-se-option-remove",
       attr: { "aria-label": "Delete choice" },
     });
     setIcon(remove, "x");
@@ -88,31 +88,31 @@ export function renderOptionsEditor(host: EditorHost, el: HTMLElement, df: Draft
       host.changed();
     });
 
-    const palette = item.createDiv("wb-se-palette wb-se-hidden");
+    const palette = item.createDiv("csvd-se-palette csvd-se-hidden");
     const colors: (string | undefined)[] = [...CHOICE_COLORS, undefined];
     for (const color of colors) {
       const b = palette.createEl("button", {
-        cls: "wb-se-swatch clickable-icon",
-        attr: { "aria-label": color ?? "No color", "data-wb-color": color ?? "none" },
+        cls: "csvd-se-swatch clickable-icon",
+        attr: { "aria-label": color ?? "No color", "data-csvd-color": color ?? "none" },
       });
       if ((opt.color ?? undefined) === color) b.addClass("is-active");
       b.addEventListener("click", () => {
         if (color) opt.color = color;
         else delete opt.color;
-        swatch.setAttr("data-wb-color", color ?? "none");
-        palette.querySelectorAll(".wb-se-swatch").forEach((s) => s.removeClass("is-active"));
+        swatch.setAttr("data-csvd-color", color ?? "none");
+        palette.querySelectorAll(".csvd-se-swatch").forEach((s) => s.removeClass("is-active"));
         b.addClass("is-active");
-        palette.addClass("wb-se-hidden");
+        palette.addClass("csvd-se-hidden");
         host.changed();
       });
     }
     swatch.addEventListener("click", () =>
-      palette.toggleClass("wb-se-hidden", !palette.hasClass("wb-se-hidden")),
+      palette.toggleClass("csvd-se-hidden", !palette.hasClass("csvd-se-hidden")),
     );
   };
 
   // Adding a choice.
-  const add = new Setting(wrap).setClass("wb-se-option-add");
+  const add = new Setting(wrap).setClass("csvd-se-option-add");
   let addInput!: HTMLInputElement;
   const addValue = () => {
     const v = addInput.value.trim();

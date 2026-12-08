@@ -1,8 +1,8 @@
 <!-- guide:header -->
 
-[🏠 User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/README.md) · **[Views](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md)** · [Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/README.md)
+[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md) · **[Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md)** · [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
 
-📍 [User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) › [Views](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md) › **Search and navigation**
+📍 [User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) › [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md) › **Search and navigation**
 
 <!-- /guide:header -->
 
@@ -14,7 +14,7 @@ Every database has a search across all its fields and, in the card and form view
 
 Select the magnifying glass in the toolbar, or press **Ctrl+F** (**Cmd+F** on a Mac).
 
-![Searching the customers for "consult": suggestions, the match count and the highlighted rows](https://raw.githubusercontent.com/chrisurf/obsidian-widgets/main/docs/images/search.png)
+![Searching the customers for "consult": suggestions, the match count and the highlighted rows](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/search.png)
 
 - **Type anything** — a name, part of an email, a city, a status. Every field is searched, in the way it's shown (so _14 Mar 2022_ finds a date stored as _2022-03-14_).
 - **Accents don't matter** — _garcia_ finds _García_.
@@ -62,8 +62,8 @@ The tab's **⋯** menu has more: _Configure fields_, _Edit form layout_, _Create
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/form-layout.md"><b>Form layout</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/mobile.md"><b>On iPhone, iPad and Android</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form-layout.md"><b>Form layout</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/mobile.md"><b>On iPhone, iPad and Android</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

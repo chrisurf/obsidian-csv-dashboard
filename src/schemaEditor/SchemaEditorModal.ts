@@ -18,7 +18,7 @@ import {
 } from "obsidian";
 import Sortable from "sortablejs";
 import { Database } from "../data/database";
-import type WidgetBasePlugin from "../plugin";
+import type CsvDashboardPlugin from "../plugin";
 import { FIELD_TYPES, FieldType, fieldLabel, TYPE_INFO } from "../schema/types";
 import { applyDraft } from "./apply";
 import { confirmAction } from "./confirm";
@@ -58,7 +58,7 @@ export class SchemaEditorModal extends Modal implements EditorHost {
   private detailCleanup?: () => void;
 
   constructor(
-    public plugin: WidgetBasePlugin,
+    public plugin: CsvDashboardPlugin,
     public file: TFile,
     public db: Database,
   ) {
@@ -70,22 +70,22 @@ export class SchemaEditorModal extends Modal implements EditorHost {
   // --- Lifecycle ----------------------------------------------------------------
 
   onOpen(): void {
-    this.modalEl.addClass("wb-se-modal");
+    this.modalEl.addClass("csvd-se-modal");
     this.setTitle(`Fields of ${this.db.schema.name?.trim() || this.file.basename}`);
     this.contentEl.empty();
-    this.rootEl = this.contentEl.createDiv("wb-se");
+    this.rootEl = this.contentEl.createDiv("csvd-se");
     if (Platform.isPhone) this.rootEl.addClass("is-phone");
 
-    const panes = this.rootEl.createDiv("wb-se-panes");
-    const listPane = panes.createDiv("wb-se-list-pane");
-    this.listEl = listPane.createDiv("wb-se-list");
+    const panes = this.rootEl.createDiv("csvd-se-panes");
+    const listPane = panes.createDiv("csvd-se-list-pane");
+    this.listEl = listPane.createDiv("csvd-se-list");
     this.renderListTools(listPane);
-    this.detailEl = panes.createDiv("wb-se-detail-pane");
+    this.detailEl = panes.createDiv("csvd-se-detail-pane");
 
-    const footer = this.rootEl.createDiv("wb-se-footer");
-    this.problemsEl = footer.createDiv("wb-se-problems");
-    this.stateEl = footer.createDiv("wb-se-state");
-    const buttons = footer.createDiv("wb-se-buttons");
+    const footer = this.rootEl.createDiv("csvd-se-footer");
+    this.problemsEl = footer.createDiv("csvd-se-problems");
+    this.stateEl = footer.createDiv("csvd-se-state");
+    const buttons = footer.createDiv("csvd-se-buttons");
     new ButtonComponent(buttons).setButtonText("Cancel").onClick(() => this.close());
     this.saveButton = new ButtonComponent(buttons)
       .setButtonText("Save")
@@ -143,7 +143,7 @@ export class SchemaEditorModal extends Modal implements EditorHost {
   select(target: number | "db"): void {
     this.selected = target;
     this.showingDetails = true;
-    this.listEl.querySelectorAll(".wb-se-row").forEach((row) => {
+    this.listEl.querySelectorAll(".csvd-se-row").forEach((row) => {
       row.toggleClass("is-selected", row.getAttr("data-uid") === String(target));
     });
     this.renderDetails();
@@ -159,29 +159,29 @@ export class SchemaEditorModal extends Modal implements EditorHost {
 
     // The database entry.
     const dbRow = this.listEl.createDiv({
-      cls: "wb-se-row wb-se-db-row",
+      cls: "csvd-se-row csvd-se-db-row",
       attr: { "data-uid": "db" },
     });
     dbRow.toggleClass("is-selected", this.selected === "db");
-    const dbIcon = dbRow.createSpan("wb-se-row-icon");
+    const dbIcon = dbRow.createSpan("csvd-se-row-icon");
     setIcon(dbIcon, this.draft.settings.icon?.trim() || "database");
     if (dbIcon.childElementCount === 0) setIcon(dbIcon, "database");
-    const dbText = dbRow.createDiv("wb-se-row-text");
-    dbText.createDiv({ cls: "wb-se-row-label", text: "Database" });
-    dbText.createDiv({ cls: "wb-se-row-key", text: "Name, icon, ID and title" });
+    const dbText = dbRow.createDiv("csvd-se-row-text");
+    dbText.createDiv({ cls: "csvd-se-row-label", text: "Database" });
+    dbText.createDiv({ cls: "csvd-se-row-key", text: "Name, icon, ID and title" });
     this.onActivate(dbRow, () => this.select("db"));
 
-    const heading = this.listEl.createDiv("wb-se-list-heading");
+    const heading = this.listEl.createDiv("csvd-se-list-heading");
     heading.setText(`Fields (${this.draft.fields.length})`);
 
-    const fieldsEl = this.listEl.createDiv("wb-se-fields");
+    const fieldsEl = this.listEl.createDiv("csvd-se-fields");
     for (const df of this.draft.fields) this.renderRow(fieldsEl, df, problems.has(df.uid));
     if (this.draft.fields.length === 0)
-      fieldsEl.createDiv({ cls: "wb-se-empty", text: "No fields." });
+      fieldsEl.createDiv({ cls: "csvd-se-empty", text: "No fields." });
 
     this.sortable = Sortable.create(fieldsEl, {
-      handle: ".wb-se-handle",
-      draggable: ".wb-se-row",
+      handle: ".csvd-se-handle",
+      draggable: ".csvd-se-row",
       animation: 150,
       onEnd: (evt) => {
         const from = evt.oldIndex ?? -1;
@@ -196,32 +196,32 @@ export class SchemaEditorModal extends Modal implements EditorHost {
 
   private renderRow(parent: HTMLElement, df: DraftField, hasProblem: boolean): void {
     const f = df.field;
-    const row = parent.createDiv({ cls: "wb-se-row", attr: { "data-uid": String(df.uid) } });
+    const row = parent.createDiv({ cls: "csvd-se-row", attr: { "data-uid": String(df.uid) } });
     row.toggleClass("is-selected", this.selected === df.uid);
     row.toggleClass("is-invalid", hasProblem);
 
     const handle = row.createSpan({
-      cls: "wb-se-handle",
+      cls: "csvd-se-handle",
       attr: { "aria-label": "Drag to reorder" },
     });
     setIcon(handle, "grip-vertical");
     const icon = row.createSpan({
-      cls: "wb-se-row-icon",
+      cls: "csvd-se-row-icon",
       attr: { "aria-label": TYPE_INFO[f.type].label },
     });
     setIcon(icon, TYPE_INFO[f.type].icon);
 
-    const text = row.createDiv("wb-se-row-text");
-    text.createDiv({ cls: "wb-se-row-label", text: fieldLabel(f) || "Untitled field" });
+    const text = row.createDiv("csvd-se-row-text");
+    text.createDiv({ cls: "csvd-se-row-label", text: fieldLabel(f) || "Untitled field" });
     if (f.label?.trim() && f.label.trim() !== f.key)
-      text.createDiv({ cls: "wb-se-row-key", text: f.key });
+      text.createDiv({ cls: "csvd-se-row-key", text: f.key });
 
-    const badges = row.createDiv("wb-se-badges");
+    const badges = row.createDiv("csvd-se-badges");
     const badge = (label: string, cls = "") =>
-      badges.createSpan({ cls: `wb-se-badge ${cls}`.trim(), text: label });
+      badges.createSpan({ cls: `csvd-se-badge ${cls}`.trim(), text: label });
     if (hasProblem) {
       const warn = badges.createSpan({
-        cls: "wb-se-badge-icon is-error",
+        cls: "csvd-se-badge-icon is-error",
         attr: { "aria-label": "Needs attention" },
       });
       setIcon(warn, "alert-triangle");
@@ -233,7 +233,7 @@ export class SchemaEditorModal extends Modal implements EditorHost {
     if (hidden.length === 3) badge("Hidden", "is-muted");
     else if (hidden.length > 0) badge(`No ${hidden.join(", ")}`, "is-muted");
 
-    this.onActivate(row, () => this.select(df.uid), ".wb-se-handle");
+    this.onActivate(row, () => this.select(df.uid), ".csvd-se-handle");
   }
 
   /** Click and Enter/Space activate a row (except on its drag handle). */
@@ -253,17 +253,17 @@ export class SchemaEditorModal extends Modal implements EditorHost {
   }
 
   private renderListTools(pane: HTMLElement): void {
-    const tools = pane.createDiv("wb-se-list-tools");
-    const addRow = tools.createDiv("wb-se-add");
+    const tools = pane.createDiv("csvd-se-list-tools");
+    const addRow = tools.createDiv("csvd-se-add");
     const nameInput = addRow.createEl("input", {
-      cls: "wb-se-add-name",
+      cls: "csvd-se-add-name",
       attr: { type: "text", placeholder: "New field name", "aria-label": "New field name" },
     });
     const typeDropdown = new DropdownComponent(addRow);
     for (const t of FIELD_TYPES) typeDropdown.addOption(t, TYPE_INFO[t].label);
     typeDropdown.setValue("text");
-    typeDropdown.selectEl.addClass("wb-se-add-type");
-    const error = tools.createDiv("wb-se-error");
+    typeDropdown.selectEl.addClass("csvd-se-add-type");
+    const error = tools.createDiv("csvd-se-error");
 
     const add = () => {
       const key = nameInput.value.trim();
@@ -295,13 +295,13 @@ export class SchemaEditorModal extends Modal implements EditorHost {
       .setIcon("plus")
       .setTooltip("Add field")
       .onClick(add)
-      .buttonEl.addClass("wb-se-add-button");
+      .buttonEl.addClass("csvd-se-add-button");
 
     new ButtonComponent(tools)
       .setButtonText("Detect types again")
       .setTooltip("Guess the type of every column from its values")
       .onClick(() => void this.detectAgain())
-      .buttonEl.addClass("wb-se-detect");
+      .buttonEl.addClass("csvd-se-detect");
   }
 
   private async detectAgain(): Promise<void> {
@@ -330,7 +330,7 @@ export class SchemaEditorModal extends Modal implements EditorHost {
     this.detailEl.empty();
     this.rootEl.toggleClass("is-showing-details", this.showingDetails);
 
-    const back = this.detailEl.createEl("button", { cls: "wb-se-back" });
+    const back = this.detailEl.createEl("button", { cls: "csvd-se-back" });
     setIcon(back.createSpan(), "chevron-left");
     back.createSpan({ text: "All fields" });
     back.addEventListener("click", () => {
@@ -338,7 +338,7 @@ export class SchemaEditorModal extends Modal implements EditorHost {
       this.rootEl.removeClass("is-showing-details");
     });
 
-    const body = this.detailEl.createDiv("wb-se-detail");
+    const body = this.detailEl.createDiv("csvd-se-detail");
     const df = this.selected === "db" ? undefined : findField(this.draft, this.selected);
     if (!df) {
       this.selected = "db";
@@ -357,7 +357,7 @@ export class SchemaEditorModal extends Modal implements EditorHost {
     this.problemsEl.empty();
     if (problems.length > 0) {
       const first = problems[0];
-      const link = this.problemsEl.createEl("button", { cls: "wb-se-problem" });
+      const link = this.problemsEl.createEl("button", { cls: "csvd-se-problem" });
       setIcon(link.createSpan(), "alert-triangle");
       link.createSpan({
         text:

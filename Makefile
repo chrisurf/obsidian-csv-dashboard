@@ -1,4 +1,4 @@
-# WidgetBase — try the plugin in a sandboxed Obsidian.
+# CSV Dashboard — try the plugin in a sandboxed Obsidian.
 #
 #   make demo      build, then open a throw-away copy of the sample CRM vault
 #   make dev       like demo, but rebuilds and hot-reloads on every code change
@@ -14,7 +14,7 @@ VERSION   ?= latest
 CACHE     := .obsidian-cache
 SAMPLE    := test/vaults/crm
 SANDBOX   := .demo-vault
-PLUGIN_ID := widgetbase
+PLUGIN_ID := csv-dashboard
 LAUNCHER  := npx obsidian-launcher
 LAUNCH    := -v $(VERSION) -i $(VERSION) -c $(CACHE) -p .
 
@@ -55,7 +55,7 @@ install: build ## Copy the build into VAULT=<path> (reload Obsidian afterwards)
 	@test -d "$(VAULT)/.obsidian" || { echo "$(VAULT) is not an Obsidian vault (no .obsidian folder)"; exit 1; }
 	mkdir -p "$(VAULT)/.obsidian/plugins/$(PLUGIN_ID)"
 	cp main.js manifest.json styles.css "$(VAULT)/.obsidian/plugins/$(PLUGIN_ID)/"
-	@echo "Installed. In Obsidian: Settings → Community plugins → enable WidgetBase (or reload)."
+	@echo "Installed. In Obsidian: Settings → Community plugins → enable CSV Dashboard (or reload)."
 
 check: deps ## Full gate: build, lint, unit tests, formatting, guide links
 	npm run build && npm run lint:check && npm test && npm run format:check && npm run docs:check

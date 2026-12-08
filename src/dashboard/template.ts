@@ -5,7 +5,7 @@
 
 import { Database } from "../data/database";
 import { DATE_TYPES, fieldLabel, ViewMode } from "../schema/types";
-import { DASHBOARD_KEY, DASHBOARD_VALUE } from "../settings/settings";
+import { DASHBOARD_KEY } from "../settings/settings";
 
 export interface TemplateEntry {
   /** Link text of the CSV file, e.g. "Customers.csv". */
@@ -43,14 +43,7 @@ function cell(text: string): string {
 
 /** The Markdown of a new dashboard note. */
 export function buildDashboardMarkdown(title: string, entries: TemplateEntry[]): string {
-  const out: string[] = [
-    "---",
-    `${DASHBOARD_KEY}: ${DASHBOARD_VALUE}`,
-    "---",
-    "",
-    `# ${title}`,
-    "",
-  ];
+  const out: string[] = ["---", `${DASHBOARD_KEY}: true`, "---", "", `# ${title}`, ""];
 
   out.push("## Databases", "");
   out.push("| Database | File | Open as | Icon |", "| --- | --- | --- | --- |");

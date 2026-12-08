@@ -1,14 +1,14 @@
 <!-- guide:header -->
 
-[🏠 User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/README.md) · [Views](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md) · **[Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md)** · [Dashboards](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/README.md)
+[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md) · [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md) · **[Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md)** · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
 
-📍 [User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) › [Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md) › **Field types**
+📍 [User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) › [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) › **Field types**
 
 <!-- /guide:header -->
 
 # Field types
 
-Every field has a type. The type decides how a value is shown, which input the form uses and what is checked. Changing a type never changes the values in the file — only how WidgetBase reads them.
+Every field has a type. The type decides how a value is shown, which input the form uses and what is checked. Changing a type never changes the values in the file — only how CSV Dashboard reads them.
 
 ## Text and numbers
 
@@ -31,7 +31,7 @@ Every field has a type. The type decides how a value is shown, which input the f
 | **Date & time** | A day and time | Date-time picker | A format you choose                   |
 | **Time**        | A time of day  | Time picker      | _09:30_                               |
 
-Dates can be written in the file as _2022-03-14_, _14.03.2022_, _03/14/2022_ and more. See [Validation and formats](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/validation-and-formats.md#dates-and-times).
+Dates can be written in the file as _2022-03-14_, _14.03.2022_, _03/14/2022_ and more. See [Validation and formats](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/validation-and-formats.md#dates-and-times).
 
 ## Contact and links
 
@@ -53,7 +53,7 @@ Dates can be written in the file as _2022-03-14_, _14.03.2022_, _03/14/2022_ and
 - **Choice** offers the options you configured _and_ every value that is already in the column. Each option can have a color. Turn on **Allow new values** to type a new one right in the form.
 - **Multiple choice** stores the values in one cell, separated by a comma and a space: `Design, Print, Web`.
 
-How to set up the options: [Configure fields](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/configure-fields.md#choices).
+How to set up the options: [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#choices).
 
 ## Media and files
 
@@ -64,19 +64,19 @@ How to set up the options: [Configure fields](https://github.com/chrisurf/obsidi
 | **Video** | A player                               |
 | **File**  | A link that opens the file in Obsidian |
 
-A value can be a path in your vault, a `[[wikilink]]` or a web address. See [Images, audio and video](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/media.md).
+A value can be a path in your vault, a `[[wikilink]]` or a web address. See [Images, audio and video](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/media.md).
 
 ## Relation
 
-A **Relation** links a record to one or more records of another database in the same folder — the customer of an order, the products of a quote. The file stores the linked record's ID; WidgetBase shows its name. See [Relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/relations.md).
+A **Relation** links a record to one or more records of another database in the same folder — the customer of an order, the products of a quote. The file stores the linked record's ID; CSV Dashboard shows its name. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
 
 <!-- guide:footer -->
 
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md"><b>Fields and relations</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/configure-fields.md"><b>Configure fields</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md"><b>Fields and relations</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md"><b>Configure fields</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

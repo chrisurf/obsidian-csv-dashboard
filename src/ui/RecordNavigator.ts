@@ -14,13 +14,13 @@ export interface NavigatorOptions {
 
 export function renderNavigator(parent: HTMLElement, opts: NavigatorOptions): HTMLElement {
   const nav = parent.createDiv({
-    cls: "wb-nav",
+    cls: "csvd-nav",
     attr: { role: "navigation", "aria-label": "Records" },
   });
   const { index, total } = opts;
   const btn = (icon: string, label: string, target: number, disabled: boolean) => {
     const b = nav.createEl("button", {
-      cls: "wb-nav-btn clickable-icon",
+      cls: "csvd-nav-btn clickable-icon",
       attr: { "aria-label": label, type: "button" },
     });
     setIcon(b, icon);
@@ -33,22 +33,22 @@ export function renderNavigator(parent: HTMLElement, opts: NavigatorOptions): HT
   btn("chevrons-left", "First record", 0, total === 0 || index === 0);
   btn("chevron-left", "Previous record", isNew ? total - 1 : index - 1, total === 0 || index === 0);
 
-  const pos = nav.createDiv({ cls: "wb-nav-pos" });
+  const pos = nav.createDiv({ cls: "csvd-nav-pos" });
   const label = pos.createEl("button", {
-    cls: "wb-nav-label",
+    cls: "csvd-nav-label",
     attr: { type: "button", "aria-label": "Go to record number" },
   });
   if (isNew) label.setText(total ? `New · ${total} saved` : "New record");
   else if (total === 0) label.setText("No records");
   else {
-    label.createSpan({ cls: "wb-nav-current", text: String(index + 1) });
-    label.createSpan({ cls: "wb-nav-of", text: ` of ${total}` });
+    label.createSpan({ cls: "csvd-nav-current", text: String(index + 1) });
+    label.createSpan({ cls: "csvd-nav-of", text: ` of ${total}` });
   }
   label.addEventListener("click", () => {
     if (total === 0) return;
-    label.addClass("wb-hidden");
+    label.addClass("csvd-hidden");
     const input = pos.createEl("input", {
-      cls: "wb-nav-input",
+      cls: "csvd-nav-input",
       type: "number",
       value: String(Math.max(1, index + 1)),
       attr: { min: "1", max: String(total), inputmode: "numeric", "aria-label": "Record number" },
@@ -58,7 +58,7 @@ export function renderNavigator(parent: HTMLElement, opts: NavigatorOptions): HT
     const done = (go: boolean) => {
       const n = Number(input.value);
       input.remove();
-      label.removeClass("wb-hidden");
+      label.removeClass("csvd-hidden");
       if (go && Number.isFinite(n)) opts.onGo(Math.max(0, Math.min(total - 1, Math.round(n) - 1)));
     };
     input.addEventListener("keydown", (e) => {
@@ -67,8 +67,8 @@ export function renderNavigator(parent: HTMLElement, opts: NavigatorOptions): HT
     });
     input.addEventListener("blur", () => done(true));
   });
-  const slider = pos.createDiv({ cls: "wb-nav-progress" });
-  slider.createDiv({ cls: "wb-nav-progress-bar" }).setCssProps({
+  const slider = pos.createDiv({ cls: "csvd-nav-progress" });
+  slider.createDiv({ cls: "csvd-nav-progress-bar" }).setCssProps({
     width: total > 0 && !isNew ? `${((index + 1) / total) * 100}%` : "0%",
   });
 

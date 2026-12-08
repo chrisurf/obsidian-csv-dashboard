@@ -8,17 +8,17 @@ workflow all live here. Keep it up to date as the codebase evolves.
 
 ## 1. What this is
 
-**WidgetBase** — an Obsidian plugin that turns CSV files into small relational
+**CSV Dashboard** — an Obsidian plugin that turns CSV files into small relational
 databases. A CSV opens in a view with three modes (**card**, **table**,
 **form**), fields have types, formats and validation, databases in the same
 folder link to each other (**relations**), and a Markdown note with
-`widgetbase: dashboard` in its frontmatter renders as a **dashboard** of tiles,
+`csv-dashboard: true` in its frontmatter renders as a **dashboard** of tiles,
 metrics, charts, lists and progress bars. It runs on **desktop and mobile**
 (iOS / Android), theme-aware, with no network access and no account.
 
 All configuration of a database (types, formats, validation, layout,
 relations) is stored **in the CSV itself**, as one first line
-`#widgetbase:v1:<base64url JSON>`. The plugin hides it and keeps it intact;
+`#csv-dashboard:v1:<base64url JSON>`. The plugin hides it and keeps it intact;
 "Export clean CSV" writes a copy without it. `CONCEPT.md` is the product brief
 the implementation follows.
 
@@ -49,7 +49,7 @@ glue** (views, modals, settings, the store).
 ### Entry point
 
 - `src/main.ts` re-exports the plugin class — the manifest's entry.
-- `src/plugin.ts` (`WidgetBasePlugin`) loads settings, creates the store,
+- `src/plugin.ts` (`CsvDashboardPlugin`) loads settings, creates the store,
   registers the database view for `.csv` (`registerExtensions`), the
   dashboard view, commands, file-explorer menus (`file-menu`) and the
   settings tab. It owns `openDatabase`, `configureFields`, `newDatabase`,
@@ -61,7 +61,7 @@ glue** (views, modals, settings, the store).
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `csv/csv.ts`         | RFC 4180 parse/serialize: quoting, multi-line cells, delimiter detection (`,` `;` tab `\|`), BOM and line endings kept.                                                                      |
 | `schema/types.ts`    | `FieldType`, `FieldSchema`, `DatabaseSchema`, layout types, `TYPE_INFO` (label, icon, default width), widths.                                                                                |
-| `schema/header.ts`   | Reads/writes the `#widgetbase:v1:` line (base64url JSON — no comma, semicolon or quote).                                                                                                     |
+| `schema/header.ts`   | Reads/writes the `#csv-dashboard:v1:` line (base64url JSON — no comma, semicolon or quote).                                                                                                  |
 | `schema/detect.ts`   | `detectSchema` (types from names + values, ID/title/subtitle/image, relations to sibling CSVs), `reconcileSchema` (keep a stored schema in step with the file's columns), `normalizeLayout`. |
 | `schema/dates.ts`    | Date/time parsing and formatting with storage and display formats.                                                                                                                           |
 | `schema/format.ts`   | Display values per type, number/currency/percent formatting, yes/no values, media kinds, sort values.                                                                                        |
@@ -135,7 +135,7 @@ stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
 
 ### Settings (`src/settings/`)
 
-`settings.ts` (interface, defaults, view-type ids, `widgetbase: dashboard`
+`settings.ts` (interface, defaults, view-type ids, `csv-dashboard: true`
 key) and `SettingTab.ts` (Views, Saving, Formats, Databases list).
 
 ### Directory map
@@ -262,8 +262,8 @@ use-case-led entry that links into the guide.
   next (`footer`), the table of contents (`toc`, start page) and a section's
   page list (`pages`). Never edit inside the markers.
 - **Every link is absolute** — pages as
-  `https://github.com/chrisurf/obsidian-widgets/blob/main/docs/…`, images as
-  `https://raw.githubusercontent.com/chrisurf/obsidian-widgets/main/docs/images/…`.
+  `https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/…`, images as
+  `https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/…`.
   Obsidian shows the README in the plugin details and turns relative links
   into broken internal links. `npm run docs:check` fails on relative links,
   missing files or headings, images nobody uses and out-of-date navigation.

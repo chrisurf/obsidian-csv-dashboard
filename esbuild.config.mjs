@@ -21,7 +21,7 @@ function buildStyles() {
     .map((f) => `/* ---- ${f} ---- */\n${readFileSync(`${dir}/${f}`, "utf8")}`);
   writeFileSync(
     "styles.css",
-    `/* WidgetBase — generated from src/styles/*.css, do not edit. */\n\n${parts.join("\n")}`,
+    `/* CSV Dashboard — generated from src/styles/*.css, do not edit. */\n\n${parts.join("\n")}`,
   );
 }
 

@@ -9,7 +9,9 @@ const cacheDir = path.resolve(".obsidian-cache");
 if (process.platform === "darwin") env.PATH = `/usr/bin:${env.PATH ?? ""}`;
 
 // App and installer versions must match so no Insiders login is needed.
-const versions = await parseObsidianVersions(env.OBSIDIAN_VERSIONS ?? "latest/latest", { cacheDir });
+const versions = await parseObsidianVersions(env.OBSIDIAN_VERSIONS ?? "latest/latest", {
+  cacheDir,
+});
 
 export const config: WebdriverIO.Config = {
   runner: "local",

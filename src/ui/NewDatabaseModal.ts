@@ -69,7 +69,7 @@ export class NewDatabaseModal extends Modal {
 
   onOpen(): void {
     this.setTitle("New database");
-    this.modalEl.addClass("wb-modal");
+    this.modalEl.addClass("csvd-modal");
     const { contentEl } = this;
 
     new Setting(contentEl).setName("Name").addText((t) => {
@@ -80,13 +80,13 @@ export class NewDatabaseModal extends Modal {
       });
     });
 
-    contentEl.createEl("div", { cls: "wb-template-label", text: "Start from" });
-    const grid = contentEl.createDiv({ cls: "wb-template-grid" });
+    contentEl.createEl("div", { cls: "csvd-template-label", text: "Start from" });
+    const grid = contentEl.createDiv({ cls: "csvd-template-grid" });
     const buttons: HTMLElement[] = [];
     for (const t of TEMPLATES) {
-      const b = grid.createEl("button", { cls: "wb-template" });
-      b.createDiv({ cls: "wb-template-name", text: t.name });
-      b.createDiv({ cls: "wb-template-desc", text: t.description });
+      const b = grid.createEl("button", { cls: "csvd-template" });
+      b.createDiv({ cls: "csvd-template-name", text: t.name });
+      b.createDiv({ cls: "csvd-template-desc", text: t.description });
       b.toggleClass("is-selected", t.id === this.template);
       b.addEventListener("click", () => {
         this.template = t.id;

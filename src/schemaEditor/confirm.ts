@@ -16,7 +16,7 @@ class ConfirmModal extends Modal {
 
   onOpen(): void {
     this.setTitle(this.title);
-    this.modalEl.addClass("wb-se-confirm");
+    this.modalEl.addClass("csvd-se-confirm");
     this.contentEl.createEl("p", { text: this.message });
     new Setting(this.contentEl)
       .addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))

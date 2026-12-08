@@ -1,6 +1,6 @@
 import type { App, Component, TFile } from "obsidian";
 import type { Database } from "../data/database";
-import type WidgetBasePlugin from "../plugin";
+import type CsvDashboardPlugin from "../plugin";
 import type { FormatContext } from "../schema/format";
 import type { FieldSchema, ViewMode } from "../schema/types";
 
@@ -21,7 +21,7 @@ export interface Backlink {
 /** What renderers and inputs need from the open database view. */
 export interface ViewContext {
   app: App;
-  plugin: WidgetBasePlugin;
+  plugin: CsvDashboardPlugin;
   /** Owner of rendered Markdown and event handlers. */
   component: Component;
   file: TFile;

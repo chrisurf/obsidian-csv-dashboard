@@ -54,10 +54,10 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
   const cleanups: (() => void)[] = [];
 
   // --- Header -----------------------------------------------------------------
-  const header = el.createDiv("wb-se-detail-header");
-  const icon = header.createSpan("wb-se-detail-icon");
-  const titleEl = header.createDiv("wb-se-detail-title");
-  const subEl = header.createDiv("wb-se-detail-sub");
+  const header = el.createDiv("csvd-se-detail-header");
+  const icon = header.createSpan("csvd-se-detail-icon");
+  const titleEl = header.createDiv("csvd-se-detail-title");
+  const subEl = header.createDiv("csvd-se-detail-sub");
   const updateHeader = () => {
     icon.empty();
     setIcon(icon, TYPE_INFO[field.type].icon);
@@ -72,7 +72,7 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
   };
   updateHeader();
   const del = header.createEl("button", {
-    cls: "clickable-icon wb-se-delete",
+    cls: "clickable-icon csvd-se-delete",
     attr: { "aria-label": "Delete field" },
   });
   setIcon(del, "trash-2");
@@ -100,7 +100,7 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
       ? "The header of the new column in the CSV file."
       : "The header in the CSV file. Renaming keeps all values.";
   keySetting.setDesc(keyDesc);
-  const keyErrEl = keySetting.descEl.createDiv("wb-se-error");
+  const keyErrEl = keySetting.descEl.createDiv("csvd-se-error");
   textInput(
     keySetting,
     field.key,
@@ -150,7 +150,7 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
     .setDesc("Shown under the field in the form.")
     .addTextArea((t: TextAreaComponent) => {
       t.inputEl.rows = 2;
-      t.inputEl.addClass("wb-se-textarea");
+      t.inputEl.addClass("csvd-se-textarea");
       t.setValue(field.description ?? "");
       t.onChange((v) => {
         if (v.trim()) field.description = v;
@@ -221,8 +221,8 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
   }
 
   // --- Type-dependent parts ---------------------------------------------------
-  const warnEl = el.createDiv("wb-se-type-warning");
-  const typeEl = el.createDiv("wb-se-type-parts");
+  const warnEl = el.createDiv("csvd-se-type-warning");
+  const typeEl = el.createDiv("csvd-se-type-parts");
 
   const updateWarning = () => {
     warnEl.empty();
@@ -298,7 +298,7 @@ function renderValidation(
     const s = new Setting(el)
       .setName("Pattern")
       .setDesc("A regular expression the value must match.");
-    const feedback = s.descEl.createDiv("wb-se-error");
+    const feedback = s.descEl.createDiv("csvd-se-error");
     const check = () => {
       const err = field.pattern ? patternError(field.pattern) : null;
       feedback.setText(err ? `Not a valid pattern: ${err}` : "");
@@ -315,7 +315,7 @@ function renderValidation(
         host.changed(true);
       },
       "^[A-Z]{2}-\\d+$",
-    ).inputEl.addClass("wb-se-mono");
+    ).inputEl.addClass("csvd-se-mono");
     check();
     textInput(
       new Setting(el)
@@ -345,7 +345,7 @@ function renderTypeOptions(
 
   if (NUMBER_TYPES.includes(t) && t !== "rating") {
     new Setting(el).setName("Format").setHeading();
-    const preview = el.createDiv("wb-se-preview");
+    const preview = el.createDiv("csvd-se-preview");
     const updatePreview = () => {
       const sample = storeNumber(t === "number" ? 1234567 : t === "percent" ? 12.5 : 1250.5, field);
       preview.setText(`Stored as ${sample} · shown as ${displayValue(sample, field, ctx)}`);
@@ -415,7 +415,7 @@ function renderTypeOptions(
 
   if (t === "date" || t === "datetime") {
     new Setting(el).setName("Format").setHeading();
-    const preview = el.createDiv("wb-se-preview");
+    const preview = el.createDiv("csvd-se-preview");
     const updatePreview = () => {
       const now = today();
       const locale = field.locale || ctx.locale;
@@ -498,7 +498,7 @@ function renderTypeOptions(
         ),
       ].slice(0, 6);
       if (found.length)
-        el.createDiv({ cls: "wb-se-hint", text: `Values in the file: ${found.join(", ")}` });
+        el.createDiv({ cls: "csvd-se-hint", text: `Values in the file: ${found.join(", ")}` });
     }
     for (const [prop, name, ph] of [
       ["trueValue", "Value for yes", "true"],
@@ -522,7 +522,7 @@ function renderTypeOptions(
   if (t === "select" || t === "multiselect") {
     new Setting(el).setName("Choices").setHeading();
     el.createDiv({
-      cls: "wb-se-hint",
+      cls: "csvd-se-hint",
       text: "Drag to reorder. Renaming a choice doesn't change values already in the file.",
     });
     cleanups.push(renderOptionsEditor(host, el, df));
@@ -564,7 +564,7 @@ function renderTypeOptions(
 
   if (t === "id") {
     el.createDiv({
-      cls: "wb-se-hint",
+      cls: "csvd-se-hint",
       text: "New records get the next number, or a short unique key when the IDs are not numbers.",
     });
   }

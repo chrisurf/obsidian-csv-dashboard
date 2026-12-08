@@ -13,12 +13,12 @@ type UidKey = "idUid" | "titleUid" | "subtitleUid" | "imageUid";
 export function renderDatabaseDetails(host: EditorHost, el: HTMLElement): void {
   const s = host.draft.settings;
 
-  const header = el.createDiv("wb-se-detail-header");
-  const icon = header.createSpan("wb-se-detail-icon");
+  const header = el.createDiv("csvd-se-detail-header");
+  const icon = header.createSpan("csvd-se-detail-icon");
   setIcon(icon, "database");
-  header.createDiv({ cls: "wb-se-detail-title", text: "Database" });
+  header.createDiv({ cls: "csvd-se-detail-title", text: "Database" });
   header.createDiv({
-    cls: "wb-se-detail-sub",
+    cls: "csvd-se-detail-sub",
     text: `${host.file.name} · ${host.db.size} record${host.db.size === 1 ? "" : "s"} · ${host.db.header.length} columns`,
   });
 
@@ -49,8 +49,8 @@ export function renderDatabaseDetails(host: EditorHost, el: HTMLElement): void {
   const iconSetting = new Setting(el)
     .setName("Icon")
     .setDesc("A Lucide icon name, e.g. users, package or life-buoy.");
-  const preview = iconSetting.controlEl.createSpan("wb-se-icon-preview");
-  const iconMsg = iconSetting.descEl.createDiv("wb-se-error");
+  const preview = iconSetting.controlEl.createSpan("csvd-se-icon-preview");
+  const iconMsg = iconSetting.descEl.createDiv("csvd-se-error");
   const updateIcon = () => {
     preview.empty();
     const name = s.icon?.trim();

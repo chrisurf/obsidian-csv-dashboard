@@ -1,20 +1,20 @@
 <!-- guide:header -->
 
-[🏠 User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) · **[Getting started](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/README.md)** · [Views](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md) · [Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/README.md)
+[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · **[Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md)** · [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md) · [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
 
-📍 [User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) › **Getting started**
+📍 [User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) › **Getting started**
 
 <!-- /guide:header -->
 
 # Getting started
 
-Install WidgetBase, open a CSV file as a database and look around the sample CRM. After these three pages you know the basics.
+Install CSV Dashboard, open a CSV file as a database and look around the sample CRM. After these three pages you know the basics.
 
 <!-- guide:pages -->
 
-- **[Install WidgetBase](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/install.md)** — Install and enable the plugin, and see your CSV files appear.
-- **[Your first database](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/first-database.md)** — Open a CSV or start from a template, add records and set up fields.
-- **[The sample CRM](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/sample-vault.md)** — A ready-made vault with customers, products, orders, support tickets and a dashboard.
+- **[Install CSV Dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/install.md)** — Install and enable the plugin, and see your CSV files appear.
+- **[Your first database](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/first-database.md)** — Open a CSV or start from a template, add records and set up fields.
+- **[The sample CRM](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md)** — A ready-made vault with customers, products, orders, support tickets and a dashboard.
 
 <!-- /guide:pages -->
 
@@ -23,8 +23,8 @@ Install WidgetBase, open a CSV file as a database and look around the sample CRM
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md"><b>User Guide</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/install.md"><b>Install WidgetBase</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md"><b>User Guide</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/install.md"><b>Install CSV Dashboard</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

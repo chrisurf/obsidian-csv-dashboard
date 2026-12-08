@@ -18,9 +18,9 @@ import {
   DEFAULT_SETTINGS,
   VIEW_TYPE_DASHBOARD,
   VIEW_TYPE_DATABASE,
-  WidgetBaseSettings,
+  CsvDashboardSettings,
 } from "./settings/settings";
-import { WidgetBaseSettingTab } from "./settings/SettingTab";
+import { CsvDashboardSettingTab } from "./settings/SettingTab";
 import { NewDatabaseModal, TEMPLATE_TYPES } from "./ui/NewDatabaseModal";
 import { FieldType } from "./schema/types";
 import { DatabaseView } from "./views/DatabaseView";
@@ -37,8 +37,8 @@ export interface OpenOptions {
   newLeaf?: boolean;
 }
 
-export default class WidgetBasePlugin extends Plugin {
-  settings: WidgetBaseSettings = { ...DEFAULT_SETTINGS };
+export default class CsvDashboardPlugin extends Plugin {
+  settings: CsvDashboardSettings = { ...DEFAULT_SETTINGS };
   store!: DatabaseStore;
 
   async onload(): Promise<void> {
@@ -47,18 +47,18 @@ export default class WidgetBasePlugin extends Plugin {
 
     this.registerView(VIEW_TYPE_DATABASE, (leaf) => new DatabaseView(leaf, this));
     try {
-      // Shows CSV files in the explorer and opens them with WidgetBase.
+      // Shows CSV files in the explorer and opens them with CSV Dashboard.
       this.registerExtensions(["csv"], VIEW_TYPE_DATABASE);
     } catch {
       new Notice(
-        "WidgetBase: another plugin already opens CSV files. Use “Open as database” from the file menu.",
+        "CSV Dashboard: another plugin already opens CSV files. Use “Open as database” from the file menu.",
       );
     }
 
     registerDashboards(this);
     this.registerMenus();
     this.registerCommands();
-    this.addSettingTab(new WidgetBaseSettingTab(this.app, this));
+    this.addSettingTab(new CsvDashboardSettingTab(this.app, this));
 
     this.app.workspace.onLayoutReady(() => {
       if (this.settings.autoStoreSchemaInAllFiles) void this.storeSchemaInAllFiles();
@@ -70,7 +70,7 @@ export default class WidgetBasePlugin extends Plugin {
   async loadSettings(): Promise<void> {
     this.settings = {
       ...DEFAULT_SETTINGS,
-      ...((await this.loadData()) as Partial<WidgetBaseSettings>),
+      ...((await this.loadData()) as Partial<CsvDashboardSettings>),
     };
   }
 
@@ -316,6 +316,6 @@ export default class WidgetBasePlugin extends Plugin {
       count++;
     }
     if (report)
-      new Notice(`WidgetBase stored the schema in ${count} CSV file${count === 1 ? "" : "s"}.`);
+      new Notice(`CSV Dashboard stored the schema in ${count} CSV file${count === 1 ? "" : "s"}.`);
   }
 }

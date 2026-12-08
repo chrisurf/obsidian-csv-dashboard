@@ -71,17 +71,17 @@ export class TableRenderer {
     this.fields = db.schema.fields.filter((f) => f.visible.table);
     this.order = this.sortedRows();
 
-    this.scroller = parent.createDiv({ cls: "wb-table-scroll" });
-    const table = this.scroller.createEl("table", { cls: "wb-table" });
+    this.scroller = parent.createDiv({ cls: "csvd-table-scroll" });
+    const table = this.scroller.createEl("table", { cls: "csvd-table" });
     const head = table.createEl("thead").createEl("tr");
-    head.createEl("th", { cls: "wb-th-num", text: "#" });
+    head.createEl("th", { cls: "csvd-th-num", text: "#" });
     for (const f of this.fields) {
-      const th = head.createEl("th", { cls: `wb-th wb-type-${f.type}` });
-      const inner = th.createDiv({ cls: "wb-th-inner" });
-      setIcon(inner.createSpan({ cls: "wb-th-icon" }), TYPE_INFO[f.type].icon);
-      inner.createSpan({ cls: "wb-th-label", text: fieldLabel(f) });
+      const th = head.createEl("th", { cls: `csvd-th csvd-type-${f.type}` });
+      const inner = th.createDiv({ cls: "csvd-th-inner" });
+      setIcon(inner.createSpan({ cls: "csvd-th-icon" }), TYPE_INFO[f.type].icon);
+      inner.createSpan({ cls: "csvd-th-label", text: fieldLabel(f) });
       const sort = this.host.sort?.key === f.key ? this.host.sort.dir : null;
-      const ind = inner.createSpan({ cls: "wb-th-sort" });
+      const ind = inner.createSpan({ cls: "csvd-th-sort" });
       if (sort) setIcon(ind, sort === "asc" ? "arrow-up" : "arrow-down");
       th.toggleClass("is-sorted", !!sort);
       th.setAttr(
@@ -97,14 +97,14 @@ export class TableRenderer {
     this.rendered = 0;
     this.renderMore();
 
-    const foot = parent.createDiv({ cls: "wb-table-foot" });
-    const add = foot.createEl("button", { cls: "wb-table-add", attr: { type: "button" } });
+    const foot = parent.createDiv({ cls: "csvd-table-foot" });
+    const add = foot.createEl("button", { cls: "csvd-table-add", attr: { type: "button" } });
     setIcon(add.createSpan(), "plus");
     add.createSpan({ text: `New ${db.schema.recordName?.toLowerCase() ?? "record"}` });
     add.addEventListener("click", () => this.host.add());
     const shown = this.order.length;
     foot.createSpan({
-      cls: "wb-table-count",
+      cls: "csvd-table-count",
       text: this.host.filter
         ? `${shown} of ${db.size} records`
         : `${db.size} ${db.size === 1 ? "record" : "records"}`,
@@ -135,7 +135,7 @@ export class TableRenderer {
     this.rendered = end;
     this.observer?.disconnect();
     if (this.rendered < this.order.length) {
-      const sentinel = this.tbody.createEl("tr", { cls: "wb-sentinel" });
+      const sentinel = this.tbody.createEl("tr", { cls: "csvd-sentinel" });
       sentinel.createEl("td", {
         attr: { colspan: String(this.fields.length + 1) },
         text: "Loading more…",
@@ -151,15 +151,15 @@ export class TableRenderer {
   }
 
   private renderRow(row: number): HTMLElement {
-    const tr = this.tbody.createEl("tr", { cls: "wb-tr" });
+    const tr = this.tbody.createEl("tr", { cls: "csvd-tr" });
     tr.dataset.row = String(row);
     tr.toggleClass("is-match", this.host.matches.has(row));
     tr.toggleClass("is-focused", this.host.focusRow === row);
 
-    const num = tr.createEl("td", { cls: "wb-td-num" });
-    num.createSpan({ cls: "wb-row-num", text: String(row + 1) });
+    const num = tr.createEl("td", { cls: "csvd-td-num" });
+    num.createSpan({ cls: "csvd-row-num", text: String(row + 1) });
     const open = num.createEl("button", {
-      cls: "wb-row-open clickable-icon",
+      cls: "csvd-row-open clickable-icon",
       attr: { "aria-label": "Open record", type: "button" },
     });
     setIcon(open, "maximize-2");
@@ -169,7 +169,7 @@ export class TableRenderer {
     });
 
     for (const f of this.fields) {
-      const td = tr.createEl("td", { cls: `wb-td wb-type-${f.type}` });
+      const td = tr.createEl("td", { cls: `csvd-td csvd-type-${f.type}` });
       td.dataset.key = f.key;
       this.paintCell(td, row, f);
       td.addEventListener("click", () => this.onCellClick(td, row, f));
@@ -189,7 +189,7 @@ export class TableRenderer {
       const b = fieldBoolean(v, f) ?? false;
       const box = td.createEl("input", {
         type: "checkbox",
-        cls: "wb-checkbox",
+        cls: "csvd-checkbox",
         attr: { "aria-label": fieldLabel(f) },
       });
       box.checked = b;
@@ -199,7 +199,7 @@ export class TableRenderer {
       });
       return;
     }
-    const inner = td.createDiv({ cls: "wb-td-inner" });
+    const inner = td.createDiv({ cls: "csvd-td-inner" });
     renderValue(this.ctx, inner, f, v, { compact: true });
   }
 
@@ -222,7 +222,7 @@ export class TableRenderer {
     }
     td.addClass("is-editing");
     td.empty();
-    const errorEl = createDiv({ cls: "wb-cell-error" });
+    const errorEl = createDiv({ cls: "csvd-cell-error" });
     let done = false;
     const finish = () => {
       if (done) return;
@@ -300,7 +300,7 @@ export class TableRenderer {
     const index = this.order.indexOf(row);
     if (index < 0) return;
     while (this.rendered <= index) {
-      this.tbody.querySelector(".wb-sentinel")?.remove();
+      this.tbody.querySelector(".csvd-sentinel")?.remove();
       this.renderMore();
     }
     this.tbody.querySelectorAll(".is-focused").forEach((el) => el.removeClass("is-focused"));
@@ -312,7 +312,7 @@ export class TableRenderer {
 
   /** Re-paints the matches without rebuilding the table. */
   markMatches(matches: Set<number>): void {
-    this.tbody.querySelectorAll<HTMLElement>("tr.wb-tr").forEach((tr) => {
+    this.tbody.querySelectorAll<HTMLElement>("tr.csvd-tr").forEach((tr) => {
       tr.toggleClass("is-match", matches.has(Number(tr.dataset.row)));
     });
   }

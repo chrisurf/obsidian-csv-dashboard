@@ -30,7 +30,7 @@ export function applyDraft(db: Database, draft: SchemaDraft): void {
   );
   const temp = new Map<number, string>();
   renames.forEach((d, i) => {
-    let t = `__wb_rename_${i}`;
+    let t = `__csvd_rename_${i}`;
     while (db.header.includes(t)) t += "_";
     db.renameColumn(d.origKey, t);
     temp.set(d.uid, t);

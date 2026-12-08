@@ -4,17 +4,17 @@
  */
 
 import { App, TAbstractFile, TFile, WorkspaceLeaf } from "obsidian";
-import { DASHBOARD_KEY, DASHBOARD_VALUE, VIEW_TYPE_DASHBOARD } from "../settings/settings";
+import { DASHBOARD_KEY, VIEW_TYPE_DASHBOARD, isDashboardValue } from "../settings/settings";
 
 /** Files the user chose to see as a note, per leaf. */
 const noteChoice = new WeakMap<WorkspaceLeaf, Set<string>>();
 
-/** True for Markdown notes with `widgetbase: dashboard` in the frontmatter. */
+/** True for Markdown notes with `csv-dashboard: true` in the frontmatter. */
 export function isDashboardFile(app: App, file: TAbstractFile | null | undefined): file is TFile {
   if (!(file instanceof TFile) || file.extension.toLowerCase() !== "md") return false;
   const value: unknown = app.metadataCache.getFileCache(file)?.frontmatter?.[DASHBOARD_KEY];
   const values = Array.isArray(value) ? (value as unknown[]) : [value];
-  return values.some((v) => typeof v === "string" && v.trim().toLowerCase() === DASHBOARD_VALUE);
+  return values.some(isDashboardValue);
 }
 
 export function choseNote(leaf: WorkspaceLeaf, path: string): boolean {

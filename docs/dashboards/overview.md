@@ -1,16 +1,16 @@
 <!-- guide:header -->
 
-[🏠 User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/getting-started/README.md) · [Views](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/views/README.md) · [Fields and relations](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/fields/README.md) · **[Dashboards](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/README.md)** · [Customizing](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/help/README.md)
+[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md) · [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md) · [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) · **[Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md)** · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
 
-📍 [User Guide](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/README.md) › [Dashboards](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/README.md) › **How dashboards work**
+📍 [User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) › [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) › **How dashboards work**
 
 <!-- /guide:header -->
 
 # How dashboards work
 
-A dashboard is an ordinary Markdown note. Add one property to its frontmatter and WidgetBase shows it as tiles for your databases, numbers, charts and lists — always up to date.
+A dashboard is an ordinary Markdown note. Add one property to its frontmatter and CSV Dashboard shows it as tiles for your databases, numbers, charts and lists — always up to date.
 
-![The dashboard of the sample CRM: database tiles and the first widgets](https://raw.githubusercontent.com/chrisurf/obsidian-widgets/main/docs/images/dashboard.png)
+![The dashboard of the sample CRM: database tiles and the first widgets](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard.png)
 
 ## Make a note a dashboard
 
@@ -18,17 +18,17 @@ Put this at the very top of a note:
 
 ```markdown
 ---
-widgetbase: dashboard
+csv-dashboard: true
 ---
 ```
 
-The next time you open the note, it opens as a dashboard. The quickest way to get a complete one is [Create a dashboard](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/create-a-dashboard.md).
+The next time you open the note, it opens as a dashboard. The quickest way to get a complete one is [Create a dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/create-a-dashboard.md).
 
 ## A small example
 
 ```markdown
 ---
-widgetbase: dashboard
+csv-dashboard: true
 ---
 
 # Sample CRM
@@ -64,15 +64,15 @@ A Markdown table that links to CSV files becomes a row of tiles. Each tile shows
 | **Open as**  | What a click on the tile opens: `card`, `table` or `form`.        |
 | **Icon**     | A [Lucide](https://lucide.dev/icons/) icon name, such as `users`. |
 
-Only the **File** column is needed. Without a name, the file name is used; without _Open as_, the view from the [settings](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/settings.md#views); without an icon, the database's own icon.
+Only the **File** column is needed. Without a name, the file name is used; without _Open as_, the view from the [settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#views); without an icon, the database's own icon.
 
 Hold **Ctrl** (**Cmd** on a Mac) while clicking to open the database in a new tab.
 
 ## Widgets
 
-Widgets are written as **callouts**: `> [!metric]`, `> [!chart]`, `> [!list]` and `> [!progress]`, followed by a title and a list of settings. The [widget reference](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/widgets.md) lists them all.
+Widgets are written as **callouts**: `> [!metric]`, `> [!chart]`, `> [!list]` and `> [!progress]`, followed by a title and a list of settings. The [widget reference](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) lists them all.
 
-![Charts, a progress bar and a list of the latest orders](https://raw.githubusercontent.com/chrisurf/obsidian-widgets/main/docs/images/dashboard-widgets.png)
+![Charts, a progress bar and a list of the latest orders](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-widgets.png)
 
 Click a row in a list to open that record; the table icon on a list opens the whole database.
 
@@ -84,11 +84,11 @@ The same file is a dashboard and a note at once.
 - In the note, select the **dashboard icon** at the top (_Open as dashboard_) to go back.
 - The command _Toggle dashboard and note view_ switches either way.
 
-In the normal note view, the widgets stay readable callouts and the database table stays a table — so the note still makes sense if WidgetBase isn't installed.
+In the normal note view, the widgets stay readable callouts and the database table stays a table — so the note still makes sense if CSV Dashboard isn't installed.
 
-![The same dashboard in Obsidian's normal note view](https://raw.githubusercontent.com/chrisurf/obsidian-widgets/main/docs/images/dashboard-as-note.png)
+![The same dashboard in Obsidian's normal note view](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-as-note.png)
 
-Prefer to open dashboards as notes? Turn off **Open dashboards as dashboards** in the [settings](https://github.com/chrisurf/obsidian-widgets/blob/main/docs/customizing/settings.md#views).
+Prefer to open dashboards as notes? Turn off **Open dashboards as dashboards** in the [settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#views).
 
 ## Always up to date
 
@@ -103,8 +103,8 @@ A widget that can't be shown — a missing `source`, a file that doesn't exist, 
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/README.md"><b>Dashboards</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-widgets/blob/main/docs/dashboards/widgets.md"><b>Widget reference</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md"><b>Dashboards</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md"><b>Widget reference</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->
