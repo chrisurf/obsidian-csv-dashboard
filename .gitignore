@@ -61,3 +61,6 @@ styles.css
 
 # Sandbox vault used for manual testing (sample data is generated)
 test/vaults/*/.obsidian/plugins/
+
+# Agent worktrees and local Claude files
+.claude/
