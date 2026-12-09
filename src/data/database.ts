@@ -225,6 +225,9 @@ export class Database {
     }
     if (this.schema.table?.sort?.key === from) this.schema.table.sort.key = to;
     renameFilterKey(this.schema.filter, from, to);
+    for (const lf of this.schema.fields) {
+      if (lf.lookup?.relation === from) lf.lookup.relation = to;
+    }
   }
 
   removeColumn(key: string): void {

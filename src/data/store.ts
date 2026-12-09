@@ -7,6 +7,15 @@
 import { TAbstractFile, TFile, TFolder, debounce } from "obsidian";
 import type CsvDashboardPlugin from "../plugin";
 import { DetectOptions } from "../schema/detect";
+import { readSchemaLine, replaceSchemaLine } from "../schema/header";
+import {
+  fileNameOf,
+  folderOf,
+  moveSchema,
+  relationTargetPath,
+  retargetSchema,
+} from "../schema/relations";
+import { DatabaseSchema } from "../schema/types";
 import { Database } from "./database";
 
 type Listener = (path: string) => void;
@@ -15,6 +24,8 @@ export class DatabaseStore {
   private cache = new Map<string, { mtime: number; db: Database }>();
   /** IDs of databases, read for relation detection only (no relations of their own). */
   private idCache = new Map<string, { mtime: number; ids: string[] | null }>();
+  /** Relation targets stored in a file's schema line, for finding linking databases. */
+  private targetCache = new Map<string, { mtime: number; targets: string[] }>();
   private listeners = new Set<Listener>();
 
   constructor(private plugin: CsvDashboardPlugin) {
@@ -31,7 +42,9 @@ export class DatabaseStore {
     plugin.registerEvent(
       vault.on("rename", (f, old) => {
         this.cache.delete(old);
+        this.targetCache.delete(old);
         changed(f);
+        if (f instanceof TFile && isCsv(f)) void this.relinkAfterRename(f, old);
       }),
     );
   }
@@ -92,7 +105,110 @@ export class DatabaseStore {
       if (abs instanceof TFile) return abs;
     }
     const linked = this.app.metadataCache.getFirstLinkpathDest(name, sourcePath);
-    return linked ?? null;
+    if (linked) return linked;
+    // A vault path that no longer exists: the file may have moved.
+    if (name.includes("/"))
+      return this.app.metadataCache.getFirstLinkpathDest(fileNameOf(name), sourcePath) ?? null;
+    return null;
+  }
+
+  /**
+   * The CSV a relation target points to, seen from the database at `from`:
+   * a file name in its folder or a vault path (see `relations.ts`), with the
+   * looser `resolve` as fallback for older or moved targets.
+   */
+  resolveRelation(from: TFile | string, target: string): TFile | null {
+    const sourcePath = typeof from === "string" ? from : from.path;
+    const path = relationTargetPath(sourcePath, target);
+    if (!path) return null;
+    const exact = this.app.vault.getAbstractFileByPath(path);
+    if (exact instanceof TFile) return exact;
+    const found = this.resolve(sourcePath, target);
+    return found && isCsv(found) ? found : null;
+  }
+
+  /** CSV files the relation fields of `db` (stored at `file`) point to. */
+  relationFiles(file: TFile, db: Database): TFile[] {
+    const out = new Map<string, TFile>();
+    for (const f of db.schema.fields) {
+      if (f.type !== "relation" || !f.relation?.target) continue;
+      const t = this.resolveRelation(file, f.relation.target);
+      if (t && t.path !== file.path) out.set(t.path, t);
+    }
+    return [...out.values()];
+  }
+
+  /** Relation targets stored in the schema line of a CSV (cached by mtime). */
+  private async storedTargets(file: TFile): Promise<string[]> {
+    const hit = this.targetCache.get(file.path);
+    if (hit?.mtime === file.stat.mtime) return hit.targets;
+    let targets: string[] = [];
+    try {
+      const schema = readSchemaLine(await this.app.vault.cachedRead(file));
+      targets = (schema?.fields ?? [])
+        .filter((f) => f.type === "relation" && !!f.relation?.target)
+        .map((f) => f.relation?.target ?? "");
+    } catch {
+      targets = [];
+    }
+    this.targetCache.set(file.path, { mtime: file.stat.mtime, targets });
+    return targets;
+  }
+
+  /** Whether the CSV at `path` stores a relation to `target`. */
+  async linksTo(path: string, target: TFile): Promise<boolean> {
+    const file = this.app.vault.getAbstractFileByPath(path);
+    if (!isCsv(file) || file.path === target.path) return false;
+    const targets = await this.storedTargets(file);
+    return targets.some((t) => this.resolveRelation(file, t)?.path === target.path);
+  }
+
+  /**
+   * Databases in other folders with a relation to `file`. Only stored schemas
+   * count: automatic detection links within a folder.
+   */
+  async linkingFiles(file: TFile): Promise<TFile[]> {
+    const folder = folderOf(file.path);
+    const out: TFile[] = [];
+    for (const f of this.allCsvFiles()) {
+      if (folderOf(f.path) === folder) continue;
+      if (await this.linksTo(f.path, file)) out.push(f);
+    }
+    return out;
+  }
+
+  /**
+   * A CSV was renamed or moved. Relations pointing to it — and, when it moved
+   * to another folder, its own relations — are updated so they keep working.
+   * Only schema lines change: the records of no file are rewritten.
+   */
+  private async relinkAfterRename(file: TFile, oldPath: string): Promise<void> {
+    const exists = (p: string) => this.app.vault.getAbstractFileByPath(p) instanceof TFile;
+    for (const f of this.allCsvFiles()) {
+      const self = f.path === file.path;
+      if (!self && !(await this.storedTargets(f)).length) continue;
+      const update = (schema: DatabaseSchema) =>
+        self
+          ? moveSchema(schema, oldPath, file.path, exists)
+          : retargetSchema(schema, f.path, oldPath, file.path);
+      const view = this.plugin.openDatabaseViews().find((v) => v.file?.path === f.path && v.db);
+      try {
+        if (view?.db) {
+          if (view.db.schemaStored && update(view.db.schema)) view.replaceDatabase(view.db);
+          continue;
+        }
+        // Look first, so files that don't change are not written at all.
+        const stored = readSchemaLine(await this.app.vault.cachedRead(f));
+        if (!stored || !update(stored)) continue;
+        await this.app.vault.process(f, (text) => {
+          const schema = readSchemaLine(text);
+          if (!schema || !update(schema)) return text;
+          return replaceSchemaLine(text, schema) ?? text;
+        });
+      } catch (e) {
+        console.error("CSV Dashboard: could not update relations in", f.path, e);
+      }
+    }
   }
 
   /** Reads a database; an open view's in-memory state wins over the file. */

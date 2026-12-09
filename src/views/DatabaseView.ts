@@ -13,6 +13,7 @@ import {
   Scope,
   setIcon,
   TextFileView,
+  TFile,
   ViewStateResult,
   WorkspaceLeaf,
 } from "obsidian";
@@ -28,6 +29,8 @@ import {
   setColumnCondition,
 } from "../data/filter";
 import { isCsv } from "../data/store";
+import { folderOf } from "../schema/relations";
+import { createRecordInModal } from "../ui/NewRecordModal";
 import type CsvDashboardPlugin from "../plugin";
 import { FormatContext } from "../schema/format";
 import { FieldSchema, fieldLabel, RecordFilter, TYPE_INFO, ViewMode } from "../schema/types";
@@ -37,7 +40,7 @@ import { confirm } from "../ui/ConfirmModal";
 import { renderNavigator } from "../ui/RecordNavigator";
 import { SearchBar } from "../ui/SearchBar";
 import { renderCard, renderEmpty } from "./CardRenderer";
-import { Backlink, RelatedDatabase, ViewContext } from "./context";
+import { Backlink, RelatedDatabase, resolveLookup, ViewContext } from "./context";
 import { renderFilterBar } from "./FilterBar";
 import { FilterPopover } from "./FilterPopover";
 import { FormRenderer } from "./FormRenderer";
@@ -132,8 +135,7 @@ export class DatabaseView extends TextFileView {
     this.bodyEl = this.contentEl.createDiv({ cls: "csvd-body" });
     this.footerEl = this.contentEl.createDiv({ cls: "csvd-footer" });
     this.unsubscribe = this.plugin.store.onChange((path) => {
-      if (this.file && path !== this.file.path && this.isRelatedPath(path))
-        void this.loadRelated(true);
+      void this.onStoreChange(path);
     });
     this.contentEl.addEventListener("keydown", (e) => this.onKey(e));
     await super.onOpen();
@@ -232,22 +234,37 @@ export class DatabaseView extends TextFileView {
 
   // --- Related databases ------------------------------------------------------------
 
-  private isRelatedPath(path: string): boolean {
-    const parent = this.file?.parent?.path ?? "";
-    const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
-    return folder === (parent === "/" ? "" : parent);
+  /** Another database changed: reload related ones when it is (or became) one. */
+  private async onStoreChange(path: string): Promise<void> {
+    const file = this.file;
+    if (!file || path === file.path) return;
+    const sameFolder = folderOf(path) === folderOf(file.path);
+    if (sameFolder || this.related.has(path) || (await this.plugin.store.linksTo(path, file)))
+      void this.loadRelated(true);
   }
 
+  /**
+   * Loads the databases this one is linked with: the others in its folder,
+   * the targets of its relations (any folder) and databases in other folders
+   * whose relations target it. Keyed by vault path.
+   */
   private async loadRelated(rerender: boolean): Promise<void> {
-    if (!this.file) return;
+    const file = this.file;
+    if (!file) return;
+    const store = this.plugin.store;
+    const files = new Map<string, TFile>();
+    for (const f of store.siblingFiles(file)) files.set(f.path, f);
+    if (this.db) for (const f of store.relationFiles(file, this.db)) files.set(f.path, f);
+    for (const f of await store.linkingFiles(file)) files.set(f.path, f);
     const next = new Map<string, RelatedDatabase>();
-    for (const f of this.plugin.store.siblingFiles(this.file)) {
+    for (const f of files.values()) {
       try {
-        next.set(f.name, { file: f, db: await this.plugin.store.load(f) });
+        next.set(f.path, { file: f, db: await store.load(f) });
       } catch {
         // Unreadable files are simply not offered as relations.
       }
     }
+    if (this.file !== file) return;
     this.related = next;
     this.titleMaps.clear();
     const needs =
@@ -255,13 +272,24 @@ export class DatabaseView extends TextFileView {
     if ((rerender || needs) && !this.isTyping()) this.render();
   }
 
+  /** A related database by relation target, seen from this file. */
+  private relatedFor(target: string): RelatedDatabase | null {
+    const file = this.file;
+    if (!file || !this.db) return null;
+    const f = this.plugin.store.resolveRelation(file, target);
+    if (!f) return null;
+    if (f.path === file.path) return { file, db: this.db };
+    return this.related.get(f.path) ?? null;
+  }
+
   private backlinks(): Backlink[] {
-    if (!this.file) return [];
-    const name = this.file.name;
+    const me = this.file;
+    if (!me) return [];
     const out: Backlink[] = [];
     for (const { file, db } of this.related.values()) {
       for (const field of db.schema.fields) {
-        if (field.type === "relation" && field.relation?.target === name)
+        const target = field.type === "relation" ? field.relation?.target : undefined;
+        if (target && this.plugin.store.resolveRelation(file, target)?.path === me.path)
           out.push({ file, db, field });
       }
     }
@@ -271,18 +299,18 @@ export class DatabaseView extends TextFileView {
   private context(): ViewContext | null {
     if (!this.db || !this.file) return null;
     const file = this.file;
+    const db = this.db;
+    const related = (target: string) => this.relatedFor(target);
     return {
       app: this.app,
       plugin: this.plugin,
       component: this,
       file,
-      db: this.db,
+      db,
       fmt: this.plugin.formatContext(),
-      related: (target) => {
-        if (target === file.name) return { file, db: this.db as Database };
-        return this.related.get(target) ?? null;
-      },
+      related,
       backlinks: () => this.backlinks(),
+      lookup: (field, values) => resolveLookup(db, related, field, values),
       openRecord: (f, id, mode) => {
         if (f.path === file.path) void this.showRecord(this.db?.rowById(id) ?? -1, mode);
         else void this.plugin.openDatabase(f, { mode, record: id });
@@ -294,6 +322,14 @@ export class DatabaseView extends TextFileView {
           prefill,
           newLeaf: false,
         });
+      },
+      createLinkedRecord: async (target, title) => {
+        const id = await createRecordInModal(this.plugin, target.file, target.db, title);
+        // The input links the record right after this resolves; then show the
+        // form again, in case it was redrawn while the modal was open. The
+        // draft is kept in the view, so nothing typed is lost.
+        if (id) window.setTimeout(() => this.render(), 0);
+        return id;
       },
     };
   }
@@ -466,7 +502,7 @@ export class DatabaseView extends TextFileView {
       ...fmt,
       relationTitle: (field, id) => {
         const target = field.relation?.target;
-        const rel = target ? this.related.get(target) : undefined;
+        const rel = target ? this.relatedFor(target) : null;
         if (!rel) return undefined;
         const row = rel.db.rowById(id);
         return row < 0 ? undefined : rel.db.title(row, fmt, field.relation?.displayField);

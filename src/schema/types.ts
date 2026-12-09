@@ -27,6 +27,7 @@ export const FIELD_TYPES = [
   "file",
   "relation",
   "id",
+  "lookup",
 ] as const;
 
 export type FieldType = (typeof FIELD_TYPES)[number];
@@ -47,7 +48,11 @@ export interface ChoiceOption {
 }
 
 export interface RelationOptions {
-  /** File name of the target CSV in the same folder, e.g. "Customers.csv". */
+  /**
+   * The target CSV: its file name when it is in the same folder
+   * ("Customers.csv"), else its vault path ("CRM/Customers.csv"). See
+   * `relations.ts`.
+   */
   target: string;
   /** Field of the target shown for a linked record; its title field if unset. */
   displayField?: string;
@@ -100,6 +105,23 @@ export interface FieldSchema {
   allowNew?: boolean;
 
   relation?: RelationOptions;
+  lookup?: LookupOptions;
+}
+
+// --- Lookup fields -------------------------------------------------------------
+// A lookup shows a value of the record linked through a relation field. It is
+// virtual: it lives only in the schema, never in the CSV header or rows.
+
+export interface LookupOptions {
+  /** Key of the relation field of this database. */
+  relation: string;
+  /** Key of the field of the linked database whose value is shown. */
+  field: string;
+}
+
+/** Fields without a column in the file (lookups). */
+export function isVirtualField(field: Pick<FieldSchema, "type">): boolean {
+  return field.type === "lookup";
 }
 
 export interface LayoutItem {
@@ -268,6 +290,7 @@ export const TYPE_INFO: Record<FieldType, TypeInfo> = {
   file: { label: "File", icon: "paperclip", width: 6 },
   relation: { label: "Relation", icon: "link-2", width: 6 },
   id: { label: "ID", icon: "key-round", width: 4 },
+  lookup: { label: "Lookup", icon: "scan-search", width: 6 },
 };
 
 export const MEDIA_TYPES: FieldType[] = ["image", "audio", "video", "file"];

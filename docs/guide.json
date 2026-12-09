@@ -80,7 +80,7 @@
         {
           "file": "field-types.md",
           "title": "Field types",
-          "description": "All 22 types, from text and currency to choice, rating and relation."
+          "description": "All 23 types, from text and currency to choice, rating, relation and lookup."
         },
         {
           "file": "configure-fields.md",

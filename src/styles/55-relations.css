@@ -1,0 +1,66 @@
+/* --- Relations: link and create buttons --- */
+.csvd-relation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.csvd-relation-new {
+  color: var(--text-muted);
+}
+
+.csvd-record-create {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* --- Lookup fields: values of the linked record --- */
+.csvd-lookup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.csvd-lookup.is-several .csvd-lookup-item:not(:last-child)::after {
+  content: "·";
+  margin-left: 8px;
+  color: var(--text-faint);
+}
+
+.csvd-td .csvd-lookup {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.csvd-lookup-input {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+/* --- New linked record (modal) --- */
+.csvd-new-record-hint {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  margin-bottom: var(--size-4-3);
+}
+
+.csvd-new-record-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-3);
+}
+
+.csvd-new-record-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-1);
+  min-width: 0;
+}
+
+.csvd-new-record .modal-button-container {
+  flex-wrap: wrap;
+}

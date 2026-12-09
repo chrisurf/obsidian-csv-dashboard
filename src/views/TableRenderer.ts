@@ -7,7 +7,8 @@
 import { Menu, Platform, setIcon } from "obsidian";
 import { compareValues, fieldBoolean, sortValue, storeBoolean } from "../schema/format";
 import { FieldSchema, fieldLabel, TYPE_INFO } from "../schema/types";
-import { renderValue } from "../ui/display";
+import { lookupSortValue } from "../data/lookup";
+import { renderLookup, renderValue } from "../ui/display";
 import { createFieldInput } from "../ui/fieldInput";
 import { ViewContext } from "./context";
 
@@ -143,7 +144,13 @@ export class TableRenderer {
     const sort = this.host.sort;
     const field = sort ? db.field(sort.key) : undefined;
     if (sort && field) {
-      const keyed = rows.map((r) => ({ r, v: sortValue(db.get(r, field.key), field) }));
+      const keyed = rows.map((r) => ({
+        r,
+        v:
+          field.type === "lookup"
+            ? lookupSortValue(this.ctx.lookup(field, db.rows[r] ?? []))
+            : sortValue(db.get(r, field.key), field),
+      }));
       keyed.sort((a, b) => {
         const c = compareValues(a.v, b.v);
         return sort.dir === "asc" ? c : -c;
@@ -228,7 +235,9 @@ export class TableRenderer {
       return;
     }
     const inner = td.createDiv({ cls: "csvd-td-inner" });
-    renderValue(this.ctx, inner, f, v, { compact: true });
+    if (f.type === "lookup")
+      renderLookup(this.ctx, inner, f, this.ctx.db.rows[row] ?? [], { compact: true });
+    else renderValue(this.ctx, inner, f, v, { compact: true });
   }
 
   private onCellClick(td: HTMLElement, row: number, f: FieldSchema): void {
@@ -243,7 +252,7 @@ export class TableRenderer {
   }
 
   private startEdit(td: HTMLElement, row: number, f: FieldSchema): void {
-    if (f.readonly || f.type === "id" || f.type === "boolean") return;
+    if (f.readonly || f.type === "id" || f.type === "boolean" || f.type === "lookup") return;
     if (!INLINE.has(f.type)) {
       this.host.open(row, "form");
       return;

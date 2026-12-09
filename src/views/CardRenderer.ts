@@ -4,7 +4,7 @@
  */
 
 import { setIcon } from "obsidian";
-import { renderChip, renderValue } from "../ui/display";
+import { hasLookupValue, renderChip, renderLookup, renderValue } from "../ui/display";
 import { renderMedia } from "../ui/media";
 import { hiddenFieldKeys, sectionVisible } from "../schema/conditions";
 import { displayValue, splitList } from "../schema/format";
@@ -80,7 +80,11 @@ export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): 
     const items = section.items
       .map((it) => ({ it, f: db.field(it.key) }))
       .filter(({ f }) => f && f.visible.card && !skip.has(f.key) && f.type !== "select")
-      .filter(({ f }) => db.get(row, f!.key).trim() !== "" || f!.type === "boolean");
+      .filter(({ f }) =>
+        f!.type === "lookup"
+          ? hasLookupValue(ctx, f!, db.rows[row] ?? [])
+          : db.get(row, f!.key).trim() !== "" || f!.type === "boolean",
+      );
     if (items.length === 0) continue;
     const sec = card.createDiv({ cls: "csvd-card-section" });
     if (section.title) sec.createDiv({ cls: "csvd-section-title", text: section.title });
@@ -93,7 +97,8 @@ export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): 
       cell.setCssProps({ "--csvd-span": String(media ? 12 : it.width) });
       cell.createDiv({ cls: "csvd-label", text: fieldLabel(field) });
       const value = cell.createDiv({ cls: "csvd-value" });
-      renderValue(ctx, value, field, db.get(row, field.key));
+      if (field.type === "lookup") renderLookup(ctx, value, field, db.rows[row] ?? []);
+      else renderValue(ctx, value, field, db.get(row, field.key));
     }
   }
 

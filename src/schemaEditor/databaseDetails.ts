@@ -3,7 +3,7 @@
  */
 
 import { DropdownComponent, setIcon, Setting } from "obsidian";
-import { fieldLabel } from "../schema/types";
+import { fieldLabel, isVirtualField } from "../schema/types";
 import { notice, textInput } from "./controls";
 import { addIdField, DraftField, DraftSettings, findField, restoreField } from "./draft";
 import { EditorHost } from "./host";
@@ -78,7 +78,8 @@ export function renderDatabaseDetails(host: EditorHost, el: HTMLElement): void {
 
   // --- Special fields -----------------------------------------------------------
   new Setting(el).setName("Special fields").setHeading();
-  const fields = host.draft.fields;
+  // Lookups have no column, so they can't name or identify a record.
+  const fields = host.draft.fields.filter((d) => !isVirtualField(d.field));
 
   const fieldDropdown = (
     d: DropdownComponent,

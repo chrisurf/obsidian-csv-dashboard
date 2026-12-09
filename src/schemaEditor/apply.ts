@@ -5,6 +5,7 @@
 
 import type { Database } from "../data/database";
 import { normalizeLayout } from "../schema/detect";
+import { isVirtualField } from "../schema/types";
 import { DraftField, SchemaDraft, cloneJson, settingKeys } from "./draft";
 
 const trimmed = (s?: string) => (s?.trim() ? s.trim() : undefined);
@@ -45,19 +46,42 @@ export function applyDraft(db: Database, draft: SchemaDraft): void {
   }
   if (widths) Object.assign(widths, movedWidths);
 
+  // Lookups have no column: a rename only moves their layout place. Lookups
+  // follow renamed relation fields.
+  const renamed = new Map(
+    draft.fields
+      .filter((d) => d.origKey !== null && d.origKey !== d.field.key)
+      .map((d) => [d.origKey as string, d.field.key]),
+  );
+  const currentKeys = new Set(draft.fields.map((d) => d.field.key));
+  for (const d of draft.fields) {
+    if (!isVirtualField(d.field)) continue;
+    if (d.origKey !== null && d.origKey !== d.field.key) {
+      for (const s of db.schema.layout.sections)
+        for (const it of s.items) if (it.key === d.origKey) it.key = d.field.key;
+    }
+    const lookup = d.field.lookup;
+    const to = lookup ? renamed.get(lookup.relation) : undefined;
+    if (lookup && to && !currentKeys.has(lookup.relation)) lookup.relation = to;
+  }
+
   // 3. Added columns (an ID column goes first and is numbered).
   for (const d of draft.fields) {
-    if (d.origKey !== null || db.header.includes(d.field.key)) continue;
+    if (d.origKey !== null || isVirtualField(d.field) || db.header.includes(d.field.key)) continue;
     if (d.idColumn) db.addIdColumn(d.field.key);
     else db.addColumn(cloneJson(d.field));
   }
 
-  // 4. Fields in list order; every column of the file keeps a field.
+  // 4. Fields in list order; every column of the file keeps a field, lookups
+  // stay without one.
   const fields = draft.fields
-    .filter((d) => db.header.includes(d.field.key))
+    .filter((d) =>
+      isVirtualField(d.field) ? !db.header.includes(d.field.key) : db.header.includes(d.field.key),
+    )
     .map((d) => cloneJson(d.field));
   const listed = new Set(fields.map((f) => f.key));
-  for (const f of db.schema.fields) if (!listed.has(f.key)) fields.push(f);
+  for (const f of db.schema.fields)
+    if (!listed.has(f.key) && !isVirtualField(f) && db.header.includes(f.key)) fields.push(f);
   db.schema.fields = fields;
 
   // 5. Database settings.
