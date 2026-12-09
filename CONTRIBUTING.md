@@ -74,7 +74,8 @@ npm run build && npm run lint:check && npm test && npm run format:check && npm r
   view/DOM code thin. The Jest env has no DOM. Name tests `*.unit.test.ts` and
   include "Unit" in the `describe`.
 - **End-to-end** — `npm run test:e2e` runs the plugin in a sandboxed Obsidian
-  with the sample vault. Run it for changes to views, dashboards or saving.
+  with the sample vault. Run it locally for changes to views, dashboards or
+  saving; it does not run in CI.
 - **Format** — Prettier. Run `npm run format` to auto-fix.
 - **User Guide** — `npm run docs:check` (see below).
 

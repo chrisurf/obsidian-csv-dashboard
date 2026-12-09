@@ -60,7 +60,7 @@ From there, edit the note to add filters, sums, progress bars or text. The [widg
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md"><b>Widget reference</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md"><b>Clickable filters</b></a></td>
 <td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md"><b>Customizing</b></a></td>
 </tr></table>
 

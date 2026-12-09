@@ -1,6 +1,6 @@
 {
   "name": "csv-dashboard",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Turn any list into a little database. Cards, tables and forms for your CSV files, links between lists, checks for typos and dashboards written as notes.",
   "main": "main.js",
   "packageManager": "npm@11.3.0",
@@ -15,6 +15,7 @@
     "docs:screenshots": "npm run build && wdio run ./wdio.guide.conf.mts",
     "docs:build": "tsx scripts/guide.ts && prettier --write docs README.md --log-level warn",
     "docs:check": "tsx scripts/guide.ts --check",
+    "docs:wiki": "tsx scripts/wiki.ts",
     "format": "prettier --write \"**/*.{ts,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,js,json,md}\"",
     "lint": "eslint src --fix",

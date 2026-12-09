@@ -38,12 +38,12 @@ The path in the cell points to a file that doesn't exist — like the logo of _S
 ## A relation shows an ID instead of a name
 
 - The linked record doesn't exist (any more) — for example the brand was deleted.
-- The two CSV files are in different folders. Relations work between databases in the **same folder**.
+- The linked CSV was moved or renamed while CSV Dashboard was turned off. Pick it again as the **Linked database** in [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#relation).
 - The linked database has no ID field, or another one than the values point to. Check the **ID field** in its [Database entry](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#the-database-entry).
 
 ## The card doesn't list linked records
 
-A brand's card lists its collaborations and messages because those databases have a **Brand** field of type **Relation** that points to _Brands.csv_. Only databases in the same folder are searched, and only fields of type **Relation** count. Check that the field in the other database is a relation pointing to this file. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
+A brand's card lists its collaborations and messages because those databases have a **Brand** field of type **Relation** that points to _Brands.csv_. Databases in the same folder are searched, and databases in other folders whose relation was set up to point to this file. Only fields of type **Relation** count. Check that the field in the other database is a relation pointing to this file. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
 
 ## A dashboard opens as a normal note
 
@@ -66,7 +66,7 @@ The message says what's wrong:
 | _Cannot read the filter “…”_                  | A condition in `where` has no operator. Write it like `Status = Posted`. See [Filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#filters).      |
 | _A chart needs “group: Field”_                | Add the field to group by, such as `group: Status`.                                                                                                                                           |
 | _Charts support count, sum, avg, min and max_ | A chart can't show `unique(…)`. Use a metric for that.                                                                                                                                        |
-| _Unknown widget type “…”_                     | Use `metric`, `chart`, `list` or `progress` in the brackets.                                                                                                                                  |
+| _Unknown widget type “…”_                     | Use `metric`, `chart`, `list`, `progress` or `filter` in the brackets.                                                                                                                        |
 
 ## A dashboard number looks too low or too high
 

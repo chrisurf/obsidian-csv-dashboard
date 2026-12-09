@@ -33,6 +33,7 @@ Install CSV Dashboard, open your first database and try the sample vault, Mia's 
 - [Install CSV Dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/install.md) — Install and enable the plugin, and see your CSV files appear.
 - [Your first database](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/first-database.md) — Open a CSV or start from a template, add records and set up fields.
 - [The sample vault: Mia's Kitchen](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md) — A made-up food creator's brands, packages, collaborations and messages — linked, with a dashboard.
+- [Databases and dashboards overviews](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/overviews.md) — Find every database and dashboard of your vault, star favorites and open them in one click.
 
 ### [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md)
 
@@ -40,6 +41,8 @@ Browse, edit and find records as cards, in a table or in a form.
 
 - [Card view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md) — One record as a clean profile, with images, media and linked records.
 - [Table view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table.md) — All records at a glance: sort, edit cells in place and manage rows.
+- [Table views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) — Save named views of the table, each with its own columns, filter and sort.
+- [Filter records](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md) — Show only the records you need, in every view, and pin a filter to keep it.
 - [Form view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md) — Enter and edit one record, with validation and automatic saving.
 - [Form layout](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form-layout.md) — Arrange fields in sections, set widths and hide what you don't need.
 - [Search and navigation](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/search-and-navigation.md) — Find records across all fields and step through them.
@@ -49,7 +52,7 @@ Browse, edit and find records as cards, in a table or in a form.
 
 Say what each column is, check what is entered and link databases.
 
-- [Field types](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md) — All 22 types, from text and currency to choice, rating and relation.
+- [Field types](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md) — All 23 types, from text and currency to choice, rating, relation and lookup.
 - [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md) — Name, type, visibility and options of every field, and the database itself.
 - [Validation and formats](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/validation-and-formats.md) — Required and unique values, limits, patterns, dates, numbers and currencies.
 - [Automatic detection](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/automatic-detection.md) — How CSV Dashboard guesses the type of every column in a new CSV.
@@ -62,6 +65,7 @@ An overview of your databases, written as a plain Markdown note.
 
 - [How dashboards work](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/overview.md) — A note that turns into tiles, numbers, charts and lists.
 - [Widget reference](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) — Every widget, value and filter, with examples.
+- [Clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) — Click a value in a chart, a list or a filter button to see only the matching records — in linked databases too.
 - [Create a dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/create-a-dashboard.md) — Let CSV Dashboard write a starter dashboard for a folder.
 
 ### [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md)

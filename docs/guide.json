@@ -22,6 +22,11 @@
           "file": "sample-vault.md",
           "title": "The sample vault: Mia's Kitchen",
           "description": "A made-up food creator's brands, packages, collaborations and messages — linked, with a dashboard."
+        },
+        {
+          "file": "overviews.md",
+          "title": "Databases and dashboards overviews",
+          "description": "Find every database and dashboard of your vault, star favorites and open them in one click."
         }
       ]
     },
@@ -39,6 +44,16 @@
           "file": "table.md",
           "title": "Table view",
           "description": "All records at a glance: sort, edit cells in place and manage rows."
+        },
+        {
+          "file": "table-views.md",
+          "title": "Table views",
+          "description": "Save named views of the table, each with its own columns, filter and sort."
+        },
+        {
+          "file": "filters.md",
+          "title": "Filter records",
+          "description": "Show only the records you need, in every view, and pin a filter to keep it."
         },
         {
           "file": "form.md",
@@ -70,7 +85,7 @@
         {
           "file": "field-types.md",
           "title": "Field types",
-          "description": "All 22 types, from text and currency to choice, rating and relation."
+          "description": "All 23 types, from text and currency to choice, rating, relation and lookup."
         },
         {
           "file": "configure-fields.md",
@@ -113,6 +128,11 @@
           "file": "widgets.md",
           "title": "Widget reference",
           "description": "Every widget, value and filter, with examples."
+        },
+        {
+          "file": "clickable-filters.md",
+          "title": "Clickable filters",
+          "description": "Click a value in a chart, a list or a filter button to see only the matching records — in linked databases too."
         },
         {
           "file": "create-a-dashboard.md",

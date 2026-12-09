@@ -7,30 +7,43 @@ import { Notice, Setting } from "obsidian";
 import { fieldLabel } from "../schema/types";
 import { notice } from "./controls";
 import { DraftField } from "./draft";
+import { relationTargetFor } from "../schema/relations";
 import { EditorHost } from "./host";
 
 export function renderRelationEditor(host: EditorHost, el: HTMLElement, df: DraftField): void {
   const rel = df.field.relation ?? (df.field.relation = { target: "" });
-  const siblings = host.plugin.store.siblingFiles(host.file);
-  const names = siblings.map((f) => f.name);
+  const store = host.plugin.store;
+  const here = host.file;
+  // Same folder first, then the rest of the vault with its folder shown.
+  const siblings = store.siblingFiles(here);
+  const others = store
+    .allCsvFiles()
+    .filter((f) => f.path !== here.path && f.parent?.path !== here.parent?.path);
+  const options = [
+    ...siblings.map((f) => ({ file: f, label: f.basename })),
+    ...others.map((f) => ({ file: f, label: `${f.basename} — ${f.parent?.path || "/"}` })),
+  ].map((o) => ({ ...o, value: relationTargetFor(here.path, o.file.path) }));
+  const current = rel.target ? store.resolveRelation(here, rel.target) : null;
 
-  if (siblings.length === 0) {
+  if (options.length === 0) {
     notice(
       el,
       "warning",
-      "There are no other CSV files in this folder. A relation links to a database in the same folder.",
+      "There are no other CSV files in this vault yet. A relation links to the records of another database.",
     );
   }
 
   new Setting(el)
     .setName("Linked database")
-    .setDesc("The CSV file in this folder whose records this field links to.")
+    .setDesc(
+      "The CSV file whose records this field links to. Files in this folder come first; others show their folder.",
+    )
     .addDropdown((d) => {
       d.addOption("", "Choose a file…");
-      for (const n of names) d.addOption(n, n.replace(/\.csv$/i, ""));
-      if (rel.target && !names.includes(rel.target))
-        d.addOption(rel.target, `${rel.target} (not found)`);
-      d.setValue(rel.target);
+      for (const o of options) d.addOption(o.value, o.label);
+      const match = current ? options.find((o) => o.file.path === current.path) : undefined;
+      if (rel.target && !match) d.addOption(rel.target, `${rel.target} (not found)`);
+      d.setValue(match ? match.value : rel.target);
       d.onChange((v) => {
         rel.target = v;
         delete rel.displayField;
@@ -57,9 +70,9 @@ export function renderRelationEditor(host: EditorHost, el: HTMLElement, df: Draf
     const mine = ++token;
     targetEl.empty();
     if (!rel.target) return;
-    const file = siblings.find((f) => f.name === rel.target);
+    const file = store.resolveRelation(here, rel.target);
     if (!file) {
-      notice(targetEl, "error", `“${rel.target}” is not in this folder.`);
+      notice(targetEl, "error", `“${rel.target}” is not found.`);
       return;
     }
     let target;

@@ -22,7 +22,7 @@ The examples on this page use the databases of the [sample vault](https://github
 
 ## Writing a widget
 
-- **The type** is `metric`, `chart`, `list` or `progress`. Upper and lower case don't matter. A `+` or `-` after the brackets (`> [!list]-`) is allowed and ignored.
+- **The type** is `metric`, `chart`, `list`, `progress` or `filter`. Upper and lower case don't matter. A `+` or `-` after the brackets (`> [!list]-`) is allowed and ignored.
 - **The title** follows the brackets. Leave it out and the widget shows the database's name.
 - **Settings** are written as `name: value`, one per line. The dash in front is optional. Setting names don't care about upper and lower case.
 - **Settings you don't need** can be left out. Every setting has a sensible default.
@@ -41,11 +41,12 @@ A link is looked up next to the dashboard first, then from the root of the vault
 
 These settings work on every widget:
 
-| Setting  | What it does                                                                              |
-| -------- | ----------------------------------------------------------------------------------------- |
-| `source` | The CSV file to read. Needed.                                                             |
-| `where`  | Which records to include (see [Filters](#filters)).                                       |
-| `icon`   | A [Lucide](https://lucide.dev/icons/) icon next to the title, such as `wallet` or `mail`. |
+| Setting  | What it does                                                                                                                                          |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source` | The CSV file to read. Needed.                                                                                                                         |
+| `where`  | Which records to include (see [Filters](#filters)).                                                                                                   |
+| `icon`   | A [Lucide](https://lucide.dev/icons/) icon next to the title, such as `wallet` or `mail`.                                                             |
+| `filter` | `off` keeps the widget out of [clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md). |
 
 ## metric — one number
 
@@ -112,7 +113,7 @@ More metrics for Mia's Kitchen:
 
 ## chart — bars or a donut
 
-Groups the records by a field and shows how many there are in each group, or a sum per group. Click it to open the database as a table.
+Groups the records by a field and shows how many there are in each group, or a sum per group. Click a bar, a slice or a legend entry to [filter the dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) by that group; the **table icon** at the top opens the database as a table.
 
 ```markdown
 > [!chart] Collaborations by status
@@ -186,7 +187,7 @@ More charts for Mia's Kitchen:
 
 ## list — the top records
 
-Shows a few records, sorted, with the fields you choose. Each row shows the record's title and the fields next to it. Click a row to open that record as a card; the **table icon** at the top opens the whole database.
+Shows a few records, sorted, with the fields you choose. Each row shows the record's title and the fields next to it. Click a row to open that record as a card; the **table icon** at the top opens the whole database. Values of choice, yes/no and relation fields show as small chips: click one to [filter the dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) by it.
 
 ```markdown
 > [!list] Next posts
@@ -289,6 +290,55 @@ A goal written as a value is computed over all records, too. This one shows how 
 > - caption: Everything that went live is paid within a month.
 ```
 
+## filter — buttons to filter by
+
+Shows the values of one field as buttons. Click one and the whole dashboard shows only the matching records — the same [clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) a click on a chart sets, so they work together. The widget spans the full width of the dashboard.
+
+```markdown
+> [!filter] Brand category
+>
+> - source: [[Brands.csv]]
+> - field: Category
+```
+
+This shows **All**, then _Bakery & pasta 2_, _Coffee 1_, _Drinks 2_, _Grocery 3_ and _Kitchenware 2_. Click _Drinks_ and the collaborations and messages of Bloom Oat Drinks and Fizz & Leaf Tea remain — through their _Brand_ relation.
+
+| Setting    | What it does                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
+| `field`    | The field whose values become buttons. Needed.                                                       |
+| `default`  | One or more values, separated by commas, chosen whenever the dashboard opens. Default: none.         |
+| `multiple` | `no` allows one value at a time: a click replaces the chosen value. Default: several values.         |
+| `limit`    | How many values show before **More**. Default: 12. A chosen value always shows.                      |
+| `where`    | Which records the numbers on the buttons count. The buttons still filter every widget the usual way. |
+| `icon`     | A Lucide icon next to the title.                                                                     |
+
+What the buttons show:
+
+| Field type                 | Buttons                                                       |
+| -------------------------- | ------------------------------------------------------------- |
+| Choice and multiple choice | The choices in their order and colors, then any other values. |
+| Yes/no                     | _Yes_ and _No_.                                               |
+| Relation                   | The linked records by their name, sorted.                     |
+| Any other field            | The values in the file, sorted.                               |
+
+- **The number** on a button is how many records have that value, with the other filters applied. A value without records fades but can still be chosen.
+- **All** removes the filter on this field. It is highlighted when no value is chosen.
+- **Several values** of the field add up (**or**), filters on different fields narrow down (**and**), just like clicks on charts.
+- **Records without a value** have no button.
+- **A lookup field** works too: the buttons show the values of the linked records, such as the countries of the authors for a `[!filter]` on _Books_ with `field: Author country`.
+
+Start with a filter already on:
+
+```markdown
+> [!filter] Status
+>
+> - source: [[Collaborations.csv]]
+> - field: Status
+> - default: Confirmed, In production
+```
+
+The defaults are set each time you open the dashboard. **Clear all** in the filter bar removes them too, until you open the dashboard again. A default can name a linked record by its name, such as `default: Bloom Oat Drinks` on a _Brand_ field.
+
 ## Values
 
 `value` says what a metric, chart or progress bar computes.
@@ -306,27 +356,33 @@ A goal written as a value is computed over all records, too. This one shows how 
 - **Yes/no fields** count as 1 and 0, so `sum(Paid)` is the number of paid collaborations.
 - **Multiple choice fields** count every choice for `unique`: `unique(Platforms)` on Packages is _3_ (Instagram, TikTok, Blog).
 - **A filter can follow the value directly:** `value: sum(Fee) where Paid = yes`. When the widget also has a `where`, both must match.
+- **Lookup fields** work like the field they show: `avg(Author born)` averages the birth years of the books' authors. A book linked to several authors counts each author's value. See [Lookups](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#lookups).
 
 ## Filters
 
-A `where` filter keeps only the records that match. Join several conditions with `and`; all of them must match.
+A `where` filter keeps only the records that match. Join several conditions with `and` when all of them must match, and with `or` when one is enough.
 
 ```markdown
 > - where: Status != Done and Received >= today - 30
 ```
 
-| Condition                    | Matches when the field …                   |
-| ---------------------------- | ------------------------------------------ |
-| `Status = Posted`            | is _Posted_. `==` works too.               |
-| `Status != Done`             | is not _Done_. `<>` works too.             |
-| `Fee > 500`                  | is larger than 500.                        |
-| `Fee < 500`                  | is smaller than 500.                       |
-| `Fee >= 500`                 | is 500 or more.                            |
-| `Fee <= 500`                 | is 500 or less.                            |
-| `Notes contains viral`       | contains the text.                         |
-| `Title not contains cookie`  | doesn't contain the text.                  |
-| `Discount code is empty`     | has no value. `Discount code =` works too. |
-| `Discount code is not empty` | has a value. `Discount code !=` works too. |
+| Condition                                 | Matches when the field …                           |
+| ----------------------------------------- | -------------------------------------------------- |
+| `Status = Posted`                         | is _Posted_. `==` works too.                       |
+| `Status != Done`                          | is not _Done_. `<>` works too.                     |
+| `Fee > 500`                               | is larger than 500.                                |
+| `Fee < 500`                               | is smaller than 500.                               |
+| `Fee >= 500`                              | is 500 or more.                                    |
+| `Fee <= 500`                              | is 500 or less.                                    |
+| `Notes contains viral`                    | contains the text.                                 |
+| `Title not contains cookie`               | doesn't contain the text.                          |
+| `Discount code is empty`                  | has no value. `Discount code =` works too.         |
+| `Discount code is not empty`              | has a value. `Discount code !=` works too.         |
+| `Status is Posted`                        | is _Posted_ — the same as `=`.                     |
+| `Status is not Posted`                    | is not _Posted_ — the same as `!=`.                |
+| `Status is any of New, Waiting for reply` | is one of the values. `Status any of …` works too. |
+| `Platforms all of TikTok, Instagram`      | has every one of the values (multiple choice).     |
+| `Status none of Done, Posted`             | is none of the values.                             |
 
 How values are compared:
 
@@ -337,6 +393,28 @@ How values are compared:
 - **Multiple choice fields** match `=` when one of their choices matches: `Platforms = TikTok`. `!=` matches when none does.
 - **Relation fields** match by the linked record's name or by its ID: `Brand = Nonna Rosa Pasta` and `Brand = 3` both find the collaborations of _Nonna Rosa Pasta_, and `Brand contains bloom` finds those of _Bloom Oat Drinks_. For a relation with several links, `=` matches when one of them fits.
 - **Empty cells** never match `=`, `>`, `<`, `>=` or `<=`, and always match `!=`.
+- **Dates without a year** such as `--12-24` (birthdays) match `--12-24` itself, `anniversary in` and `in` a period; they are never before or after a date with a year. See [Dates without a year](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md#dates-without-a-year).
+- **Lists** for `any of`, `all of` and `none of` are separated by commas. Put a value that contains a comma in quotes: `Title any of "Salt, pepper and more", Oat latte pancakes`.
+
+### And, or and brackets
+
+`and` binds tighter than `or`, as in everyday language:
+
+```markdown
+> - where: Status = Posted or Status = In production and Paid = no
+```
+
+keeps every posted collaboration, plus the ones in production that aren't paid yet — 11 in the sample vault. Use brackets to say it the other way round:
+
+```markdown
+> - where: (Status = Posted or Status = In production) and Paid = no
+```
+
+keeps only the posted and in-production collaborations that aren't paid yet — 3.
+
+A value may contain the words _and_ or _or_ when it's in quotes: `Title = "Salt and pepper"`.
+
+When a widget has a `where` and its value has its own filter too (`value: count where …`), both must match — each as a whole, whatever `or` they contain.
 
 ### Dates
 
@@ -353,6 +431,33 @@ Dates are compared as dates, however the file writes them.
 
 A date written the way the field stores it works, too.
 
+#### Periods
+
+`in` keeps the dates within a period that moves with the calendar; `not in` the others.
+
+| You write                                | Means                                             |
+| ---------------------------------------- | ------------------------------------------------- |
+| `Post date in today`                     | Today. `yesterday` and `tomorrow` work too.       |
+| `Post date in this week`                 | Monday to Sunday of this week.                    |
+| `Post date in last week`, `in next week` | The week before or after.                         |
+| `Received in this month`                 | This calendar month (`last month`, `next month`). |
+| `Post date in this year`                 | This calendar year (`last year`, `next year`).    |
+| `Received in last 30 days`               | From 30 days ago up to today.                     |
+| `Shoot date in next 7 days`              | From today up to 7 days ahead.                    |
+| `Received not in this month`             | Every date outside this month, and no date.       |
+
+`last` and `next` also take weeks, months and years: `in next 2 weeks`, `in last 6 months`.
+
+#### Anniversaries
+
+`anniversary in` compares only the day and month and ignores the year — for birthdays, partnerships and renewals that come back every year:
+
+```markdown
+> - where: Partner since anniversary in next month
+```
+
+lists the brands whose partnership with Mia started in that month of an earlier year — in December, _Little Green Grocer_, a partner since 15 January 2025. `anniversary in` takes the same periods as `in`, and `anniversary is today` works too. A date on 29 February counts on 28 February in other years. A date without a year, such as `--12-24`, is found by `anniversary in` and by `in` alike.
+
 ```markdown
 > - where: Post date >= today and Post date <= today + 7
 ```
@@ -365,9 +470,55 @@ shows the posts that go live within the next week.
 
 keeps the messages of November.
 
+#### Placeholders
+
+When day and month live in number or choice columns of their own, put a placeholder in the value. It's replaced with today's date each time the dashboard updates:
+
+| Placeholder                                    | Becomes on 9 December 2026 |
+| ---------------------------------------------- | -------------------------- |
+| `{today}`                                      | 2026-12-09                 |
+| `{this day}`                                   | 9 — the day of the month   |
+| `{this month}`, `{next month}`, `{last month}` | 12, 1, 11 — months 1 to 12 |
+| `{this year}`                                  | 2026                       |
+| `{this week}`                                  | 50 — the ISO week number   |
+
+```markdown
+> [!list] Birthdays this month
+>
+> - source: [[Authors.csv]]
+> - where: Birth month = {this month} and Birth day >= {this day}
+> - sort: Birth day
+```
+
+lists the authors whose birthday is still ahead this month. A month placeholder on its own also matches the month's name in a text or choice field: `Month = {next month}` finds _January_, _Jan_ and _1_ in December, in English and in the language set for numbers and dates. Placeholders can sit inside a longer value, too: `Reading goal = Week {this week}`.
+
+## Lookups
+
+A [lookup](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#show-values-of-the-linked-record) shows a value of the linked record, and widgets can use it like any other field — in `where`, `group`, `show`, `sort` and in values such as `unique(…)`. With a lookup _Author country_ on _Books_ that reads the author's _Country_:
+
+```markdown
+> [!chart] Books by author country
+>
+> - source: [[Books.csv]]
+> - group: Author country
+> - type: donut
+```
+
+```markdown
+> [!metric] Italian authors
+>
+> - source: [[Books.csv]]
+> - where: Author country = Italy
+```
+
+- **Typed like the linked field.** A lookup of a number compares and sums as a number, of a date as a date, of a choice with that choice's colors in a chart.
+- **Several linked records** give several values: the lookup then behaves like a multiple choice. `=` matches when one value fits, `!=` when none does, and a chart counts the record once for each different value.
+- **No linked record**, or a link to a record that is gone: the lookup is empty. In a chart such records are grouped under _None_.
+- A chart grouped by a lookup is a [clickable filter](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) like any other: click _Italy_ in _Books by author country_ and the widgets on _Books_ show the books by Italian authors.
+
 ## Field names
 
-Use a field's column name or its label — upper and lower case don't matter. `Post date`, `post date` and a label such as _Goes live_ all work, as long as they name a field of the source. A name that doesn't match shows _Unknown field “…”_ in place of the widget.
+Use a field's column name or its label — upper and lower case don't matter. Lookup fields count too. `Post date`, `post date` and a label such as _Goes live_ all work, as long as they name a field of the source. A name that doesn't match shows _Unknown field “…”_ in place of the widget.
 
 ## Everything else
 
@@ -381,7 +532,7 @@ A callout with a `source` but a type CSV Dashboard doesn't know, such as `> [!ga
 
 <table><tr>
 <td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/overview.md"><b>How dashboards work</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/create-a-dashboard.md"><b>Create a dashboard</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md"><b>Clickable filters</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

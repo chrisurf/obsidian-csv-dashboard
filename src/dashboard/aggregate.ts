@@ -5,7 +5,16 @@
  */
 
 import { Database } from "../data/database";
-import { DateParts, dateSortKey, parseDate, today as todayParts } from "../schema/dates";
+import {
+  filterRecords,
+  FilterError,
+  FilterOptions,
+  findField,
+  joinWhere,
+  parseWhere,
+  recordValues,
+  requireField,
+} from "../data/filter";
 import {
   compareValues,
   displayValue,
@@ -20,37 +29,22 @@ import {
 } from "../schema/format";
 import { DATE_TYPES, FieldSchema, fieldLabel, NUMERIC_TYPES } from "../schema/types";
 
-/** A problem in a widget's settings, shown to the user as is. */
-export class WidgetError extends Error {}
+/** A problem in a widget's settings, shown to the user as is (the filter engine's error). */
+export const WidgetError = FilterError;
+export type WidgetError = FilterError;
 
-export interface AggregateOptions {
-  /** "Today" for `where` filters (tests pin it). */
-  today?: DateParts;
+/** "Today" for `where` filters and the names of linked records (see `FilterOptions`). */
+export interface AggregateOptions extends FilterOptions {
   /**
-   * Names of linked records by ID, per relation field, so a filter can say
-   * `Brand = Nonna Rosa Pasta` instead of `Brand = 3`.
+   * Only these records count — the dashboard's clickable filters, applied on
+   * top of `where` (see crossFilter.ts). Undefined: all records.
    */
-  relationTitles?: (field: FieldSchema) => Map<string, string> | null | undefined;
+  only?: ReadonlySet<number>;
 }
 
 // --- Fields ------------------------------------------------------------------
 
-/** Column key for a name written in a widget, matching keys and labels case-insensitively. */
-export function findField(db: Database, name: string): string | null {
-  const wanted = normalizeText(name.trim().replace(/^["'`]|["'`]$/g, ""));
-  if (!wanted) return null;
-  const byKey = db.header.find((k) => normalizeText(k) === wanted);
-  if (byKey !== undefined) return byKey;
-  const byLabel = db.schema.fields.find((f) => f.label && normalizeText(f.label) === wanted);
-  return byLabel ? byLabel.key : null;
-}
-
-/** Like `findField`, but throws a readable error. */
-export function requireField(db: Database, name: string): string {
-  const key = findField(db, name);
-  if (key === null) throw new WidgetError(`Unknown field “${name.trim()}”`);
-  return key;
-}
+export { findField, requireField, parseWhere, joinWhere };
 
 /** The schema of a column; a plain text field when the schema lacks it. */
 function fieldOf(db: Database, key: string): FieldSchema {
@@ -94,169 +88,14 @@ export function parseValueExpr(text: string | undefined): ValueExpr {
 
 // --- Filters -----------------------------------------------------------------
 
-export type CompareOp =
-  | "="
-  | "!="
-  | ">"
-  | "<"
-  | ">="
-  | "<="
-  | "contains"
-  | "not contains"
-  | "empty"
-  | "not empty";
-
-export interface Condition {
-  key: string;
-  op: CompareOp;
-  value: string;
-}
-
-function unquote(s: string): string {
-  const t = s.trim();
-  return /^(["']).*\1$/.test(t) ? t.slice(1, -1) : t;
-}
-
-/** Reads `Status = Open and Amount > 100` into conditions on columns. */
-export function parseWhere(db: Database, where: string | undefined): Condition[] {
-  if (!where || !where.trim()) return [];
-  return where
-    .split(/\s+and\s+/i)
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((part) => {
-      let m = /^(.+?)\s+is\s+(not\s+)?empty$/i.exec(part);
-      if (m) return { key: requireField(db, m[1]), op: m[2] ? "not empty" : "empty", value: "" };
-      m = /^(.+?)\s+(not\s+contains|contains)\s+(.+)$/i.exec(part);
-      if (m) {
-        const op: CompareOp = /^not/i.test(m[2]) ? "not contains" : "contains";
-        return { key: requireField(db, m[1]), op, value: unquote(m[3]) };
-      }
-      m = /^(.+?)\s*(!=|<>|>=|<=|==|=|>|<)\s*(.*)$/.exec(part);
-      if (m) {
-        const op = (m[2] === "==" ? "=" : m[2] === "<>" ? "!=" : m[2]) as CompareOp;
-        return { key: requireField(db, m[1]), op, value: unquote(m[3]) };
-      }
-      throw new WidgetError(`Cannot read the filter “${part}”`);
-    });
-}
-
-/** `today`, `today - 30`, `today + 7` (days) for date fields. */
-function relativeDay(value: string, base: DateParts): DateParts | null {
-  const m = /^today\s*(?:([+-])\s*(\d+)\s*d?(?:ays?)?)?$/i.exec(value.trim());
-  if (!m) return null;
-  const d = new Date(Date.UTC(base.year, base.month - 1, base.day));
-  if (m[1]) d.setUTCDate(d.getUTCDate() + (m[1] === "-" ? -1 : 1) * Number(m[2]));
-  return {
-    year: d.getUTCFullYear(),
-    month: d.getUTCMonth() + 1,
-    day: d.getUTCDate(),
-    hour: 0,
-    minute: 0,
-    second: 0,
-  };
-}
-
-/** The comparable form of a value written in a filter. */
-function literalValue(value: string, f: FieldSchema, opts: AggregateOptions): number | string {
-  if (NUMERIC_TYPES.includes(f.type)) {
-    const n = parseNumber(value, ".") ?? fieldNumber(value, f);
-    return n ?? normalizeText(value);
-  }
-  if (DATE_TYPES.includes(f.type)) {
-    const rel = relativeDay(value, opts.today ?? todayParts());
-    if (rel) return dateSortKey(rel);
-    const own = sortValue(value, f);
-    if (typeof own === "number") return own;
-    for (const fmt of ["YYYY-MM-DD HH:mm", "YYYY-MM-DD", "DD.MM.YYYY", "MM/DD/YYYY"]) {
-      const p = parseDate(value, fmt);
-      if (p) return dateSortKey(p);
-    }
-    return normalizeText(value);
-  }
-  if (f.type === "boolean") {
-    const b = fieldBoolean(value, f);
-    return b === null ? normalizeText(value) : b ? 1 : 0;
-  }
-  return normalizeText(value.trim());
-}
-
-function cellValue(raw: string, f: FieldSchema): number | string {
-  if (f.type === "boolean") return fieldBoolean(raw, f) ? 1 : 0;
-  const v = sortValue(raw, f);
-  return typeof v === "number" ? v : normalizeText(raw.trim());
-}
-
-function matches(raw: string, f: FieldSchema, c: Condition, opts: AggregateOptions): boolean {
-  const empty = raw.trim() === "";
-  const titles = f.type === "relation" ? opts.relationTitles?.(f) : null;
-  if (titles && c.op !== "empty" && c.op !== "not empty" && c.value.trim() !== "") {
-    // A linked record matches by its ID or by its name.
-    const want = normalizeText(c.value);
-    const ids = splitList(raw);
-    const texts = ids.flatMap((id) => [id, titles.get(id.trim()) ?? ""]).map(normalizeText);
-    if (c.op === "contains" || c.op === "not contains") {
-      const has = texts.some((t) => t.includes(want));
-      return c.op === "contains" ? has : !has;
-    }
-    if (c.op === "=" || c.op === "!=") {
-      const has = texts.some((t) => t === want);
-      return c.op === "=" ? has : !has;
-    }
-  }
-  switch (c.op) {
-    case "empty":
-      return empty;
-    case "not empty":
-      return !empty;
-    case "contains":
-    case "not contains": {
-      const has = normalizeText(raw).includes(normalizeText(c.value));
-      return c.op === "contains" ? has : !has;
-    }
-  }
-  if (c.value.trim() === "" && (c.op === "=" || c.op === "!=")) {
-    // `Field =` means empty, `Field !=` not empty.
-    return c.op === "=" ? empty : !empty;
-  }
-  if (isMulti(f) && (c.op === "=" || c.op === "!=")) {
-    const want = normalizeText(c.value);
-    const has = splitList(raw).some((v) => normalizeText(v) === want);
-    return c.op === "=" ? has : !has;
-  }
-  const lit = literalValue(c.value, f, opts);
-  if (empty && f.type !== "boolean") return c.op === "!=";
-  const val = cellValue(raw, f);
-  let cmp: number;
-  if (typeof val === "number" && typeof lit === "number") cmp = val - lit;
-  else if (c.op === "=" || c.op === "!=") cmp = String(val) === String(lit) ? 0 : 1;
-  else cmp = compareValues(String(val), String(lit));
-  switch (c.op) {
-    case "=":
-      return cmp === 0;
-    case "!=":
-      return cmp !== 0;
-    case ">":
-      return cmp > 0;
-    case "<":
-      return cmp < 0;
-    case ">=":
-      return cmp >= 0;
-    case "<=":
-      return cmp <= 0;
-  }
-  return false;
-}
-
-/** Row indexes matching every condition of `where` (all rows without one). */
+/**
+ * Row indexes matching `where` (all rows without one). The text is read into
+ * the shared filter structure (see `data/filter.ts`): conditions joined by
+ * `and` / `or`, parentheses, and dates such as `today - 30` or `in this month`.
+ */
 export function filterRows(db: Database, where?: string, opts: AggregateOptions = {}): number[] {
-  const conds = parseWhere(db, where);
-  const fields = conds.map((c) => fieldOf(db, c.key));
-  const out: number[] = [];
-  for (let row = 0; row < db.size; row++) {
-    if (conds.every((c, i) => matches(db.get(row, c.key), fields[i], c, opts))) out.push(row);
-  }
-  return out;
+  const rows = filterRecords(db, parseWhere(db, where), opts);
+  return opts.only ? rows.filter((row) => opts.only?.has(row)) : rows;
 }
 
 // --- Aggregation -------------------------------------------------------------
@@ -277,18 +116,40 @@ export interface AggregateResult {
   filtered: boolean;
 }
 
+/**
+ * The field a value is read by and every value of `key` in `rows`. A lookup
+ * gives the linked records' values (one per linked record) and their field.
+ */
+function columnValues(
+  db: Database,
+  rows: number[],
+  key: string,
+  opts: AggregateOptions,
+): { field: FieldSchema; values: string[] } {
+  let field = fieldOf(db, key);
+  const values: string[] = [];
+  for (const r of rows) {
+    const cells = recordValues(db, r, key, opts);
+    field = cells.field;
+    values.push(...cells.values);
+  }
+  // Without rows, a lookup still reports its linked field.
+  if (rows.length === 0 && db.size > 0) field = recordValues(db, 0, key, opts).field;
+  return { field, values };
+}
+
 function aggregateRows(
   db: Database,
   rows: number[],
   expr: ValueExpr,
+  opts: AggregateOptions = {},
 ): Omit<AggregateResult, "total" | "filtered"> {
   if (expr.op === "count") return { op: "count", value: rows.length, matched: rows.length };
   const key = requireField(db, expr.field ?? "");
-  const f = fieldOf(db, key);
+  const { field: f, values: cells } = columnValues(db, rows, key, opts);
   if (expr.op === "unique") {
     const seen = new Set<string>();
-    for (const r of rows) {
-      const raw = db.get(r, key);
+    for (const raw of cells) {
       const values = isMulti(f) ? splitList(raw) : [raw.trim()];
       values.filter((v) => v !== "").forEach((v) => seen.add(normalizeText(v)));
     }
@@ -298,8 +159,7 @@ function aggregateRows(
   const isDate = DATE_TYPES.includes(f.type);
   if (isDate && (expr.op === "min" || expr.op === "max")) {
     let best: { v: number; raw: string } | null = null;
-    for (const r of rows) {
-      const raw = db.get(r, key);
+    for (const raw of cells) {
       const v = sortValue(raw, f);
       if (typeof v !== "number") continue;
       if (!best || (expr.op === "min" ? v < best.v : v > best.v)) best = { v, raw };
@@ -308,8 +168,7 @@ function aggregateRows(
   }
 
   const numbers: number[] = [];
-  for (const r of rows) {
-    const raw = db.get(r, key);
+  for (const raw of cells) {
     const n =
       f.type === "boolean"
         ? raw.trim()
@@ -320,11 +179,10 @@ function aggregateRows(
         : fieldNumber(raw, f);
     if (n !== null) numbers.push(n);
   }
-  if (
-    numbers.length === 0 &&
-    db.column(key).some((v) => v.trim() !== "") &&
-    !NUMERIC_TYPES.includes(f.type)
-  ) {
+  /** True when any record has a value (so the field has values, just no numbers). */
+  const anyValue = () =>
+    columnValues(db, [...Array(db.size).keys()], key, opts).values.some((v) => v.trim() !== "");
+  if (numbers.length === 0 && !NUMERIC_TYPES.includes(f.type) && anyValue()) {
     throw new WidgetError(`“${fieldLabel(f)}” has no numbers to ${expr.op}`);
   }
   let value: number | null = null;
@@ -358,9 +216,13 @@ export function aggregate(
   opts: AggregateOptions = {},
 ): AggregateResult {
   const expr = parseValueExpr(expression);
-  const filter = [where, expr.where].filter((w) => w && w.trim()).join(" and ");
+  const filter = joinWhere(where, expr.where);
   const rows = filterRows(db, filter, opts);
-  return { ...aggregateRows(db, rows, expr), total: db.size, filtered: filter !== "" };
+  return {
+    ...aggregateRows(db, rows, expr, opts),
+    total: db.size,
+    filtered: filter !== "" || !!opts.only,
+  };
 }
 
 /** Readable text of a result: currency for currency fields, dates for dates. */
@@ -428,18 +290,22 @@ export function groupBy(db: Database, o: GroupOptions, ctx: FormatContext): Grou
   if (!o.group || !o.group.trim()) throw new WidgetError("A chart needs “group: Field”");
   const key = requireField(db, o.group);
   const field = fieldOf(db, key);
+  // The values grouped by: a lookup's come from the linked field.
+  let valuesField = field;
   const expr = parseValueExpr(o.value);
   if (expr.op === "unique") throw new WidgetError("Charts support count, sum, avg, min and max");
-  const filter = [o.where, expr.where].filter((w) => w && w.trim()).join(" and ");
+  const filter = joinWhere(o.where, expr.where);
   const rows = filterRows(db, filter, o);
 
   const buckets = new Map<string, { key: string; rows: number[] }>();
   for (const r of rows) {
-    const raw = db.get(r, key).trim();
-    const values = isMulti(field) ? splitList(raw) : [raw];
-    for (const v of values.length ? values : [""]) {
-      const id =
-        field.type === "boolean" ? (v ? String(fieldBoolean(v, field)) : "") : normalizeText(v);
+    const cells = recordValues(db, r, key, o);
+    const vf = (valuesField = cells.field);
+    const values = cells.values.flatMap((raw) => (isMulti(vf) ? splitList(raw) : [raw.trim()]));
+    // A lookup through several links counts a record once per distinct value.
+    const distinct = [...new Map(values.map((v) => [normalizeText(v), v])).values()];
+    for (const v of distinct.filter((x) => x !== "").length ? distinct : [""]) {
+      const id = vf.type === "boolean" ? (v ? String(fieldBoolean(v, vf)) : "") : normalizeText(v);
       const b = buckets.get(id) ?? { key: v, rows: [] };
       b.rows.push(r);
       buckets.set(id, b);
@@ -449,10 +315,10 @@ export function groupBy(db: Database, o: GroupOptions, ctx: FormatContext): Grou
   let valueField: FieldSchema | undefined;
   const groups: Group[] = [];
   for (const b of buckets.values()) {
-    const res = aggregateRows(db, b.rows, { op: expr.op, field: expr.field });
+    const res = aggregateRows(db, b.rows, { op: expr.op, field: expr.field }, o);
     valueField = res.field;
-    const label = b.key === "" ? "None" : displayValue(b.key, field, ctx) || b.key;
-    const color = field.options?.find(
+    const label = b.key === "" ? "None" : displayValue(b.key, valuesField, ctx) || b.key;
+    const color = valuesField.options?.find(
       (opt) => normalizeText(opt.value) === normalizeText(b.key),
     )?.color;
     groups.push({ key: b.key, label, value: res.value ?? 0, ...(color ? { color } : {}) });
@@ -504,8 +370,12 @@ export function topRecords(db: Database, o: ListOptions): ListResult {
   const rows = filterRows(db, o.where, o);
   if (o.sort && o.sort.trim()) {
     const { key, dir } = parseSort(db, o.sort);
-    const f = fieldOf(db, key);
-    const values = new Map(rows.map((r) => [r, sortValue(db.get(r, key), f)]));
+    // A lookup sorts by its first value, the way the linked field sorts.
+    const first = (r: number) => {
+      const cells = recordValues(db, r, key, o);
+      return cells.values.length ? sortValue(cells.values[0], cells.field) : "";
+    };
+    const values = new Map(rows.map((r) => [r, first(r)]));
     rows.sort((a, b) => {
       const va = values.get(a) ?? "";
       const vb = values.get(b) ?? "";

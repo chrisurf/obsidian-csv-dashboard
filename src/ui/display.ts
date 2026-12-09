@@ -4,6 +4,7 @@
  */
 
 import { MarkdownRenderer, setIcon } from "obsidian";
+import { lookupProblemText } from "../data/lookup";
 import { displayValue, fieldBoolean, fieldNumber, isUrl, splitList } from "../schema/format";
 import { FieldSchema, MEDIA_TYPES } from "../schema/types";
 import { ViewContext } from "../views/context";
@@ -93,6 +94,9 @@ export function renderValue(
     }
     case "relation":
       return renderRelation(ctx, parent, field, value);
+    case "lookup":
+      // Computed per record: see `renderLookup`.
+      return false;
     case "longtext":
       if (opts.compact) {
         parent.createSpan({ cls: "csvd-clamp", text: value.replace(/\s*\n\s*/g, " ") });
@@ -119,6 +123,43 @@ export function renderValue(
       parent.createSpan({ text: displayValue(value, field, ctx.fmt) });
       return true;
   }
+}
+
+/**
+ * A lookup field of one record (`values` in header order): the linked
+ * records' values, formatted like the field they come from. Several linked
+ * records show several values. Returns false when there is nothing to show.
+ */
+export function renderLookup(
+  ctx: ViewContext,
+  parent: HTMLElement,
+  field: FieldSchema,
+  values: string[],
+  opts: DisplayOptions = {},
+): boolean {
+  const res = ctx.lookup(field, values);
+  if (res.problem) {
+    if (opts.compact) return false;
+    parent.createSpan({ cls: "csvd-muted", text: lookupProblemText(field, res) });
+    return true;
+  }
+  const source = res.field;
+  if (!source || res.values.length === 0) return false;
+  // Media paths are relative to the linked database's file.
+  const from: ViewContext = res.file ? { ...ctx, file: res.file } : ctx;
+  const wrap = parent.createSpan({ cls: "csvd-lookup" });
+  wrap.toggleClass("is-several", res.values.length > 1);
+  for (const v of res.values) {
+    const item = wrap.createSpan({ cls: "csvd-lookup-item" });
+    renderValue(from, item, source, v, opts);
+  }
+  return true;
+}
+
+/** Whether a lookup has a value (or a problem worth showing) for a record. */
+export function hasLookupValue(ctx: ViewContext, field: FieldSchema, values: string[]): boolean {
+  const res = ctx.lookup(field, values);
+  return !!res.problem || res.values.length > 0;
 }
 
 /** Linked records as clickable chips with their titles. */

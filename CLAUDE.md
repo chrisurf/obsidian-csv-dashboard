@@ -57,15 +57,17 @@ glue** (views, modals, settings, the store).
 
 ### CSV and schema (`src/csv/`, `src/schema/`) — pure
 
-| File                 | Responsibility                                                                                                                                                                               |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `csv/csv.ts`         | RFC 4180 parse/serialize: quoting, multi-line cells, delimiter detection (`,` `;` tab `\|`), BOM and line endings kept.                                                                      |
-| `schema/types.ts`    | `FieldType`, `FieldSchema`, `DatabaseSchema`, layout types, `TYPE_INFO` (label, icon, default width), widths.                                                                                |
-| `schema/header.ts`   | Reads/writes the `#csv-dashboard:v1:` line (base64url JSON — no comma, semicolon or quote).                                                                                                  |
-| `schema/detect.ts`   | `detectSchema` (types from names + values, ID/title/subtitle/image, relations to sibling CSVs), `reconcileSchema` (keep a stored schema in step with the file's columns), `normalizeLayout`. |
-| `schema/dates.ts`    | Date/time parsing and formatting with storage and display formats.                                                                                                                           |
-| `schema/format.ts`   | Display values per type, number/currency/percent formatting, yes/no values, media kinds, sort values.                                                                                        |
-| `schema/validate.ts` | Per-type rules plus required, unique, min/max, pattern — plain-language messages.                                                                                                            |
+| File                   | Responsibility                                                                                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `csv/csv.ts`           | RFC 4180 parse/serialize: quoting, multi-line cells, delimiter detection (`,` `;` tab `\|`), BOM and line endings kept.                                                                      |
+| `schema/types.ts`      | `FieldType`, `FieldSchema`, `DatabaseSchema`, layout types, `TYPE_INFO` (label, icon, default width), widths.                                                                                |
+| `schema/header.ts`     | Reads/writes the `#csv-dashboard:v1:` line (base64url JSON — no comma, semicolon or quote).                                                                                                  |
+| `schema/detect.ts`     | `detectSchema` (types from names + values, ID/title/subtitle/image, relations to sibling CSVs), `reconcileSchema` (keep a stored schema in step with the file's columns), `normalizeLayout`. |
+| `schema/dates.ts`      | Date/time parsing and formatting with storage and display formats; dates without a year (`--MM-DD`, `noYear`, sorted before dated values).                                                   |
+| `schema/format.ts`     | Display values per type, number/currency/percent formatting, yes/no values, media kinds, sort values.                                                                                        |
+| `schema/validate.ts`   | Per-type rules plus required, unique, min/max, pattern — plain-language messages.                                                                                                            |
+| `schema/conditions.ts` | Conditional form sections (`showWhen`): whether a section shows for a record, hidden fields, rule text, renames.                                                                             |
+| `schema/relations.ts`  | Relation targets: file name for the same folder, vault path across folders; rewriting them on renames.                                                                                       |
 
 ### Data (`src/data/`)
 
@@ -73,9 +75,24 @@ glue** (views, modals, settings, the store).
   `addRow/duplicateRow/deleteRow`, `nextId` (numbers, prefixed numbers, short
   random keys), `validateRecord`, search (accent-insensitive, every word must
   match), `serialize(withSchema)`.
+- `filter.ts` — **pure** record filter engine shared by the table and the
+  dashboards: conditions and AND/OR groups, typed comparisons, dynamic dates
+  (`this month`, `last N days`, `anniversary in …`), value placeholders
+  (`{this month}`, `{this day}`, `{today}` …) and the `where` parser.
+  Lookups are filtered through `FilterOptions.lookups` (values + linked
+  field, multi-valued like a multiple choice); `recordValues` reads any field
+  of a record, lookups included. `filterKeys(db)` = columns + lookups (pass it
+  to `cleanFilter`, not `db.header`).
+  `filterLabels.ts` — operators per field type and chip texts.
+- `lookup.ts` — **pure** lookup fields (values from the linked record; virtual,
+  never a CSV column); `lookupResolver` (targets indexed by ID once, for
+  filters and dashboards), `lookupFilterField` (the lookup typed like its
+  linked field, for the filter UI). `newRecord.ts` — **pure** fields and prefill of the
+  "new linked record" form.
 - `store.ts` — Obsidian glue: loads and caches databases, saves them,
   finds CSV files, detects relations against sibling files in the same
-  folder, and emits change events so open views and dashboards update live.
+  folder, resolves cross-folder relations (and updates their targets on
+  renames) and emits change events so open views and dashboards update live.
 
 ### Views (`src/views/`)
 
@@ -96,14 +113,25 @@ glue** (views, modals, settings, the store).
   hidden tray, add/rename/reorder/remove sections). Container queries make it
   pair up / stack on narrow panes.
 - `context.ts` — `ViewContext` shared by the renderers (db, file, format
-  context, related lookups).
+  context, related lookups); `standaloneContext.ts` for forms outside a view.
+- `FilterPopover.ts` / `FilterBar.ts` — the column filter of the table and the
+  bar of active filters. A filter applies to every mode of the open database;
+  a pinned filter is stored as `schema.filter`.
+- `TableViewBar.ts` — the saved table views picker above the table (select,
+  save as new, update, rename, delete, default, choose columns). The pure
+  model is `data/tableViews.ts` (`schema.views`, `schema.defaultView`): a
+  selected view's filter **is** the active filter; the pinned filter belongs
+  to the built-in "All fields" view. Renames/removals follow in
+  `renameColumn` / `removeColumn` / `applyDraft` / `reconcileSchema`.
 
 ### UI building blocks (`src/ui/`)
 
 `fieldInput.ts` (one input per type), `display.ts` (values as chips, links,
 stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
 `suggest.ts` (record and file pickers), `SearchBar.ts`, `RecordNavigator.ts`,
-`ConfirmModal.ts`, `NewDatabaseModal.ts` (templates).
+`ConfirmModal.ts`, `NameModal.ts`, `ColumnPickerModal.ts` (tick and drag
+table columns), `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
+("Show only when…" for a form section; the pure rules live in `schema/conditions.ts`).
 
 ### Field configurator (`src/schemaEditor/`)
 
@@ -120,11 +148,18 @@ stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
 ### Dashboards (`src/dashboard/`)
 
 - `parse.ts` — **pure**: frontmatter, database table → tiles, callouts →
-  widgets (`metric`, `chart`, `list`, `progress`), Markdown in between.
+  widgets (`metric`, `chart`, `list`, `progress`, `filter`), Markdown in between.
 - `aggregate.ts` — **pure**: values (`count`, `sum/avg/min/max/unique(F)`),
-  `where` filters (`= != > < >= <= contains`, `not contains`, `is empty`,
-  `is not empty`, joined by `and`; dates with `today ± N`), grouping, top
-  records, goals.
+  `where` filters (parsed by `data/filter.ts`: `and`/`or`, brackets, lists,
+  dynamic dates), grouping, top records, goals.
+- `crossFilter.ts` — **pure**: clickable filters on a dashboard (click a
+  chart bar or chip; same field OR, different fields AND).
+- `linkedFilter.ts` — **pure**: clickable filters along relations, one hop
+  (forward: the widget's relation points to the filtered database; backward:
+  the filtered database points to the widget's; forward wins). The view
+  passes relation targets resolved by the store, so other folders work.
+- `filterWidget.ts` — **pure**: the `[!filter]` widget — values with
+  counts, `default:` start filters (set once per opening), `multiple: no`.
 - `template.ts` — **pure**: the starter dashboard Markdown.
 - `DashboardView.ts` — renders blocks, updates on store events; header
   action "Open as note".
@@ -132,6 +167,26 @@ stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
   monkey-around patch of `setViewState`, remembers when the user chose the
   note; `index.ts` registers the view, the "Open as dashboard" action and the
   toggle command; `CreateDashboardModal.ts`.
+
+### Overviews (`src/browser/`)
+
+- `catalog.ts` — **pure**: search, suggestions, folder/favorites filters,
+  sorting, favorites-first grouping, favorites following renames, dashboard
+  summaries.
+- `CatalogView.ts` — shared `ItemView` (tiles / table, header tools);
+  `DatabasesView.ts` and `DashboardsView.ts` fill it; `index.ts` registers the
+  views, the ribbon icons, the commands and the rename tracking. Favorites
+  are paths in the plugin settings (a personal preference, not database
+  configuration).
+
+### What's new (`src/whatsNew/`)
+
+`whatsNew.ts` — **pure**: the curated Markdown (`WHATS_NEW`, newest first,
+links into the guide) and `shouldShowWhatsNew` (once per version, after an
+install or an update; `lastWhatsNewVersion` in the settings).
+`WhatsNewModal.ts` shows it, with buttons to the overviews; the command
+_Show what's new_ opens it again. Update `WHATS_NEW` with every release that
+brings something worth knowing.
 
 ### Settings (`src/settings/`)
 
@@ -152,7 +207,8 @@ src/
 ├── views/                  # DatabaseView + card/table/form renderers
 ├── ui/                     # inputs, display, media, pickers, search, navigator, modals
 ├── schemaEditor/           # field configurator (pure draft/apply + modal panes)
-├── dashboard/              # parse/aggregate/template (pure) + view, switch, modal
+├── dashboard/              # parse/aggregate/template/crossFilter/linkedFilter/filterWidget (pure) + view, switch, modal
+├── browser/                # databases and dashboards overviews (catalog.ts pure)
 ├── settings/               # settings model and tab
 └── styles/                 # *.css joined into styles.css
 tests/                      # Jest unit tests, mocks/obsidian.ts
@@ -193,7 +249,8 @@ scripts/                    # guide.ts (User Guide), hero.py (README hero image)
 - **Sentence case** for headings, setting names and UI text.
 - **Made-up data only** — samples, tests, screenshots and docs use
   fictitious names and `example.com` addresses.
-- New user-facing behaviour is reflected in the **User Guide** (`docs/`) and,
+- New user-facing behaviour is reflected in the **User Guide** (`docs/`),
+  when notable in the **What's new** note (`src/whatsNew/whatsNew.ts`) and,
   when it changes what the plugin is about, the **README**.
 
 ---
@@ -247,7 +304,7 @@ change.
 | Lint              | `npm run lint:check` (or `npm run lint` to autofix), `npm run lint:css`                                             |
 | Format            | `npm run format:check` (or `npm run format` to write)                                                               |
 | Test (unit)       | `npm test` / `npm run test:unit`                                                                                    |
-| Test (e2e)        | `npm run test:e2e` (sandboxed Obsidian, sample vault)                                                               |
+| Test (e2e)        | `npm run test:e2e` (sandboxed Obsidian, sample vault; local only, not in CI)                                        |
 | User Guide        | `npm run docs:build` / `docs:check` / `docs:screenshots`                                                            |
 | README hero       | `python3 scripts/hero.py` (needs Pillow)                                                                            |
 | Try it by hand    | `make demo` (sandboxed Obsidian, temp copy of the sample vault), `make dev`, `make sandbox`, `make install VAULT=…` |
@@ -284,6 +341,15 @@ use-case-led entry that links into the guide.
   from them.
 - Style: short sentences, sentence-case headings, second person, bold UI
   names, italic command names, made-up examples.
+- **The guide is written in English** — every page, heading and example.
+- **GitHub wiki:** `.github/workflows/wiki.yml` publishes the guide to the
+  repository's wiki after every merge into `main` that touches `docs/`.
+  `scripts/wiki.ts` (`npm run docs:wiki -- <folder>`) turns each page into a
+  flat wiki page named after its title (`docs/README.md` → `Home`), points
+  links between guide pages at the wiki, drops the header menu and writes
+  `_Sidebar.md` and `_Footer.md`. `docs/` stays the only source — never edit
+  the wiki by hand. The wiki repository must exist once (create any page in
+  the Wiki tab) before the workflow can push.
 
 ### Testing conventions
 
@@ -327,8 +393,12 @@ manifest version) and creates the GitHub release with `main.js`,
   `. , ! ? ' " -`; versions in step; `README.md` and `LICENSE` present.
 - PR checks: `feature.yml` (format, lint with the scanner's rule set incl.
   `ui/sentence-case`, CSS lint, unit tests, guide check, release check, audit,
-  build), `lockfiles.yml` (npm lockfile in sync, no yarn/pnpm lockfile),
-  `e2e.yml` (sandboxed Obsidian).
+  build, wiki pages) and `lockfiles.yml` (npm lockfile in sync, no yarn/pnpm
+  lockfile).
+- **End-to-end tests run locally only, never in CI.** A desktop Obsidian in
+  GitHub Actions costs too many minutes. Run `npm run test:e2e` before pushing
+  changes to views, dashboards or saving, and note the result in the PR.
 - Submitting to the community directory is a one-time manual step at
   community.obsidian.md (sign in, link GitHub, "Add your plugin") after the
   first release exists.
+- `wiki.yml` publishes the User Guide to the GitHub wiki on pushes to `main`.

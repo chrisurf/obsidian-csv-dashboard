@@ -13,29 +13,71 @@ import {
   Scope,
   setIcon,
   TextFileView,
+  TFile,
   ViewStateResult,
   WorkspaceLeaf,
 } from "obsidian";
 import { Database } from "../data/database";
+import {
+  cleanFilter,
+  cloneFilter,
+  columnCondition,
+  conditions,
+  filterKeys,
+  filterRecords,
+  FilterOptions,
+  sameFilter,
+  setColumnCondition,
+} from "../data/filter";
+import { lookupResolver } from "../data/lookup";
 import { isCsv } from "../data/store";
+import {
+  ALL_FIELDS,
+  captureView,
+  columnFields,
+  deleteView,
+  findView,
+  isModified,
+  newViewId,
+  saveView,
+  TableViewState,
+  viewNameProblem,
+  viewState,
+} from "../data/tableViews";
+import { folderOf } from "../schema/relations";
+import { createRecordInModal } from "../ui/NewRecordModal";
 import type CsvDashboardPlugin from "../plugin";
 import { FormatContext } from "../schema/format";
-import { ViewMode } from "../schema/types";
+import {
+  FieldSchema,
+  fieldLabel,
+  RecordFilter,
+  TableView,
+  TYPE_INFO,
+  ViewMode,
+} from "../schema/types";
 import { validateValue } from "../schema/validate";
 import { VIEW_TYPE_DATABASE } from "../settings/settings";
+import { chooseColumns } from "../ui/ColumnPickerModal";
 import { confirm } from "../ui/ConfirmModal";
+import { askName } from "../ui/NameModal";
 import { renderNavigator } from "../ui/RecordNavigator";
 import { SearchBar } from "../ui/SearchBar";
 import { renderCard, renderEmpty } from "./CardRenderer";
-import { Backlink, RelatedDatabase, ViewContext } from "./context";
+import { Backlink, filterFieldOf, RelatedDatabase, resolveLookup, ViewContext } from "./context";
+import { renderFilterBar } from "./FilterBar";
+import { FilterPopover } from "./FilterPopover";
 import { FormRenderer } from "./FormRenderer";
 import { TableRenderer } from "./TableRenderer";
+import { renderTableViewBar } from "./TableViewBar";
 
 interface DatabaseViewState {
   mode?: ViewMode;
   record?: string;
   newRecord?: boolean;
   prefill?: Record<string, string>;
+  /** Id of the selected table view; "" for “All fields”. */
+  view?: string;
 }
 
 const MODES: { mode: ViewMode; icon: string; label: string }[] = [
@@ -62,6 +104,19 @@ export class DatabaseView extends TextFileView {
   private onlyMatches = false;
   private focusRow: number | null = null;
 
+  /** The active filter (temporary, or a copy of the pinned one). */
+  private filter: RecordFilter | null = null;
+  /** The selected saved table view; null for “All fields”. */
+  private viewId: string | null = null;
+  /** Columns chosen since the view was selected; null = the view's own. */
+  private columns: string[] | null = null;
+  /** Rows matching the filter, computed on render; null without a filter. */
+  private filterMatch: Set<number> | null = null;
+  /** Rows added or changed while filtering: shown although they may not match. */
+  private keep = new Set<number>();
+  private popover: FilterPopover | null = null;
+  private titleMaps = new Map<string, Map<string, string>>();
+
   private related = new Map<string, RelatedDatabase>();
   private pending: DatabaseViewState | null = null;
   private form: FormRenderer | null = null;
@@ -69,7 +124,9 @@ export class DatabaseView extends TextFileView {
   private unsubscribe: (() => void) | null = null;
 
   private toolbarEl!: HTMLElement;
+  private viewEl!: HTMLElement;
   private searchEl!: HTMLElement;
+  private filterEl!: HTMLElement;
   private bodyEl!: HTMLElement;
   private footerEl!: HTMLElement;
 
@@ -105,12 +162,13 @@ export class DatabaseView extends TextFileView {
   async onOpen(): Promise<void> {
     this.contentEl.addClass("csvd-view");
     this.toolbarEl = this.contentEl.createDiv({ cls: "csvd-toolbar" });
+    this.viewEl = this.contentEl.createDiv({ cls: "csvd-viewbar-slot" });
     this.searchEl = this.contentEl.createDiv({ cls: "csvd-search-slot" });
+    this.filterEl = this.contentEl.createDiv({ cls: "csvd-filter-slot" });
     this.bodyEl = this.contentEl.createDiv({ cls: "csvd-body" });
     this.footerEl = this.contentEl.createDiv({ cls: "csvd-footer" });
     this.unsubscribe = this.plugin.store.onChange((path) => {
-      if (this.file && path !== this.file.path && this.isRelatedPath(path))
-        void this.loadRelated(true);
+      void this.onStoreChange(path);
     });
     this.contentEl.addEventListener("keydown", (e) => this.onKey(e));
     await super.onOpen();
@@ -118,6 +176,7 @@ export class DatabaseView extends TextFileView {
 
   async onClose(): Promise<void> {
     this.unsubscribe?.();
+    this.popover?.close();
     this.form?.destroy();
     this.table?.destroy();
     await super.onClose();
@@ -145,11 +204,19 @@ export class DatabaseView extends TextFileView {
       this.focusRow = null;
       this.errors = {};
       this.layoutMode = false;
-      this.sort = null;
       this.row = 0;
-    } else if (keepId) {
-      const r = this.db.rowById(keepId);
-      if (r >= 0) this.row = r;
+      // The default view — or the pinned filter of “All fields” — applies as
+      // soon as the database opens.
+      this.popover?.close();
+      this.applyView(this.db.schema.defaultView ?? null);
+      this.keep.clear();
+    } else {
+      if (keepId) {
+        const r = this.db.rowById(keepId);
+        if (r >= 0) this.row = r;
+      }
+      if (!findView(this.db.schema, this.viewId)) this.viewId = null;
+      this.filter = cleanFilter(this.filter, filterKeys(this.db));
     }
     this.clampRow();
     this.applyPending();
@@ -178,7 +245,16 @@ export class DatabaseView extends TextFileView {
 
   /** Replaces the database (e.g. after “Configure fields”) and saves it. */
   replaceDatabase(db: Database): void {
+    // The filter of the view (the pinned one for “All fields”) follows renames.
+    const before = this.db ? this.savedState().filter : null;
+    const wasSaved = !!this.filter && sameFilter(this.filter, before);
     this.db = db;
+    if (!findView(db.schema, this.viewId)) this.viewId = null;
+    const saved = this.savedState().filter;
+    this.filter =
+      wasSaved && saved
+        ? cleanFilter(saved, filterKeys(db))
+        : cleanFilter(this.filter, filterKeys(db));
     this.clampRow();
     this.changed();
     this.render();
@@ -196,35 +272,62 @@ export class DatabaseView extends TextFileView {
 
   // --- Related databases ------------------------------------------------------------
 
-  private isRelatedPath(path: string): boolean {
-    const parent = this.file?.parent?.path ?? "";
-    const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
-    return folder === (parent === "/" ? "" : parent);
+  /** Another database changed: reload related ones when it is (or became) one. */
+  private async onStoreChange(path: string): Promise<void> {
+    const file = this.file;
+    if (!file || path === file.path) return;
+    const sameFolder = folderOf(path) === folderOf(file.path);
+    if (sameFolder || this.related.has(path) || (await this.plugin.store.linksTo(path, file)))
+      void this.loadRelated(true);
   }
 
+  /**
+   * Loads the databases this one is linked with: the others in its folder,
+   * the targets of its relations (any folder) and databases in other folders
+   * whose relations target it. Keyed by vault path.
+   */
   private async loadRelated(rerender: boolean): Promise<void> {
-    if (!this.file) return;
+    const file = this.file;
+    if (!file) return;
+    const store = this.plugin.store;
+    const files = new Map<string, TFile>();
+    for (const f of store.siblingFiles(file)) files.set(f.path, f);
+    if (this.db) for (const f of store.relationFiles(file, this.db)) files.set(f.path, f);
+    for (const f of await store.linkingFiles(file)) files.set(f.path, f);
     const next = new Map<string, RelatedDatabase>();
-    for (const f of this.plugin.store.siblingFiles(this.file)) {
+    for (const f of files.values()) {
       try {
-        next.set(f.name, { file: f, db: await this.plugin.store.load(f) });
+        next.set(f.path, { file: f, db: await store.load(f) });
       } catch {
         // Unreadable files are simply not offered as relations.
       }
     }
+    if (this.file !== file) return;
     this.related = next;
+    this.titleMaps.clear();
     const needs =
       this.db?.schema.fields.some((f) => f.type === "relation") || this.backlinks().length > 0;
     if ((rerender || needs) && !this.isTyping()) this.render();
   }
 
+  /** A related database by relation target, seen from this file. */
+  private relatedFor(target: string): RelatedDatabase | null {
+    const file = this.file;
+    if (!file || !this.db) return null;
+    const f = this.plugin.store.resolveRelation(file, target);
+    if (!f) return null;
+    if (f.path === file.path) return { file, db: this.db };
+    return this.related.get(f.path) ?? null;
+  }
+
   private backlinks(): Backlink[] {
-    if (!this.file) return [];
-    const name = this.file.name;
+    const me = this.file;
+    if (!me) return [];
     const out: Backlink[] = [];
     for (const { file, db } of this.related.values()) {
       for (const field of db.schema.fields) {
-        if (field.type === "relation" && field.relation?.target === name)
+        const target = field.type === "relation" ? field.relation?.target : undefined;
+        if (target && this.plugin.store.resolveRelation(file, target)?.path === me.path)
           out.push({ file, db, field });
       }
     }
@@ -234,18 +337,18 @@ export class DatabaseView extends TextFileView {
   private context(): ViewContext | null {
     if (!this.db || !this.file) return null;
     const file = this.file;
+    const db = this.db;
+    const related = (target: string) => this.relatedFor(target);
     return {
       app: this.app,
       plugin: this.plugin,
       component: this,
       file,
-      db: this.db,
+      db,
       fmt: this.plugin.formatContext(),
-      related: (target) => {
-        if (target === file.name) return { file, db: this.db as Database };
-        return this.related.get(target) ?? null;
-      },
+      related,
       backlinks: () => this.backlinks(),
+      lookup: (field, values) => resolveLookup(db, related, field, values),
       openRecord: (f, id, mode) => {
         if (f.path === file.path) void this.showRecord(this.db?.rowById(id) ?? -1, mode);
         else void this.plugin.openDatabase(f, { mode, record: id });
@@ -258,6 +361,14 @@ export class DatabaseView extends TextFileView {
           newLeaf: false,
         });
       },
+      createLinkedRecord: async (target, title) => {
+        const id = await createRecordInModal(this.plugin, target.file, target.db, title);
+        // The input links the record right after this resolves; then show the
+        // form again, in case it was redrawn while the modal was open. The
+        // draft is kept in the view, so nothing typed is lost.
+        if (id) window.setTimeout(() => this.render(), 0);
+        return id;
+      },
     };
   }
 
@@ -266,13 +377,20 @@ export class DatabaseView extends TextFileView {
   getState(): Record<string, unknown> {
     const state = super.getState();
     state.mode = this.mode;
+    state.view = this.viewId ?? "";
     if (this.db && this.db.size > 0) state.record = this.db.idOf(this.row);
     return state;
   }
 
   async setState(state: unknown, result: ViewStateResult): Promise<void> {
     const s = (state ?? {}) as DatabaseViewState;
-    this.pending = { mode: s.mode, record: s.record, newRecord: s.newRecord, prefill: s.prefill };
+    this.pending = {
+      mode: s.mode,
+      record: s.record,
+      newRecord: s.newRecord,
+      prefill: s.prefill,
+      view: typeof s.view === "string" ? s.view : undefined,
+    };
     await super.setState(state, result);
     if (this.db) {
       this.applyPending();
@@ -285,6 +403,13 @@ export class DatabaseView extends TextFileView {
     if (!p || !this.db) return;
     this.pending = null;
     if (p.mode) this.mode = p.mode;
+    // The view this tab showed last time (only when it still exists).
+    if (p.view !== undefined && (p.view || null) !== this.viewId) {
+      if (!p.view || findView(this.db.schema, p.view)) {
+        this.applyView(p.view || null);
+        this.keep.clear();
+      }
+    }
     if (p.record) {
       const r = this.db.rowById(p.record);
       const n = Number(p.record);
@@ -310,8 +435,11 @@ export class DatabaseView extends TextFileView {
     this.table?.destroy();
     this.form = null;
     this.table = null;
+    this.computeFilter();
     this.renderToolbar();
+    this.renderViewBar();
     this.renderSearch();
+    this.renderFilterBar();
     this.bodyEl.empty();
     this.footerEl.empty();
     this.contentEl.dataset.mode = this.mode;
@@ -319,6 +447,14 @@ export class DatabaseView extends TextFileView {
     if (!ctx) return;
 
     const scrollTop = this.bodyEl.scrollTop;
+    if (this.mode !== "table" && !this.draftIsNew && !this.layoutMode && this.filterMatch) {
+      const rows = this.navRows();
+      if (rows.length === 0 && ctx.db.size > 0) {
+        this.renderNoMatch();
+        return;
+      }
+      if (!rows.includes(this.row)) this.row = rows[0];
+    }
     if (this.mode === "table") this.renderTable(ctx);
     else if (this.mode === "form") this.renderForm(ctx);
     else this.renderCardMode(ctx);
@@ -345,7 +481,15 @@ export class DatabaseView extends TextFileView {
       cls: "csvd-toolbar-name",
       text: db?.schema.name || this.file?.basename || "",
     });
-    if (db) title.createSpan({ cls: "csvd-count", text: String(db.size) });
+    if (db) {
+      const shown = this.visibleRows();
+      const count = title.createSpan({
+        cls: "csvd-count",
+        text: shown ? `${shown.length} / ${db.size}` : String(db.size),
+      });
+      count.toggleClass("is-filtered", !!shown);
+      if (shown) count.setAttr("aria-label", `Filtered: ${shown.length} of ${db.size} records`);
+    }
 
     const sw = bar.createDiv({ cls: "csvd-switch", attr: { role: "tablist" } });
     for (const m of MODES) {
@@ -377,6 +521,15 @@ export class DatabaseView extends TextFileView {
       () => (this.searchOpen ? this.closeSearch() : this.openSearch()),
       this.searchOpen,
     );
+    const nFilters = conditions(this.filter).length;
+    const filterBtn = action(
+      "filter",
+      nFilters ? `Filter records (${nFilters} active)` : "Filter records",
+      () => this.filterMenu(filterBtn),
+      nFilters > 0,
+    );
+    filterBtn.addClass("csvd-action-filter");
+    if (nFilters) filterBtn.createSpan({ cls: "csvd-action-badge", text: String(nFilters) });
     if (this.mode === "form")
       action(
         "layout-grid",
@@ -402,7 +555,7 @@ export class DatabaseView extends TextFileView {
       ...fmt,
       relationTitle: (field, id) => {
         const target = field.relation?.target;
-        const rel = target ? this.related.get(target) : undefined;
+        const rel = target ? this.relatedFor(target) : null;
         if (!rel) return undefined;
         const row = rel.db.rowById(id);
         return row < 0 ? undefined : rel.db.title(row, fmt, field.relation?.displayField);
@@ -424,6 +577,10 @@ export class DatabaseView extends TextFileView {
     this.search = new SearchBar(this.searchEl, {
       db: () => this.db as Database,
       fmt: () => this.searchContext(),
+      rows: () => {
+        const rows = this.visibleRows();
+        return rows ? new Set(rows) : null;
+      },
       onGo: (row) => this.goToMatch(row),
       onMatches: (rows) => {
         this.matches = rows;
@@ -529,7 +686,9 @@ export class DatabaseView extends TextFileView {
 
   private renderTable(ctx: ViewContext): void {
     const view = this; // eslint-disable-line @typescript-eslint/no-this-alias -- host object below reads live view state
+    const columns = columnFields(ctx.db.schema, this.tableState().columns);
     this.table = new TableRenderer(ctx, {
+      columns,
       get sort() {
         return view.sort;
       },
@@ -538,8 +697,21 @@ export class DatabaseView extends TextFileView {
         this.render();
       },
       get filter() {
-        return view.onlyMatches && view.matches ? view.matches : null;
+        const shown = view.visibleRows();
+        const found = view.onlyMatches && view.matches ? view.matches : null;
+        if (!found) return shown;
+        if (!shown) return found;
+        const set = new Set(shown);
+        return found.filter((r) => set.has(r));
       },
+      get outside() {
+        const match = view.filterMatch;
+        return new Set(match ? [...view.keep].filter((r) => !match.has(r)) : []);
+      },
+      get filteredKeys() {
+        return new Set(conditions(view.filter).map((c) => c.key));
+      },
+      openFilter: (key, anchor) => this.openFilter(key, anchor),
       get focusRow() {
         return view.focusRow;
       },
@@ -553,6 +725,7 @@ export class DatabaseView extends TextFileView {
         if (err) return err;
         if (db.get(row, key) !== value) {
           db.set(row, key, value);
+          this.keepRow(row);
           this.changed();
         }
         return null;
@@ -560,6 +733,10 @@ export class DatabaseView extends TextFileView {
       open: (row, mode) => void this.showRecord(row, mode),
       duplicate: (row) => {
         const r = this.db?.duplicateRow(row);
+        if (r !== undefined) {
+          this.shiftKept(row + 1, 1);
+          this.keepRow(r);
+        }
         this.changed();
         this.focusRow = r ?? null;
         this.render();
@@ -573,11 +750,12 @@ export class DatabaseView extends TextFileView {
 
   private renderNav(): void {
     if (!this.db) return;
-    const total = this.db.size;
+    const rows = this.navRows();
     renderNavigator(this.footerEl, {
-      index: this.draftIsNew ? -1 : this.row,
-      total,
-      onGo: (i) => void this.showRecord(i),
+      index: this.draftIsNew ? -1 : rows.indexOf(this.row),
+      total: rows.length,
+      filteredFrom: this.filterMatch ? this.db.size : undefined,
+      onGo: (i) => rows[i] !== undefined && void this.showRecord(rows[i]),
     });
   }
 
@@ -618,6 +796,7 @@ export class DatabaseView extends TextFileView {
       if (err) return err;
       if (db.get(this.row, key) !== value) {
         db.set(this.row, key, value);
+        this.keepRow(this.row);
         this.changed();
       }
       return null;
@@ -650,6 +829,7 @@ export class DatabaseView extends TextFileView {
     if (!db || !this.draft) return;
     if (this.draftIsNew) this.row = db.addRow(this.draft);
     else db.rows[this.row] = this.draft;
+    this.keepRow(this.row);
     this.draft = null;
     this.draftIsNew = false;
     this.errors = {};
@@ -717,6 +897,8 @@ export class DatabaseView extends TextFileView {
     if (!this.db || row < 0) return;
     if (!(await this.leaveDraft())) return;
     this.row = Math.max(0, Math.min(row, this.db.size - 1));
+    // A record opened directly (link, table) stays reachable while filtering.
+    if (this.filterMatch && !this.filterMatch.has(this.row)) this.keepRow(this.row);
     if (mode) this.mode = mode;
     else if (this.mode === "table") this.mode = "card";
     this.render();
@@ -769,9 +951,368 @@ export class DatabaseView extends TextFileView {
     );
     if (ok !== "delete") return;
     db.deleteRow(row);
+    this.keep.delete(row);
+    this.shiftKept(row + 1, -1);
     this.clampRow();
     this.changed();
     this.render();
+  }
+
+  // --- Filter ------------------------------------------------------------------------
+
+  /** Names of linked records by ID, for filters on relation fields; lookup values. */
+  private filterOptions(): FilterOptions {
+    const db = this.db;
+    return {
+      locale: this.plugin.formatContext().locale,
+      lookups: db
+        ? lookupResolver(db, (rel) => {
+            const target = rel.relation?.target;
+            return target ? (this.relatedFor(target)?.db ?? null) : null;
+          })
+        : undefined,
+      relationTitles: (field) => {
+        const target = field.relation?.target;
+        if (!target) return null;
+        let map = this.titleMaps.get(target);
+        if (!map) {
+          const rel = this.relatedFor(target);
+          if (!rel) return null;
+          const fmt = this.plugin.formatContext();
+          map = new Map();
+          for (let r = 0; r < rel.db.size; r++)
+            map.set(rel.db.idOf(r), rel.db.title(r, fmt, field.relation?.displayField));
+          this.titleMaps.set(target, map);
+        }
+        return map;
+      },
+    };
+  }
+
+  private computeFilter(): void {
+    const db = this.db;
+    this.filter = db ? cleanFilter(this.filter, filterKeys(db)) : null;
+    this.filterMatch =
+      db && this.filter ? new Set(filterRecords(db, this.filter, this.filterOptions())) : null;
+  }
+
+  /** Rows shown while filtering (matches and kept rows, in file order); null without a filter. */
+  private visibleRows(): number[] | null {
+    const db = this.db;
+    const match = this.filterMatch;
+    if (!db || !match) return null;
+    const rows = new Set(match);
+    for (const r of this.keep) if (r < db.size) rows.add(r);
+    return [...rows].sort((a, b) => a - b);
+  }
+
+  /** Rows the card and form step through. */
+  private navRows(): number[] {
+    return this.visibleRows() ?? [...Array(this.db?.size ?? 0).keys()];
+  }
+
+  private keepRow(row: number): void {
+    if (this.filter) this.keep.add(row);
+  }
+
+  /** Moves kept rows at or after `from` by `by` (rows inserted or deleted). */
+  private shiftKept(from: number, by: number): void {
+    this.keep = new Set([...this.keep].map((r) => (r >= from ? r + by : r)));
+  }
+
+  private setFilter(next: RecordFilter | null): void {
+    this.filter = next && next.items.length ? next : null;
+    this.keep.clear();
+    this.computeFilter();
+    const rows = this.visibleRows();
+    if (this.mode !== "table" && rows && rows.length && !rows.includes(this.row))
+      this.row = rows[0];
+    if (this.search) this.search.update();
+    this.render();
+  }
+
+  private openFilter(key: string, anchor: HTMLElement): void {
+    const field = this.db?.field(key);
+    const ctx = this.context();
+    const same = this.popover?.key === key;
+    this.popover?.close();
+    if (!field || !ctx || same) return;
+    this.popover = new FilterPopover(
+      this.contentEl,
+      anchor,
+      field,
+      {
+        ctx,
+        condition: (k) => columnCondition(this.filter, k),
+        set: (k, c) => this.setFilter(setColumnCondition(this.filter, k, c)),
+      },
+      () => (this.popover = null),
+    );
+  }
+
+  /** The toolbar's filter button: pick a field, or clear / restore. */
+  private filterMenu(anchor: HTMLElement): void {
+    const db = this.db;
+    if (!db) return;
+    const menu = new Menu();
+    for (const f of db.schema.fields) {
+      menu.addItem((i) =>
+        i
+          .setTitle(fieldLabel(f))
+          .setIcon(TYPE_INFO[f.type].icon)
+          .setChecked(!!columnCondition(this.filter, f.key))
+          .onClick(() => this.openFilter(f.key, anchor)),
+      );
+    }
+    const view = this.activeView();
+    const pinned = this.savedState().filter;
+    if (this.filter || (pinned && !sameFilter(pinned, this.filter))) menu.addSeparator();
+    if (pinned && !sameFilter(pinned, this.filter)) {
+      menu.addItem((i) =>
+        i
+          .setTitle(view ? "Restore the view's filter" : "Restore pinned filter")
+          .setIcon(view ? "layers" : "pin")
+          .onClick(() => this.setFilter(cleanFilter(pinned, filterKeys(db)))),
+      );
+    }
+    if (this.filter) {
+      menu.addItem((i) =>
+        i
+          .setTitle("Clear filter")
+          .setIcon("filter-x")
+          .onClick(() => this.setFilter(null)),
+      );
+    }
+    const r = anchor.getBoundingClientRect();
+    menu.showAtPosition({ x: r.left, y: r.bottom });
+  }
+
+  private renderFilterBar(): void {
+    this.filterEl.empty();
+    const db = this.db;
+    const filter = this.filter;
+    const rows = this.visibleRows();
+    if (!db || !filter || !rows) return;
+    const fmt = this.plugin.formatContext();
+    const titles = this.filterOptions().relationTitles;
+    const view = this.activeView();
+    renderFilterBar(this.filterEl, {
+      filter,
+      db,
+      fmt,
+      title: (f: FieldSchema, id: string) => titles?.(f)?.get(id),
+      field: (key) => {
+        const f = db.field(key);
+        const ctx = f?.type === "lookup" ? this.context() : null;
+        return f && ctx ? filterFieldOf(ctx, f) : f;
+      },
+      shown: rows.length,
+      total: db.size,
+      pinned: sameFilter(filter, view ? this.savedState().filter : db.schema.filter),
+      view: view?.name,
+      edit: (key, anchor) => this.openFilter(key, anchor),
+      remove: (index) => {
+        const items = filter.items.filter((_, i) => i !== index);
+        this.setFilter({ join: filter.join, items });
+      },
+      setJoin: (join) => this.setFilter({ ...filter, join }),
+      pin: () => this.pinFilter(),
+      unpin: () => {
+        delete db.schema.filter;
+        this.changed();
+        this.render();
+      },
+      clear: () => this.setFilter(null),
+    });
+  }
+
+  /** Keeps the active filter in the database's configuration line. */
+  private pinFilter(): void {
+    const db = this.db;
+    if (!db || !this.filter) return;
+    db.schema.filter = cloneFilter(this.filter);
+    if (!db.schemaStored && !this.plugin.settings.storeSchemaOnSave) {
+      new Notice(
+        "The filter is kept while the file is open. To keep it in the file, turn on “Store the configuration in the CSV” in the settings.",
+      );
+    } else new Notice("Filter pinned — it applies whenever this database opens.");
+    this.changed();
+    this.render();
+  }
+
+  // --- Table views -------------------------------------------------------------------
+
+  /** The selected saved view; null for “All fields”. */
+  private activeView(): TableView | null {
+    return this.db ? findView(this.db.schema, this.viewId) : null;
+  }
+
+  /** What the selected view stores: columns, filter and sort. */
+  private savedState(): TableViewState {
+    if (!this.db) return { columns: [], filter: null, sort: null };
+    return viewState(this.db.schema, this.activeView());
+  }
+
+  /** What the table shows now. */
+  private tableState(): TableViewState {
+    return {
+      columns: this.columns ?? this.savedState().columns,
+      filter: this.filter,
+      sort: this.sort,
+    };
+  }
+
+  /**
+   * Selects a view without rendering: its columns, its sort and its filter,
+   * which becomes the active filter (“All fields” brings the pinned filter).
+   */
+  private applyView(id: string | null): void {
+    const db = this.db;
+    if (!db) return;
+    this.viewId = findView(db.schema, id) ? id : null;
+    const saved = this.savedState();
+    this.columns = null;
+    this.sort = saved.sort;
+    this.filter = cleanFilter(saved.filter, filterKeys(db));
+  }
+
+  private selectView(id: string | null): void {
+    this.popover?.close();
+    this.applyView(id);
+    this.setFilter(this.filter);
+    this.app.workspace.requestSaveLayout();
+  }
+
+  private renderViewBar(): void {
+    this.viewEl.empty();
+    const db = this.db;
+    if (!db || this.mode !== "table") return;
+    const state = this.tableState();
+    const active = this.activeView();
+    renderTableViewBar(this.viewEl, {
+      views: db.schema.views ?? [],
+      active,
+      defaultView: db.schema.defaultView,
+      modified: isModified(db.schema, active, state),
+      shown: columnFields(db.schema, state.columns).length,
+      total: db.schema.fields.length,
+      select: (id) => this.selectView(id),
+      saveAsNew: () => void this.saveViewAs(),
+      update: () => this.updateView(),
+      revert: () => this.selectView(this.viewId),
+      chooseColumns: () => void this.pickColumns(),
+      rename: () => void this.renameView(),
+      remove: () => void this.removeView(),
+      setDefault: (id) => this.setDefaultView(id),
+    });
+  }
+
+  /** Saves a change to the views (the configuration line only) and says so. */
+  private viewsChanged(message: string): void {
+    const db = this.db;
+    if (!db) return;
+    if (!db.schemaStored && !this.plugin.settings.storeSchemaOnSave) {
+      new Notice(
+        "Views are kept while the file is open. To keep them in the file, turn on “Store the configuration in the CSV” in the settings.",
+      );
+    } else new Notice(message);
+    this.changed();
+    this.render();
+    this.app.workspace.requestSaveLayout();
+  }
+
+  private async saveViewAs(): Promise<void> {
+    const db = this.db;
+    if (!db) return;
+    const name = await askName(this.app, {
+      title: "Save as new view",
+      label: "Name of the view",
+      placeholder: "Open deals",
+      submit: "Save view",
+      check: (n) => viewNameProblem(db.schema, n),
+    });
+    if (!name || this.db !== db) return;
+    const view = captureView(db.schema, newViewId(db.schema), name, this.tableState());
+    saveView(db.schema, view);
+    this.viewId = view.id;
+    this.columns = null;
+    this.viewsChanged(`View “${view.name}” saved.`);
+  }
+
+  private updateView(): void {
+    const db = this.db;
+    const view = this.activeView();
+    if (!db || !view) return;
+    saveView(db.schema, captureView(db.schema, view.id, view.name, this.tableState()));
+    this.columns = null;
+    this.viewsChanged(`View “${view.name}” updated.`);
+  }
+
+  private async renameView(): Promise<void> {
+    const db = this.db;
+    const view = this.activeView();
+    if (!db || !view) return;
+    const name = await askName(this.app, {
+      title: "Rename view",
+      label: "Name of the view",
+      value: view.name,
+      submit: "Rename",
+      check: (n) => viewNameProblem(db.schema, n, view.id),
+    });
+    if (!name || name === view.name || this.db !== db) return;
+    view.name = name;
+    this.viewsChanged(`View renamed to “${name}”.`);
+  }
+
+  private async removeView(): Promise<void> {
+    const db = this.db;
+    const view = this.activeView();
+    if (!db || !view) return;
+    const ok = await confirm(
+      this.app,
+      `Delete the view “${view.name}”?`,
+      "Its columns, filter and sort are forgotten. The records stay as they are.",
+      [
+        { id: "cancel", label: "Cancel" },
+        { id: "delete", label: "Delete", warning: true },
+      ],
+    );
+    if (ok !== "delete" || this.db !== db) return;
+    deleteView(db.schema, view.id);
+    this.applyView(null);
+    this.keep.clear();
+    this.viewsChanged(`View “${view.name}” deleted.`);
+  }
+
+  private setDefaultView(id: string | null): void {
+    const db = this.db;
+    if (!db) return;
+    const view = findView(db.schema, id);
+    if (view) db.schema.defaultView = view.id;
+    else delete db.schema.defaultView;
+    this.viewsChanged(`The database now opens with “${view?.name ?? ALL_FIELDS}”.`);
+  }
+
+  private async pickColumns(): Promise<void> {
+    const db = this.db;
+    if (!db) return;
+    const picked = await chooseColumns(this.app, db.schema.fields, this.tableState().columns);
+    if (!picked || this.db !== db) return;
+    this.columns = picked;
+    this.render();
+  }
+
+  /** Card and form when the filter leaves no record. */
+  private renderNoMatch(): void {
+    const empty = this.bodyEl.createDiv({ cls: "csvd-empty csvd-filter-nomatch" });
+    setIcon(empty.createDiv({ cls: "csvd-empty-icon" }), "filter-x");
+    empty.createDiv({ cls: "csvd-empty-title", text: "No records match the filter" });
+    empty.createDiv({
+      cls: "csvd-empty-text",
+      text: `${this.db?.size ?? 0} records are hidden. Change or clear the filter to see them.`,
+    });
+    const b = empty.createEl("button", { cls: "mod-cta", text: "Clear filter" });
+    b.addEventListener("click", () => this.setFilter(null));
   }
 
   // --- Modes, search, layout -------------------------------------------------------
@@ -779,6 +1320,7 @@ export class DatabaseView extends TextFileView {
   setMode(mode: ViewMode): void {
     void (async () => {
       if (mode !== "form" && !(await this.leaveDraft())) return;
+      this.popover?.close();
       this.mode = mode;
       if (mode !== "form") this.layoutMode = false;
       this.render();
@@ -807,9 +1349,11 @@ export class DatabaseView extends TextFileView {
 
   private onKey(e: KeyboardEvent): void {
     if (this.mode === "table" || this.isTyping() || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === "ArrowRight" && this.db && this.row < this.db.size - 1)
-      void this.showRecord(this.row + 1);
-    if (e.key === "ArrowLeft" && this.row > 0) void this.showRecord(this.row - 1);
+    if (this.draftIsNew || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
+    const rows = this.navRows();
+    const i = rows.indexOf(this.row);
+    const next = e.key === "ArrowRight" ? rows[i + 1] : i > 0 ? rows[i - 1] : undefined;
+    if (next !== undefined) void this.showRecord(next);
   }
 
   onPaneMenu(menu: Menu, source: string): void {

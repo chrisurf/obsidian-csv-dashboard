@@ -5,6 +5,7 @@
 
 import { CsvFormat, DEFAULT_FORMAT, parseCsv, serializeCsv } from "../csv/csv";
 import { decodeSchemaLine, encodeSchemaLine, isSchemaLine } from "../schema/header";
+import { hiddenFieldKeys, renameInRules } from "../schema/conditions";
 import { DetectOptions, detectSchema, normalizeLayout, reconcileSchema } from "../schema/detect";
 import {
   displayValue,
@@ -15,6 +16,8 @@ import {
 } from "../schema/format";
 import { DatabaseSchema, FieldSchema, fieldLabel } from "../schema/types";
 import { validateValue } from "../schema/validate";
+import { cleanFilter, filterKeys, renameFilterKey } from "./filter";
+import { normalizeViews, renameInViews } from "./tableViews";
 
 export interface SearchHit {
   row: number;
@@ -217,10 +220,16 @@ export class Database {
     for (const s of this.schema.layout.sections) {
       for (const it of s.items) if (it.key === from) it.key = to;
     }
+    renameInRules(this.schema.layout.sections, from, to);
     for (const k of ["idField", "titleField", "subtitleField", "imageField"] as const) {
       if (this.schema[k] === from) this.schema[k] = to;
     }
     if (this.schema.table?.sort?.key === from) this.schema.table.sort.key = to;
+    renameFilterKey(this.schema.filter, from, to);
+    renameInViews(this.schema, from, to);
+    for (const lf of this.schema.fields) {
+      if (lf.lookup?.relation === from) lf.lookup.relation = to;
+    }
   }
 
   removeColumn(key: string): void {
@@ -232,7 +241,10 @@ export class Database {
     for (const k of ["idField", "titleField", "subtitleField", "imageField"] as const) {
       if (this.schema[k] === key) this.schema[k] = undefined;
     }
+    if (this.schema.filter)
+      this.schema.filter = cleanFilter(this.schema.filter, filterKeys(this)) ?? undefined;
     this.schema.layout = normalizeLayout(this.schema).layout;
+    normalizeViews(this.schema);
   }
 
   rowById(id: string): number {
@@ -268,16 +280,25 @@ export class Database {
     return validateValue(value, f, { column: this.column(key), row });
   }
 
-  /** Errors of a whole record, by field key. */
+  /**
+   * Errors of a whole record, by field key. Fields in sections hidden by
+   * their condition are not checked (their values are kept as they are).
+   */
   validateRecord(row: number, values: string[]): Record<string, string> {
     const errors: Record<string, string> = {};
+    const hidden = this.hiddenFields(values);
     this.header.forEach((key, i) => {
       const f = this.field(key);
-      if (!f || f.readonly) return;
+      if (!f || f.readonly || hidden.has(key)) return;
       const err = validateValue(values[i] ?? "", f, { column: this.column(key), row });
       if (err) errors[key] = err;
     });
     return errors;
+  }
+
+  /** Fields in form sections whose condition does not hold for these values. */
+  hiddenFields(values: string[]): Set<string> {
+    return hiddenFieldKeys(this.schema, (key) => values[this.col(key)] ?? "");
   }
 
   // --- Search ----------------------------------------------------------------

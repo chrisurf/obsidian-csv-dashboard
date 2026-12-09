@@ -10,7 +10,7 @@
 
 Every field has a type. The type decides how a value is shown, which input the form uses and what is checked. Changing a type never changes the values in the file — only how CSV Dashboard reads them.
 
-There are 22 types. The examples come from Mia's Kitchen, the [sample vault](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md); a few are made up to show types the sample doesn't use.
+There are 23 types. The examples come from Mia's Kitchen, the [sample vault](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md); a few are made up to show types the sample doesn't use.
 
 ## Text and numbers
 
@@ -37,6 +37,18 @@ There are 22 types. The examples come from Mia's Kitchen, the [sample vault](htt
 | **Time**        | A time of day  | Time picker and a _Now_ button   | _18:30_                              | _Best time to post_: 18:30 (made up)            |
 
 Dates can be written in the file as _2026-03-06_, _06.03.2026_, _03/06/2026_ and more. See [Validation and formats](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/validation-and-formats.md#dates-and-times).
+
+### Dates without a year
+
+A birthday or a yearly renewal often has no year you know or want to keep. A **Date** field also holds a day and month alone, written `--MM-DD` in the file — `--12-24` is 24 December. It's the ISO 8601 way to write such a date, and it works whatever format the field's other dates use.
+
+- **In the form**, select the **repeat** button next to the date picker to store the date without its year; select it again to keep the year. The picker shows the day in the current year, and the note under it says _Every year — no year stored_.
+- **Shown as** your date format without the year and weekday: _24 Dec_ for _D MMM YYYY_, _Dec 24_ for _MMM D, YYYY_, _24.12_ for _DD.MM.YYYY_.
+- **Valid** when the day exists in some year: `--02-29` is fine, `--02-30` isn't.
+- **Sorted** by month and day, before the dates with a year.
+- **Filters:** `anniversary in` and `in` find it by day and month — _in this month_ finds `--12-24` every December. It's never before or after a date with a year. See [Filter records](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md#dates-periods-and-anniversaries).
+
+A column with values like `--12-24` is detected as a date, also when some rows have full dates.
 
 ## Contact and links
 
@@ -77,7 +89,18 @@ A value can be a path in your vault, a `[[wikilink]]` or a web address. In the f
 
 ## Relation
 
-A **Relation** links a record to one or more records of another database in the same folder — the brand and the package of a collaboration, the brand of a message. The file stores the linked record's ID; CSV Dashboard shows its name. In the form you pick the record from a searchable list. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
+A **Relation** links a record to one or more records of another database — usually in the same folder, such as the brand and the package of a collaboration, but any CSV of the vault works. The file stores the linked record's ID; CSV Dashboard shows its name. In the form you pick the record from a searchable list. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
+
+## Lookup
+
+A **Lookup** shows a value of the linked record. It reads through a relation field of the same database:
+
+- In _Home Library_, a lookup _Author country_ on _Books_ reads through the _Author_ relation and shows the author's _Country_.
+- In _Mia's Kitchen_, a lookup _Brand email_ on _Collaborations_ reads through _Brand_ and shows the brand's _Email_ — so you can write to the brand without opening it.
+
+A lookup is computed when it's shown. It's **not a column**: nothing is written into the records of the file, so the value is kept in one place and is never out of date. It's shown on the card, in the form (read-only) and in the table, where you can sort and [filter](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md#lookup-columns) by it. Dashboards can filter, group and add up lookups, too: `group: Author country`. See [Lookups](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#lookups). It looks like the field it comes from — an email as a link, an amount as currency, a date in your date format. A relation that links several records shows all their values.
+
+To add one, open [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md), type a name, choose the type **Lookup** and select **+**. Then choose the **Relation** it reads through and the **Field to show** of the linked database. Deleting a lookup changes nothing in the file. If the relation or the field is gone later, the lookup says so instead of showing a value.
 
 ## Read-only fields
 

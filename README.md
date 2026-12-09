@@ -70,6 +70,7 @@ Already have a list somewhere else? Save it as CSV from Excel, Google Sheets or 
 - 🔗 **Lists that know each other.** Link a recipe to its ingredients, a book to its author, a booking to a client. Open the client and you see all of their bookings right on the card.
 - 🖼️ **Pictures, sound and video.** Show a cover, a photo of the plant, a voice memo or a short clip with every entry — from your vault or from the web.
 - 🔍 **Find anything.** One search box over all fields, with suggestions while you type.
+- ⭐ **Everything in one place.** Two icons in the ribbon list all your databases and dashboards — as tiles or a table, with search, favorites on top, and one click to open or edit. [Overviews →](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/overviews.md)
 - 📊 **A dashboard for the big picture.** Totals, charts, top lists and progress bars — _books read this year_, _money spent on the garden_, _open requests_. Written as an ordinary note, so it stays readable everywhere.
 - 📱 **On every device.** Windows, Mac, Linux, iPhone, iPad and Android, in light and dark mode.
 

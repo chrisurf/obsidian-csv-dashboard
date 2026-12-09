@@ -64,8 +64,16 @@ export class ChoiceSuggest extends AbstractInputSuggest<ChoiceItem> {
   }
 }
 
-/** Picks a record of a database (relations). */
+/** Stands for "Create “…”" in the record picker. */
+const CREATE = -1;
+
+/**
+ * Picks a record of a database (relations). With `onCreate`, a typed name
+ * without an exact match offers to create a record with it.
+ */
 export class RecordSuggestModal extends SuggestModal<number> {
+  private query = "";
+
   constructor(
     app: App,
     private db: Database,
@@ -73,19 +81,37 @@ export class RecordSuggestModal extends SuggestModal<number> {
     private onPick: (row: number) => void,
     private displayField?: string,
     private exclude: Set<string> = new Set(),
+    private onCreate?: (query: string) => void,
   ) {
     super(app);
     this.setPlaceholder(`Search ${db.schema.name ?? "records"}…`);
   }
 
   getSuggestions(query: string): number[] {
+    this.query = query.trim();
     const rows = [...Array(this.db.size).keys()].filter((r) => !this.exclude.has(this.db.idOf(r)));
-    if (!query.trim()) return rows.slice(0, 100);
-    const hits = new Set(this.db.search(query, this.fmt).map((h) => h.row));
-    return rows.filter((r) => hits.has(r)).slice(0, 100);
+    let found = rows.slice(0, 100);
+    if (this.query) {
+      const hits = new Set(this.db.search(query, this.fmt).map((h) => h.row));
+      found = rows.filter((r) => hits.has(r)).slice(0, 100);
+    }
+    if (this.onCreate && this.query) {
+      const q = normalizeText(this.query);
+      const exact = [...Array(this.db.size).keys()].some(
+        (r) => normalizeText(this.db.title(r, this.fmt, this.displayField)) === q,
+      );
+      if (!exact) found.push(CREATE);
+    }
+    return found;
   }
 
   renderSuggestion(row: number, el: HTMLElement): void {
+    if (row === CREATE) {
+      el.addClass("csvd-choice-suggestion", "csvd-record-create");
+      setIcon(el.createSpan({ cls: "csvd-choice-create-icon" }), "plus");
+      el.createSpan({ text: `Create “${this.query}”` });
+      return;
+    }
     el.addClass("csvd-record-suggestion");
     el.createDiv({
       cls: "csvd-record-suggestion-title",
@@ -100,7 +126,8 @@ export class RecordSuggestModal extends SuggestModal<number> {
   }
 
   onChooseSuggestion(row: number): void {
-    this.onPick(row);
+    if (row === CREATE) this.onCreate?.(this.query);
+    else this.onPick(row);
   }
 }
 

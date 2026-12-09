@@ -73,6 +73,16 @@ async function closeModals(): Promise<void> {
 describe("User Guide screenshots", () => {
   before(async () => {
     mobile = await browser.execute(() => document.body.classList.contains("is-mobile"));
+    // "What's new" greets the fresh sandbox: take its picture, then close it.
+    const whatsNew = browser.$(".csvd-whats-new-modal");
+    await whatsNew.waitForExist({ timeout: 10000 }).catch(() => null);
+    if (await whatsNew.isExisting()) {
+      if (!mobile) await shot("whats-new", ".modal-container .modal");
+      await obsidian(
+        `document.querySelector(".csvd-whats-new-modal .modal-close-button")?.click(); return true;`,
+      );
+      await pause(300);
+    }
     await obsidian(`
       app.workspace.leftSplit?.collapse?.();
       app.workspace.rightSplit?.collapse?.();

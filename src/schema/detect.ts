@@ -4,8 +4,16 @@
  * (`reconcileSchema`) and builds/repairs the form layout (`normalizeLayout`).
  */
 
-import { parseDate, STORAGE_DATE_FORMATS, STORAGE_DATETIME_FORMATS } from "./dates";
+import {
+  looksYearless,
+  parseDate,
+  parseYearless,
+  STORAGE_DATE_FORMATS,
+  STORAGE_DATETIME_FORMATS,
+} from "./dates";
 import { mediaKind, linkTarget, parseNumber, splitList } from "./format";
+import { cleanRule } from "./conditions";
+import { normalizeViews } from "../data/tableViews";
 import { EMAIL_RE } from "./validate";
 import {
   ALL_VISIBLE,
@@ -14,6 +22,7 @@ import {
   DatabaseSchema,
   FieldSchema,
   FieldType,
+  isVirtualField,
   LayoutSection,
   TYPE_INFO,
 } from "./types";
@@ -155,7 +164,14 @@ export function detectField(key: string, values: string[], opts: DetectOptions =
     field.dateFormat = dateFormat;
     return field;
   }
-  const dFormat = detectDateFormat(filled, STORAGE_DATE_FORMATS);
+  // Dates without a year (`--12-24`, birthdays) may sit between full dates.
+  const dated = filled.filter((v) => !looksYearless(v));
+  const badYearless = filled.some((v) => looksYearless(v) && !parseYearless(v));
+  const dFormat = badYearless
+    ? null
+    : dated.length === 0
+      ? "YYYY-MM-DD"
+      : detectDateFormat(dated, STORAGE_DATE_FORMATS);
   if (dFormat) {
     field.type = "date";
     field.dateFormat = dFormat;
@@ -344,7 +360,12 @@ export function pickSpecialFields(schema: DatabaseSchema): void {
     const textual = f.filter((x) => x.type === "text");
     const hinted = textual.find((x) => TITLE_HINT.test(norm(x.key)));
     const first = f.find((x) => /^(firstname|vorname|givenname)$/.test(norm(x.key)));
-    schema.titleField = (hinted ?? first ?? textual[0] ?? f.find((x) => x.type !== "id"))?.key;
+    schema.titleField = (
+      hinted ??
+      first ??
+      textual[0] ??
+      f.find((x) => x.type !== "id" && !isVirtualField(x))
+    )?.key;
   }
   if (!schema.subtitleField) {
     schema.subtitleField = f.find(
@@ -361,7 +382,8 @@ export function pickSpecialFields(schema: DatabaseSchema): void {
 /**
  * Keeps a stored schema in step with the file: columns without a field are
  * detected, fields whose column is gone are dropped, the order follows the
- * file. Returns the new schema and whether anything changed.
+ * file. Virtual fields (lookups) have no column and are kept as they are.
+ * Returns the new schema and whether anything changed.
  */
 export function reconcileSchema(
   schema: DatabaseSchema,
@@ -372,7 +394,9 @@ export function reconcileSchema(
   // Keep the stored order (the field list order), drop fields whose column is
   // gone and append newly found columns at the end.
   const keys0 = new Set(header);
-  const kept = schema.fields.filter((f) => keys0.has(f.key));
+  const kept = schema.fields.filter((f) =>
+    isVirtualField(f) ? !keys0.has(f.key) : keys0.has(f.key),
+  );
   const known = new Set(kept.map((f) => f.key));
   const added = header.flatMap((key, i) =>
     known.has(key)
@@ -398,13 +422,14 @@ export function reconcileSchema(
   const layout = normalizeLayout(next);
   if (layout.changed) changed = true;
   next.layout = layout.layout;
+  if (normalizeViews(next)) changed = true;
   return { schema: next, changed };
 }
 
 /**
  * Makes sure every field appears exactly once in the layout and nothing else
  * does. Missing fields are appended to the last section with their type's
- * default width.
+ * default width. Section conditions on fields that no longer exist are dropped.
  */
 export function normalizeLayout(schema: DatabaseSchema): {
   layout: DatabaseSchema["layout"];
@@ -413,15 +438,23 @@ export function normalizeLayout(schema: DatabaseSchema): {
   const keys = new Set(schema.fields.map((f) => f.key));
   const seen = new Set<string>();
   let changed = false;
-  const sections: LayoutSection[] = (schema.layout?.sections ?? []).map((s) => ({
-    ...s,
-    items: s.items.filter((it) => {
-      const ok = keys.has(it.key) && !seen.has(it.key);
-      if (ok) seen.add(it.key);
-      else changed = true;
-      return ok;
-    }),
-  }));
+  const sections: LayoutSection[] = (schema.layout?.sections ?? []).map((s) => {
+    const section: LayoutSection = {
+      ...s,
+      items: s.items.filter((it) => {
+        const ok = keys.has(it.key) && !seen.has(it.key);
+        if (ok) seen.add(it.key);
+        else changed = true;
+        return ok;
+      }),
+    };
+    // Conditions on fields that are gone are dropped; the section then shows.
+    const rule = cleanRule(s.showWhen, keys);
+    if (rule.changed) changed = true;
+    if (rule.rule) section.showWhen = rule.rule;
+    else delete section.showWhen;
+    return section;
+  });
   const missing = schema.fields.filter((f) => !seen.has(f.key));
   if (missing.length > 0) {
     changed = true;

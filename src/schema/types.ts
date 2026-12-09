@@ -27,6 +27,7 @@ export const FIELD_TYPES = [
   "file",
   "relation",
   "id",
+  "lookup",
 ] as const;
 
 export type FieldType = (typeof FIELD_TYPES)[number];
@@ -47,7 +48,11 @@ export interface ChoiceOption {
 }
 
 export interface RelationOptions {
-  /** File name of the target CSV in the same folder, e.g. "Customers.csv". */
+  /**
+   * The target CSV: its file name when it is in the same folder
+   * ("Customers.csv"), else its vault path ("CRM/Customers.csv"). See
+   * `relations.ts`.
+   */
   target: string;
   /** Field of the target shown for a linked record; its title field if unset. */
   displayField?: string;
@@ -100,6 +105,23 @@ export interface FieldSchema {
   allowNew?: boolean;
 
   relation?: RelationOptions;
+  lookup?: LookupOptions;
+}
+
+// --- Lookup fields -------------------------------------------------------------
+// A lookup shows a value of the record linked through a relation field. It is
+// virtual: it lives only in the schema, never in the CSV header or rows.
+
+export interface LookupOptions {
+  /** Key of the relation field of this database. */
+  relation: string;
+  /** Key of the field of the linked database whose value is shown. */
+  field: string;
+}
+
+/** Fields without a column in the file (lookups). */
+export function isVirtualField(field: Pick<FieldSchema, "type">): boolean {
+  return field.type === "lookup";
 }
 
 export interface LayoutItem {
@@ -112,11 +134,63 @@ export interface LayoutSection {
   id: string;
   title: string;
   items: LayoutItem[];
+  /** Show the section only when this holds (see `conditions.ts`). */
+  showWhen?: SectionRule;
+}
+
+// --- Conditional sections ---------------------------------------------------
+
+export const CONDITION_OPS = [
+  "is",
+  "is-not",
+  "any-of",
+  "contains",
+  "not-contains",
+  "empty",
+  "not-empty",
+  "checked",
+  "not-checked",
+] as const;
+
+export type ConditionOp = (typeof CONDITION_OPS)[number];
+
+/** One test on a field of the record, e.g. Status is "Lent out". */
+export interface SectionCondition {
+  /** Key of the field that is tested. */
+  field: string;
+  op: ConditionOp;
+  /** Values to compare with (one for "is", several for "any-of"). */
+  values?: string[];
+}
+
+export interface SectionRule {
+  /** All conditions must hold ("all", the default) or one is enough ("any"). */
+  match?: "all" | "any";
+  conditions: SectionCondition[];
 }
 
 export interface TableSettings {
   sort?: { key: string; dir: "asc" | "desc" };
   widths?: Record<string, number>;
+}
+
+export interface TableSort {
+  key: string;
+  dir: "asc" | "desc";
+}
+
+/**
+ * A saved table view (see `data/tableViews.ts`): its own columns, filter and
+ * sort. The built-in “All fields” view is not stored.
+ */
+export interface TableView {
+  id: string;
+  name: string;
+  /** Field keys shown as columns, in order (lookups included). */
+  columns: string[];
+  /** The active filter while the view is selected. */
+  filter?: RecordFilter;
+  sort?: TableSort;
 }
 
 export interface DatabaseSchema {
@@ -134,7 +208,55 @@ export interface DatabaseSchema {
   fields: FieldSchema[];
   layout: { sections: LayoutSection[] };
   table?: TableSettings;
+  /** Filter kept with the database (“Pin filter”); see `RecordFilter`. */
+  filter?: RecordFilter;
+  /** Saved table views. */
+  views?: TableView[];
+  /** Id of the view a database opens with; “All fields” when unset. */
+  defaultView?: string;
 }
+
+// --- Record filters (see `data/filter.ts`) -----------------------------------
+
+/**
+ * `=` `!=` `>` `<` `>=` `<=` compare typed values; `any of` / `all of` /
+ * `none of` match against a list of values; `in` / `not in` / `anniversary in`
+ * take a period such as "this month" or "next 7 days".
+ */
+export type FilterOp =
+  | "="
+  | "!="
+  | ">"
+  | "<"
+  | ">="
+  | "<="
+  | "contains"
+  | "not contains"
+  | "empty"
+  | "not empty"
+  | "any of"
+  | "all of"
+  | "none of"
+  | "in"
+  | "not in"
+  | "anniversary in";
+
+/** One condition on one column. */
+export interface FilterCondition {
+  key: string;
+  op: FilterOp;
+  value?: string;
+  /** Values of `any of`, `all of` and `none of`; "" stands for an empty cell. */
+  values?: string[];
+}
+
+/** Conditions (or nested groups) joined by `and` or `or`. */
+export interface RecordFilter {
+  join: "and" | "or";
+  items: FilterNode[];
+}
+
+export type FilterNode = FilterCondition | RecordFilter;
 
 export const WIDTHS = [3, 4, 6, 8, 9, 12] as const;
 
@@ -191,6 +313,7 @@ export const TYPE_INFO: Record<FieldType, TypeInfo> = {
   file: { label: "File", icon: "paperclip", width: 6 },
   relation: { label: "Relation", icon: "link-2", width: 6 },
   id: { label: "ID", icon: "key-round", width: 4 },
+  lookup: { label: "Lookup", icon: "scan-search", width: 6 },
 };
 
 export const MEDIA_TYPES: FieldType[] = ["image", "audio", "video", "file"];

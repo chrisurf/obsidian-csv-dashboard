@@ -12,13 +12,21 @@ import {
   today,
 } from "../schema/dates";
 import { displayValue, storageDateFormat, storeNumber } from "../schema/format";
-import { FIELD_TYPES, FieldSchema, FieldType, fieldLabel, TYPE_INFO } from "../schema/types";
+import {
+  FIELD_TYPES,
+  FieldSchema,
+  FieldType,
+  fieldLabel,
+  isVirtualField,
+  TYPE_INFO,
+} from "../schema/types";
 import { patternError } from "../schema/validate";
 import { confirmAction } from "./confirm";
 import { Choice, dropdownWithCustom, notice, numberInput, textInput } from "./controls";
-import { changeType, DraftField, invalidCount, keyError, removeField } from "./draft";
+import { changeType, DraftField, followRename, invalidCount, keyError, removeField } from "./draft";
 import { EditorHost } from "./host";
 import { renderOptionsEditor } from "./optionsEditor";
+import { renderLookupEditor } from "./lookupEditor";
 import { renderRelationEditor } from "./relationEditor";
 
 const NUMBER_TYPES: FieldType[] = ["number", "decimal", "currency", "percent", "rating"];
@@ -52,6 +60,8 @@ export const CURRENCIES = [
 export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftField): () => void {
   const field = df.field;
   const cleanups: (() => void)[] = [];
+  /** A lookup: no column, no stored values. */
+  const virtual = isVirtualField(field);
 
   // --- Header -----------------------------------------------------------------
   const header = el.createDiv("csvd-se-detail-header");
@@ -62,7 +72,8 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
     icon.empty();
     setIcon(icon, TYPE_INFO[field.type].icon);
     titleEl.setText(fieldLabel(field) || "Untitled field");
-    if (df.origKey === null)
+    if (virtual) subEl.setText("Lookup · computed from the linked record, not stored in the file");
+    else if (df.origKey === null)
       subEl.setText(
         `New ${TYPE_INFO[field.type].label.toLowerCase()} field · added to the file on save`,
       );
@@ -80,8 +91,9 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
     void (async () => {
       const values =
         df.origKey === null ? 0 : host.db.column(df.origKey).filter((v) => v.trim()).length;
-      const msg =
-        df.origKey === null
+      const msg = virtual
+        ? `The lookup “${fieldLabel(field)}” is removed. Nothing in the file changes.`
+        : df.origKey === null
           ? `The new field “${fieldLabel(field)}” is dropped.`
           : `The column “${df.origKey}” and its ${values} value${values === 1 ? "" : "s"} are removed from the file when you save.`;
       if (!(await confirmAction(host.app, "Delete field?", msg, "Delete", true))) return;
@@ -94,9 +106,10 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
   // --- General ----------------------------------------------------------------
   new Setting(el).setName("General").setHeading();
 
-  const keySetting = new Setting(el).setName("Column name");
-  const keyDesc =
-    df.origKey === null
+  const keySetting = new Setting(el).setName(virtual ? "Name" : "Column name");
+  const keyDesc = virtual
+    ? "Identifies the lookup. It is not a column: nothing is added to the file."
+    : df.origKey === null
       ? "The header of the new column in the CSV file."
       : "The header in the CSV file. Renaming keeps all values.";
   keySetting.setDesc(keyDesc);
@@ -105,7 +118,9 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
     keySetting,
     field.key,
     (v) => {
+      const before = field.key;
       field.key = v ?? "";
+      if (field.type === "relation") followRename(host.draft, before, field.key);
       const err = keyError(host.draft, df.uid, field.key);
       keyErrEl.setText(err ?? "");
       keySetting.controlEl.toggleClass("is-invalid", !!err);
@@ -130,20 +145,25 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
     field.key,
   );
 
-  new Setting(el)
-    .setName("Type")
-    .setDesc("Values in the file are never changed when the type changes.")
-    .addDropdown((d) => {
-      for (const t of FIELD_TYPES) d.addOption(t, TYPE_INFO[t].label);
-      d.setValue(field.type);
-      d.onChange((v) => {
-        changeType(field, v as FieldType);
-        updateHeader();
-        updateDefaultHint();
-        renderTypeParts();
-        host.changed(true);
+  if (virtual)
+    new Setting(el)
+      .setName("Type")
+      .setDesc("Lookup. To store values of your own, add a field of another type.");
+  else
+    new Setting(el)
+      .setName("Type")
+      .setDesc("Values in the file are never changed when the type changes.")
+      .addDropdown((d) => {
+        for (const t of FIELD_TYPES) if (t !== "lookup") d.addOption(t, TYPE_INFO[t].label);
+        d.setValue(field.type);
+        d.onChange((v) => {
+          changeType(field, v as FieldType);
+          updateHeader();
+          updateDefaultHint();
+          renderTypeParts();
+          host.changed(true);
+        });
       });
-    });
 
   new Setting(el)
     .setName("Help text")
@@ -159,15 +179,14 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
       });
     });
 
-  textInput(
-    new Setting(el).setName("Placeholder").setDesc("Hint inside an empty input."),
-    field.placeholder,
-    (v) => {
-      field.placeholder = v;
-      if (v === undefined) delete field.placeholder;
-      host.changed();
-    },
-  );
+  const placeholderSetting = new Setting(el)
+    .setName("Placeholder")
+    .setDesc("Hint inside an empty input.");
+  textInput(placeholderSetting, field.placeholder, (v) => {
+    field.placeholder = v;
+    if (v === undefined) delete field.placeholder;
+    host.changed();
+  });
 
   const defaultSetting = new Setting(el).setName("Default value");
   const updateDefaultHint = () => {
@@ -185,6 +204,10 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
     if (v === undefined) delete field.default;
     host.changed();
   });
+  if (virtual) {
+    placeholderSetting.settingEl.addClass("csvd-hidden");
+    defaultSetting.settingEl.addClass("csvd-hidden");
+  }
 
   // --- Visibility -------------------------------------------------------------
   new Setting(el).setName("Visibility").setHeading();
@@ -202,13 +225,14 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
   }
 
   // --- Rules ------------------------------------------------------------------
-  new Setting(el).setName("Rules").setHeading();
+  const rulesEl = virtual ? createDiv() : el;
+  new Setting(rulesEl).setName("Rules").setHeading();
   for (const [prop, name, desc] of [
     ["required", "Required", "A record can't be saved without a value."],
     ["unique", "Unique", "No two records may have the same value."],
     ["readonly", "Read-only", "Shown, but not editable in the form and table."],
   ] as const) {
-    new Setting(el)
+    new Setting(rulesEl)
       .setName(name)
       .setDesc(desc)
       .addToggle((t) =>
@@ -226,7 +250,7 @@ export function renderFieldDetails(host: EditorHost, el: HTMLElement, df: DraftF
 
   const updateWarning = () => {
     warnEl.empty();
-    if (df.origKey === null) return;
+    if (df.origKey === null || virtual) return;
     const typeChanged = df.orig !== null && df.orig.type !== field.type;
     const { invalid, filled } = invalidCount(host.db.column(df.origKey), field);
     const type = TYPE_INFO[field.type].label.toLowerCase();
@@ -559,6 +583,12 @@ function renderTypeOptions(
   if (t === "relation") {
     new Setting(el).setName("Relation").setHeading();
     renderRelationEditor(host, el, df);
+    return;
+  }
+
+  if (t === "lookup") {
+    new Setting(el).setName("Lookup").setHeading();
+    renderLookupEditor(host, el, df);
     return;
   }
 

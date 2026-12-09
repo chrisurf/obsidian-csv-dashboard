@@ -3,6 +3,7 @@
  * fine. Empty values only fail when the field is required.
  */
 
+import { looksYearless } from "./dates";
 import { fieldBoolean, fieldDate, fieldNumber, splitList } from "./format";
 import { FieldSchema, fieldLabel } from "./types";
 
@@ -69,9 +70,10 @@ function validateType(value: string, field: FieldSchema): string | null {
     case "date":
     case "datetime":
     case "time":
-      return fieldDate(value, field)
-        ? null
-        : `Enter a valid ${field.type === "time" ? "time" : "date"}.`;
+      if (fieldDate(value, field)) return null;
+      if (field.type === "date" && looksYearless(value))
+        return "Enter a valid day and month, e.g. --12-24 for 24 December.";
+      return `Enter a valid ${field.type === "time" ? "time" : "date"}.`;
     case "email":
       return EMAIL_RE.test(value.trim())
         ? null

@@ -11,13 +11,26 @@ import {
 import { Database } from "./data/database";
 import { DatabaseStore, isCsv } from "./data/store";
 import { registerDashboards, createDashboardFor, DashboardView } from "./dashboard";
+import {
+  allFolders,
+  CatalogKind,
+  csvFolders,
+  FolderSuggestModal,
+  openCatalog,
+  registerCatalogs,
+} from "./browser";
+import { toggleInList } from "./browser/catalog";
+import { shouldShowWhatsNew } from "./whatsNew/whatsNew";
+import { WhatsNewModal } from "./whatsNew/WhatsNewModal";
 import { openSchemaEditor } from "./schemaEditor";
 import { FormatContext } from "./schema/format";
 import { ViewMode } from "./schema/types";
 import {
   DEFAULT_SETTINGS,
   VIEW_TYPE_DASHBOARD,
+  VIEW_TYPE_DASHBOARDS,
   VIEW_TYPE_DATABASE,
+  VIEW_TYPE_DATABASES,
   CsvDashboardSettings,
 } from "./settings/settings";
 import { CsvDashboardSettingTab } from "./settings/SettingTab";
@@ -56,22 +69,63 @@ export default class CsvDashboardPlugin extends Plugin {
     }
 
     registerDashboards(this);
+    registerCatalogs(this);
     this.registerMenus();
     this.registerCommands();
     this.addSettingTab(new CsvDashboardSettingTab(this.app, this));
 
     this.app.workspace.onLayoutReady(() => {
       if (this.settings.autoStoreSchemaInAllFiles) void this.storeSchemaInAllFiles();
+      this.maybeShowWhatsNew();
     });
   }
 
   // --- Settings --------------------------------------------------------------
 
   async loadSettings(): Promise<void> {
-    this.settings = {
-      ...DEFAULT_SETTINGS,
-      ...((await this.loadData()) as Partial<CsvDashboardSettings>),
-    };
+    const saved = ((await this.loadData()) ?? {}) as Partial<CsvDashboardSettings>;
+    this.settings = { ...DEFAULT_SETTINGS, ...saved };
+    for (const key of ["favoriteDatabases", "favoriteDashboards"] as const) {
+      const list: unknown = this.settings[key];
+      this.settings[key] = Array.isArray(list)
+        ? list.filter((p): p is string => typeof p === "string")
+        : [];
+    }
+  }
+
+  /** Marks a database or dashboard as favorite (or not) and updates the overviews. */
+  async setFavorite(kind: CatalogKind, path: string, on: boolean): Promise<void> {
+    const key = kind === "database" ? "favoriteDatabases" : "favoriteDashboards";
+    this.settings[key] = toggleInList(this.settings[key], path, on);
+    await this.saveData(this.settings);
+    this.refreshCatalogs();
+  }
+
+  /** Re-lists the open "Databases" and "Dashboards" overviews. */
+  refreshCatalogs(): void {
+    for (const type of [VIEW_TYPE_DATABASES, VIEW_TYPE_DASHBOARDS])
+      this.app.workspace.getLeavesOfType(type).forEach((l) => {
+        const view = l.view as { reload?: () => Promise<void> };
+        if (typeof view.reload === "function") void view.reload();
+      });
+  }
+
+  /** Asks for a folder: any folder, or (`csvOnly`) one with CSV files. */
+  pickFolder(placeholder: string, csvOnly: boolean, onPick: (folder: TFolder) => void): void {
+    const folders = csvOnly ? csvFolders(this.app) : allFolders(this.app);
+    if (folders.length === 0) {
+      new Notice("There are no CSV files in this vault yet. Create a database first.");
+      return;
+    }
+    if (folders.length === 1) {
+      onPick(folders[0]);
+      return;
+    }
+    new FolderSuggestModal(this.app, placeholder, folders, onPick).open();
+  }
+
+  createDashboard(folder: TFolder): void {
+    void createDashboardFor(this, folder);
   }
 
   async saveSettings(): Promise<void> {
@@ -132,9 +186,32 @@ export default class CsvDashboardPlugin extends Plugin {
     await openSchemaEditor(this, file);
   }
 
+  // --- What's new -----------------------------------------------------------
+
+  showWhatsNew(): void {
+    new WhatsNewModal(this.app, this.manifest.version, {
+      databases: () => void openCatalog(this, "database"),
+      dashboards: () => void openCatalog(this, "dashboard"),
+    }).open();
+  }
+
+  /** Shows "What's new" once after an install or an update. */
+  private maybeShowWhatsNew(): void {
+    const current = this.manifest.version;
+    if (!shouldShowWhatsNew(current, this.settings.lastWhatsNewVersion)) return;
+    this.settings.lastWhatsNewVersion = current;
+    void this.saveData(this.settings);
+    this.showWhatsNew();
+  }
+
   // --- Commands and menus ----------------------------------------------------
 
   private registerCommands(): void {
+    this.addCommand({
+      id: "show-whats-new",
+      name: "Show what's new",
+      callback: () => this.showWhatsNew(),
+    });
     this.addCommand({
       id: "new-database",
       name: "Create new database",

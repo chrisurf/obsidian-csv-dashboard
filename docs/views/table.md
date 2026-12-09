@@ -61,6 +61,12 @@ Select **New record** at the bottom left (it says _New brand_ when the record na
 
 Which fields appear as columns is part of each field's visibility. Turn off **Show in the table** in [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#visibility) to hide a column — the long _Notes_ of every brand, for example. The columns follow the order of the field list there.
 
+For a quick choice, the **columns** button above the table ticks and orders the columns for now. To keep several sets of columns — _Open deals_ and _Payments_ for the collaborations, each with its own filter and sort — save them as [table views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md).
+
+## Filter the table
+
+Every column header has a funnel to filter by that column: tick the statuses you want to see, keep the fees above 500, or the posts going live this week. Active filters appear as chips above the table, with a count such as _4 of 16 records_. See [Filter records](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md).
+
 ## Search in the table
 
 Search highlights the matching rows and can hide all others. See [Search and navigation](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/search-and-navigation.md#in-the-table).
@@ -71,7 +77,7 @@ Search highlights the matching rows and can hide all others. See [Search and nav
 
 <table><tr>
 <td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md"><b>Card view</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md"><b>Form view</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md"><b>Table views</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

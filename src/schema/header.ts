@@ -54,6 +54,28 @@ export function decodeSchemaLine(line: string): DatabaseSchema | null {
   }
 }
 
+/** The schema stored in a file's text, or null when it has no schema line. */
+export function readSchemaLine(text: string): DatabaseSchema | null {
+  const clean = text.replace(/^\ufeff/, "");
+  const end = clean.indexOf("\n");
+  const first = (end < 0 ? clean : clean.slice(0, end)).replace(/\r$/, "");
+  return isSchemaLine(first) ? decodeSchemaLine(first) : null;
+}
+
+/**
+ * Replaces the schema line of a file's text and leaves every other byte as
+ * it is (BOM, line endings, records). Null when the text has no schema line.
+ */
+export function replaceSchemaLine(text: string, schema: DatabaseSchema): string | null {
+  const bom = text.startsWith("\ufeff") ? "\ufeff" : "";
+  const clean = text.slice(bom.length);
+  const end = clean.indexOf("\n");
+  const first = end < 0 ? clean : clean.slice(0, end);
+  if (!isSchemaLine(first)) return null;
+  const cr = first.endsWith("\r") ? "\r" : "";
+  return bom + encodeSchemaLine(schema) + cr + (end < 0 ? "" : clean.slice(end));
+}
+
 /** Drops values equal to the defaults so the line stays short. */
 export function compactSchema(schema: DatabaseSchema): unknown {
   return {

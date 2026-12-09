@@ -7,7 +7,13 @@
 import type { Database } from "../data/database";
 import { DetectOptions, detectSchema } from "../schema/detect";
 import { splitList } from "../schema/format";
-import { DatabaseSchema, FieldSchema, FieldType, fieldLabel } from "../schema/types";
+import {
+  DatabaseSchema,
+  FieldSchema,
+  FieldType,
+  fieldLabel,
+  isVirtualField,
+} from "../schema/types";
 import { patternError, validateValue } from "../schema/validate";
 
 export interface DraftField {
@@ -149,7 +155,8 @@ export function removeField(draft: SchemaDraft, uid: number): void {
   const df = findField(draft, uid);
   if (!df) return;
   draft.fields = draft.fields.filter((d) => d.uid !== uid);
-  if (df.origKey !== null) {
+  // A lookup has no column: nothing to remove from the file.
+  if (df.origKey !== null && !(df.orig && isVirtualField(df.orig))) {
     draft.removed.push(df.origKey);
     draft.trash.push(df);
   }
@@ -190,6 +197,7 @@ const TYPE_PROPS: [keyof FieldSchema, FieldType[]][] = [
   ["options", ["select", "multiselect"]],
   ["allowNew", ["select", "multiselect"]],
   ["relation", ["relation"]],
+  ["lookup", ["lookup"]],
 ];
 
 /** Sensible settings for a field that just got its type. */
@@ -200,6 +208,21 @@ function applyTypeDefaults(field: FieldSchema): void {
   }
   if (field.type === "rating" && field.max === undefined) field.max = 5;
   if (field.type === "relation" && !field.relation) field.relation = { target: "" };
+  if (field.type === "lookup" && !field.lookup) field.lookup = { relation: "", field: "" };
+}
+
+/** A field's key changed from `from` to `to`: lookups reading through it follow. */
+export function followRename(draft: SchemaDraft, from: string, to: string): void {
+  if (from === to) return;
+  for (const d of draft.fields) {
+    if (d.field.type === "lookup" && d.field.lookup?.relation === from)
+      d.field.lookup.relation = to;
+  }
+}
+
+/** Relation fields of the draft a lookup can read through. */
+export function draftRelations(draft: SchemaDraft): DraftField[] {
+  return draft.fields.filter((d) => d.field.type === "relation");
 }
 
 /**
@@ -274,6 +297,16 @@ export function draftProblems(draft: SchemaDraft): DraftProblem[] {
     }
     if (f.type === "relation" && !f.relation?.target) {
       out.push({ uid: df.uid, message: `${name}: choose the file the relation points to.` });
+    }
+    if (f.type === "lookup") {
+      const rel = f.lookup?.relation;
+      if (!rel || !draft.fields.some((d) => d.field.type === "relation" && d.field.key === rel))
+        out.push({
+          uid: df.uid,
+          message: `${name}: choose the relation the lookup reads through.`,
+        });
+      else if (!f.lookup?.field)
+        out.push({ uid: df.uid, message: `${name}: choose the field of the linked record.` });
     }
     if (f.type === "select" || f.type === "multiselect") {
       const values = (f.options ?? []).map((o) => o.value);

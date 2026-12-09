@@ -16,6 +16,7 @@ In the sample vault, Mia's dashboard shows at a glance what she earned this year
 
 - **[How dashboards work](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/overview.md)** — A note that turns into tiles, numbers, charts and lists.
 - **[Widget reference](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md)** — Every widget, value and filter, with examples.
+- **[Clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md)** — Click a value in a chart, a list or a filter button to see only the matching records — in linked databases too.
 - **[Create a dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/create-a-dashboard.md)** — Let CSV Dashboard write a starter dashboard for a folder.
 
 <!-- /guide:pages -->

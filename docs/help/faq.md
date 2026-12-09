@@ -44,7 +44,7 @@ Yes. A database is one CSV file with its configuration inside, so it syncs like 
 
 ## Can I link databases in different folders?
 
-Relations only link databases in the same folder, so keep a project's databases together, like the _Mia's Kitchen_ folder. A dashboard, on the other hand, can show databases from anywhere in your vault — link them with their path, such as `[[Mia's Kitchen/Collaborations.csv]]`.
+Yes. Automatic detection links databases in the same folder, so a project's databases are easiest kept together, like the _Mia's Kitchen_ folder. To link to a CSV in another folder, choose it as the **Linked database** of a relation in Configure fields — see [Databases in other folders](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#databases-in-other-folders). A dashboard, on the other hand, can show databases from anywhere in your vault — link them with their path, such as `[[Mia's Kitchen/Collaborations.csv]]`.
 
 ## Can one dashboard show several folders?
 

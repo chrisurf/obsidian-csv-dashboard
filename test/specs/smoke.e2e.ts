@@ -56,6 +56,32 @@ describe("CSV Dashboard smoke test", () => {
     await browser.reloadObsidian({ vault: "test/vaults/sample" });
   });
 
+  it("greets a new install with what's new", async () => {
+    const modal = browser.$(".csvd-whats-new-modal");
+    await modal.waitForExist({ timeout: 10000 });
+    const info: { title: string; version: string; seen: string; links: number } = await obsidian(`
+      const m = document.querySelector(".csvd-whats-new-modal");
+      return {
+        title: m.querySelector(".modal-title").textContent,
+        version: plugin.manifest.version,
+        seen: plugin.settings.lastWhatsNewVersion,
+        links: m.querySelectorAll(".csvd-whats-new-body a").length,
+      };
+    `);
+    expect(info.title).toBe(`What's new in CSV Dashboard ${info.version}`);
+    expect(info.seen).toBe(info.version);
+    expect(info.links).toBeGreaterThan(3);
+    await shot("whats-new");
+    // "Open databases" opens the overview and closes the note.
+    await obsidian(`
+      [...document.querySelectorAll(".csvd-whats-new-modal button")]
+        .find((b) => b.textContent === "Open databases").click();
+      return true;
+    `);
+    await browser.$(".csvd-catalog-view").waitForExist();
+    expect(await modal.isExisting()).toBe(false);
+  });
+
   it("shows CSV files in the explorer", async () => {
     const files: string[] = await obsidian(
       `return app.vault.getFiles().filter(f => f.extension === "csv").map(f => f.name).sort();`,
@@ -217,6 +243,170 @@ describe("CSV Dashboard smoke test", () => {
     await obsidian(`plugin.settings.autoSave = true; await plugin.saveSettings(); return true;`);
   });
 
+  it("filters by a column, in every mode, and pins the filter", async () => {
+    await open("Messages.csv", "table");
+    await browser.execute((sel: string) => {
+      const th = [...document.querySelectorAll<HTMLElement>(`${sel} th.csvd-th`)].find((el) =>
+        el.textContent?.includes("Status"),
+      );
+      th?.querySelector<HTMLElement>(".csvd-th-filter")?.click();
+    }, DB);
+    await browser.$(`${DB} .csvd-filter-pop`).waitForExist();
+    await browser.execute((sel: string) => {
+      const option = [...document.querySelectorAll<HTMLElement>(`${sel} .csvd-filter-option`)].find(
+        (el) => el.textContent?.includes("Waiting for reply"),
+      );
+      option?.querySelector("input")?.click();
+    }, DB);
+    await browser.pause(300);
+    await expect(browser.$(`${DB} .csvd-filterbar-count`)).toHaveText("2 of 14 records");
+    expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(2);
+    await shot("table-filter");
+    await browser.$(`${DB} .csvd-filter-pop .mod-cta`).click();
+    await browser.$(`${DB} .csvd-switch-btn[aria-label="Card view"]`).click();
+    await browser.pause(300);
+    await expect(browser.$(`${DB} .csvd-nav-of`)).toHaveText("of 2");
+    await expect(browser.$(`${DB} .csvd-filterbar`)).toExist();
+
+    await browser.$(`${DB} .csvd-filterbar-btn`).click();
+    // Save now instead of waiting for Obsidian's delayed save.
+    await obsidian(`await app.workspace.activeLeaf.view.save(); return true;`);
+    await browser.pause(300);
+    const line: string = await obsidian(
+      `const f = app.vault.getAbstractFileByPath(args[0]); return (await app.vault.read(f)).split("\\n")[0];`,
+      `${FOLDER}/Messages.csv`,
+    );
+    const schema = JSON.parse(
+      Buffer.from(line.replace(/^#csv-dashboard:v1:/, ""), "base64url").toString("utf8"),
+    );
+    expect(schema.filter.items[0]).toMatchObject({ op: "any of", values: ["Waiting for reply"] });
+
+    // Opened again, the pinned filter applies at once.
+    await obsidian(`app.workspace.getLeaf(false).detach(); return true;`);
+    await open("Messages.csv", "table");
+    await expect(browser.$(`${DB} .csvd-filterbar-pinned`)).toExist();
+    await expect(browser.$(`${DB} .csvd-filterbar-count`)).toHaveText("2 of 14 records");
+    await browser.$(`${DB} .csvd-filterbar-btn`).click();
+    await browser.$(`${DB} .csvd-filterbar-clear`).click();
+    await browser.pause(300);
+    await expect(browser.$(`${DB} .csvd-filterbar`)).not.toExist();
+    expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(14);
+  });
+
+  it("saves a table view and switches between views", async () => {
+    // Menus as part of the page (not the system's native menus), to click them.
+    await obsidian(`app.vault.setConfig("nativeMenus", false); return true;`);
+    const menuItem = async (title: string) => {
+      await browser.$(`${DB} .csvd-viewbar-picker`).click();
+      await browser.$(".menu").waitForExist();
+      await browser.execute((t: string) => {
+        // The default view is marked “(default)”.
+        const item = [...document.querySelectorAll<HTMLElement>(".menu .menu-item")].find(
+          (el) => el.textContent?.trim().replace(/ \(default\)$/, "") === t,
+        );
+        item?.click();
+      }, title);
+      await browser.pause(300);
+    };
+    const columns = async () =>
+      browser.execute(
+        (sel: string) =>
+          [...document.querySelectorAll<HTMLElement>(`${sel} th.csvd-th .csvd-th-label`)].map(
+            (el) => el.textContent,
+          ),
+        DB,
+      );
+
+    await open("Collaborations.csv", "table");
+    await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("All fields");
+    const all = (await columns()).length;
+    expect(all).toBeGreaterThan(5);
+
+    // Columns: only Title, Status and Fee.
+    await browser.$(`${DB} .csvd-viewbar-columns`).click();
+    await browser.$(".csvd-colpick-modal").waitForExist();
+    await browser.execute(() => {
+      const modal = document.querySelector<HTMLElement>(".csvd-colpick-modal");
+      const buttons = [...(modal?.querySelectorAll<HTMLElement>("button") ?? [])];
+      buttons.find((b) => b.textContent === "Hide all")?.click();
+      for (const name of ["Title", "Status", "Fee"]) {
+        const row = [...(modal?.querySelectorAll<HTMLElement>(".csvd-colpick-row") ?? [])].find(
+          (r) => r.querySelector(".csvd-colpick-name")?.textContent === name,
+        );
+        row?.querySelector<HTMLInputElement>("input")?.click();
+      }
+    });
+    await browser.$(".csvd-colpick-modal .mod-cta").click();
+    await browser.pause(300);
+    expect(await columns()).toEqual(["Title", "Status", "Fee"]);
+    await expect(browser.$(`${DB} .csvd-viewbar-dot`)).toExist();
+
+    // Filter: Status is Confirmed.
+    await browser.execute((sel: string) => {
+      const th = [...document.querySelectorAll<HTMLElement>(`${sel} th.csvd-th`)].find((el) =>
+        el.textContent?.includes("Status"),
+      );
+      th?.querySelector<HTMLElement>(".csvd-th-filter")?.click();
+    }, DB);
+    await browser.$(`${DB} .csvd-filter-pop`).waitForExist();
+    await browser.execute((sel: string) => {
+      const option = [...document.querySelectorAll<HTMLElement>(`${sel} .csvd-filter-option`)].find(
+        (el) => el.textContent?.includes("Confirmed"),
+      );
+      option?.querySelector("input")?.click();
+    }, DB);
+    await browser.$(`${DB} .csvd-filter-pop .mod-cta`).click();
+    await browser.pause(300);
+    expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(2);
+
+    // Save as “Open deals”.
+    await menuItem("Save as new view…");
+    await browser.$(".csvd-name-modal input").waitForExist();
+    await browser.$(".csvd-name-modal input").setValue("Open deals");
+    await browser.$(".csvd-name-modal .mod-cta").click();
+    await browser.pause(300);
+    await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("Open deals");
+    await expect(browser.$(`${DB} .csvd-viewbar-dot`)).not.toExist();
+    await expect(browser.$(`${DB} .csvd-filterbar-view`)).toHaveText("Open deals");
+    await shot("table-views");
+
+    // All fields: every column, no filter.
+    await menuItem("All fields");
+    expect((await columns()).length).toBe(all);
+    await expect(browser.$(`${DB} .csvd-filterbar`)).not.toExist();
+
+    // Back to the view: its columns and its filter.
+    await menuItem("Open deals");
+    expect(await columns()).toEqual(["Title", "Status", "Fee"]);
+    expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(2);
+
+    // The default view applies when the database opens again, and is in the file.
+    await menuItem("Open with this view");
+    await obsidian(`await app.workspace.activeLeaf.view.save(); return true;`);
+    await browser.pause(300);
+    const line: string = await obsidian(
+      `const f = app.vault.getAbstractFileByPath(args[0]); return (await app.vault.read(f)).split("\\n")[0];`,
+      `${FOLDER}/Collaborations.csv`,
+    );
+    const schema = JSON.parse(
+      Buffer.from(line.replace(/^#csv-dashboard:v1:/, ""), "base64url").toString("utf8"),
+    );
+    expect(schema.views[0]).toMatchObject({
+      name: "Open deals",
+      columns: ["Title", "Status", "Fee"],
+    });
+    expect(schema.defaultView).toBe(schema.views[0].id);
+    await obsidian(`app.workspace.getLeaf(false).detach(); return true;`);
+    await open("Collaborations.csv", "table");
+    await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("Open deals");
+    expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(2);
+
+    // Card follows the view's filter.
+    await browser.$(`${DB} .csvd-switch-btn[aria-label="Card view"]`).click();
+    await browser.pause(300);
+    await expect(browser.$(`${DB} .csvd-nav-of`)).toHaveText("of 2");
+  });
+
   it("reloads when the file changes outside", async () => {
     await open("Packages.csv", "card", "2");
     await obsidian(
@@ -268,6 +458,126 @@ describe("CSV Dashboard smoke test", () => {
       return ok;
     `);
     expect(saved).toBe(true);
+  });
+
+  it("lists every database in the databases overview", async () => {
+    await obsidian(`app.commands.executeCommandById("csv-dashboard:open-databases"); return true;`);
+    await browser.$(".csvd-catalog-card").waitForExist({ timeout: 10000 });
+    await browser.pause(500);
+    const info: { cards: number; csv: number; names: string[] } = await obsidian(`
+      const cards = [...document.querySelectorAll(".csvd-catalog-view .csvd-catalog-card-name")];
+      return {
+        cards: cards.length,
+        csv: app.vault.getFiles().filter((f) => f.extension === "csv").length,
+        names: cards.map((c) => c.textContent),
+      };
+    `);
+    expect(info.cards).toBe(info.csv);
+    expect(info.names).toContain("Brands");
+    await shot("overview-databases");
+
+    // Star "Brands": it moves into the favorites group on top.
+    await obsidian(`
+      const card = [...document.querySelectorAll(".csvd-catalog-card")]
+        .find((c) => c.querySelector(".csvd-catalog-card-name").textContent === "Brands");
+      card.querySelector(".csvd-catalog-star").click();
+      return true;
+    `);
+    await browser.pause(800);
+    const fav: { first: string; saved: string[] } = await obsidian(`
+      const group = document.querySelector(".csvd-catalog-group-favorites");
+      return {
+        first: group ? group.parentElement.querySelector(".csvd-catalog-card-name").textContent : "",
+        saved: plugin.settings.favoriteDatabases,
+      };
+    `);
+    expect(fav.first).toBe("Brands");
+    expect(fav.saved).toContain(`${FOLDER}/Brands.csv`);
+
+    // Table layout and search.
+    await obsidian(
+      `document.querySelector('.csvd-catalog-layout [aria-label="Show as table"]').click(); return true;`,
+    );
+    await browser.$(".csvd-catalog-table").waitForExist();
+    const input = await browser.$(".csvd-catalog-search input");
+    await input.setValue("packag");
+    await browser.pause(400);
+    const rows: number = await obsidian(
+      `return document.querySelectorAll(".csvd-catalog-view .csvd-catalog-row").length;`,
+    );
+    expect(rows).toBe(1);
+    await shot("overview-databases-table");
+    await obsidian(
+      `
+      document.querySelector('.csvd-catalog-layout [aria-label="Show as tiles"]').click();
+      await plugin.setFavorite("database", args[0], false);
+      return true;
+    `,
+      `${FOLDER}/Brands.csv`,
+    );
+    await input.setValue("");
+    await browser.keys("Escape");
+  });
+
+  it("opens a database from the overview", async () => {
+    await obsidian(`
+      const card = [...document.querySelectorAll(".csvd-catalog-card")]
+        .find((c) => c.querySelector(".csvd-catalog-card-name").textContent === "Packages");
+      [...card.querySelectorAll(".csvd-catalog-action")]
+        .find((b) => b.getAttribute("aria-label") === "Table").click();
+      return true;
+    `);
+    await browser.$(`${DB}[data-mode="table"]`).waitForExist();
+    const file: string = await obsidian(`return app.workspace.getActiveFile()?.path ?? "";`);
+    expect(file).toBe(`${FOLDER}/Packages.csv`);
+  });
+
+  it("lists dashboards and edits one as a note", async () => {
+    await obsidian(
+      `app.commands.executeCommandById("csv-dashboard:open-dashboards"); return true;`,
+    );
+    await browser.$(".csvd-catalog-view .csvd-catalog-card").waitForExist({ timeout: 10000 });
+    await browser.pause(500);
+    const names: string[] = await obsidian(`
+      return [...document.querySelectorAll(".csvd-catalog-view:not(.csvd-hidden) .csvd-catalog-card-name")]
+        .filter((n) => n.offsetParent).map((n) => n.textContent);
+    `);
+    expect(names).toContain("Dashboard");
+    // Dashboards sit side by side; the toggle groups them by folder.
+    const heads = () =>
+      obsidian<number>(
+        `return [...document.querySelectorAll(".csvd-catalog-group-head")].filter((h) => h.offsetParent).length;`,
+      );
+    expect(await heads()).toBe(0);
+    await obsidian(`
+      [...document.querySelectorAll('[aria-label="Group by folder"]')].find((b) => b.offsetParent).click();
+      return true;
+    `);
+    await browser.pause(300);
+    expect(await heads()).toBe(2);
+    await obsidian(`
+      [...document.querySelectorAll('[aria-label="Group by folder"]')].find((b) => b.offsetParent).click();
+      return true;
+    `);
+    await shot("overview-dashboards");
+    await obsidian(
+      `
+      const card = [...document.querySelectorAll(".csvd-catalog-card")]
+        .filter((c) => c.offsetParent)
+        .find((c) => c.querySelector(".csvd-catalog-card-path").textContent === args[0]);
+      [...card.querySelectorAll(".csvd-catalog-action")]
+        .find((b) => b.getAttribute("aria-label") === "Edit").click();
+      return true;
+    `,
+      FOLDER,
+    );
+    await browser.pause(800);
+    const state: { type: string; mode: string } = await obsidian(`
+      const v = app.workspace.getMostRecentLeaf().view;
+      return { type: v.getViewType(), mode: v.getMode ? v.getMode() : "" };
+    `);
+    expect(state.type).toBe("markdown");
+    expect(state.mode).toBe("source");
   });
 
   it("has no errors in the console", async () => {

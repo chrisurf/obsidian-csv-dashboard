@@ -90,6 +90,10 @@ A column becomes a relation when both of these are true:
 
 If any cell holds several IDs, like `3, 5`, the relation links to several records. Empty cells are fine — a message without a collaboration simply has none. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
 
+### Databases in other folders are not detected
+
+Detection only looks at CSV files in the **same folder**. A column that points to a database somewhere else in the vault, such as an _Author_ column in `Reading/Books.csv` that holds IDs of `People/Authors.csv`, stays a plain text or number field. Set it up once by hand: open **Configure fields**, change the field's type to **Relation** and choose the file as **Linked database**. The relation is stored in the file and stays, even when you move or rename either file. See [Databases in other folders](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#databases-in-other-folders).
+
 ## When the file gets new columns
 
 Added a column to a CSV that is already configured — in a spreadsheet, say? CSV Dashboard detects just the new column and adds it at the end. A column that is gone is dropped from the configuration. Everything else stays as you set it.
