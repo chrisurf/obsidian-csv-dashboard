@@ -17,6 +17,7 @@ import {
   ConditionOp,
   FieldSchema,
   fieldLabel,
+  isVirtualField,
   LayoutSection,
   SectionCondition,
   SectionRule,
@@ -64,10 +65,10 @@ class SectionConditionModal extends Modal {
     this.contentEl.empty();
   }
 
-  /** Fields a condition can test: every field outside this section. */
+  /** Fields a condition can test: every field with a column, outside this section. */
   private candidates(): FieldSchema[] {
     const own = new Set(this.section.items.map((it) => it.key));
-    return this.db.schema.fields.filter((f) => !own.has(f.key));
+    return this.db.schema.fields.filter((f) => !own.has(f.key) && !isVirtualField(f));
   }
 
   private newCondition(field: FieldSchema): SectionCondition {

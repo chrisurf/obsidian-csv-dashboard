@@ -113,7 +113,7 @@ describe("Unit: sample vault", () => {
     expect(value(0)).toBe(3450); // earned in 2026
     expect(value(1)).toBe(1900); // waiting for payment
     expect(value(2)).toBe(4); // new messages
-    expect(value(3) / Number(widgets[3].props.goal)).toBeCloseTo(0.69);
+    expect((value(3) ?? 0) / Number(widgets[3].props.goal)).toBeCloseTo(0.69);
     const status = groupBy(db(4), { group: "Status" }, ctx);
     expect(status.groups.map((g) => [g.label, g.value])).toEqual([
       ["Posted", 10],
