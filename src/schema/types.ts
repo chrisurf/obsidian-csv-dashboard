@@ -174,6 +174,25 @@ export interface TableSettings {
   widths?: Record<string, number>;
 }
 
+export interface TableSort {
+  key: string;
+  dir: "asc" | "desc";
+}
+
+/**
+ * A saved table view (see `data/tableViews.ts`): its own columns, filter and
+ * sort. The built-in “All fields” view is not stored.
+ */
+export interface TableView {
+  id: string;
+  name: string;
+  /** Field keys shown as columns, in order (lookups included). */
+  columns: string[];
+  /** The active filter while the view is selected. */
+  filter?: RecordFilter;
+  sort?: TableSort;
+}
+
 export interface DatabaseSchema {
   version: 1;
   /** Display name of the database ("Customers"). */
@@ -191,6 +210,10 @@ export interface DatabaseSchema {
   table?: TableSettings;
   /** Filter kept with the database (“Pin filter”); see `RecordFilter`. */
   filter?: RecordFilter;
+  /** Saved table views. */
+  views?: TableView[];
+  /** Id of the view a database opens with; “All fields” when unset. */
+  defaultView?: string;
 }
 
 // --- Record filters (see `data/filter.ts`) -----------------------------------

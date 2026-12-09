@@ -31,6 +31,8 @@ const INLINE = new Set([
 ]);
 
 export interface TableHost {
+  /** Columns of the selected table view; the fields shown in the table when unset. */
+  columns?: FieldSchema[];
   sort: { key: string; dir: "asc" | "desc" } | null;
   setSort(sort: { key: string; dir: "asc" | "desc" } | null): void;
   /** Rows to show only (filter and search), or null for all. */
@@ -75,7 +77,7 @@ export class TableRenderer {
   render(parent: HTMLElement): void {
     this.destroy();
     const { db } = this.ctx;
-    this.fields = db.schema.fields.filter((f) => f.visible.table);
+    this.fields = this.host.columns ?? db.schema.fields.filter((f) => f.visible.table);
     this.order = this.sortedRows();
 
     this.scroller = parent.createDiv({ cls: "csvd-table-scroll" });
