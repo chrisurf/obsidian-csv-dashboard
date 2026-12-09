@@ -80,7 +80,7 @@ Everything you change in a `make demo` vault is thrown away. In your own copy, y
 
 <table><tr>
 <td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/first-database.md"><b>Your first database</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md"><b>Views</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/overviews.md"><b>Databases and dashboards overviews</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

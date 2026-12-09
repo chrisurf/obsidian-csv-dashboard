@@ -15,6 +15,7 @@ Install CSV Dashboard, open a CSV file as a database and look around the sample 
 - **[Install CSV Dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/install.md)** — Install and enable the plugin, and see your CSV files appear.
 - **[Your first database](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/first-database.md)** — Open a CSV or start from a template, add records and set up fields.
 - **[The sample vault: Mia's Kitchen](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md)** — A made-up food creator's brands, packages, collaborations and messages — linked, with a dashboard.
+- **[Databases and dashboards overviews](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/overviews.md)** — Find every database and dashboard of your vault, star favorites and open them in one click.
 
 <!-- /guide:pages -->
 

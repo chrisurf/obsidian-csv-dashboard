@@ -22,6 +22,11 @@
           "file": "sample-vault.md",
           "title": "The sample vault: Mia's Kitchen",
           "description": "A made-up food creator's brands, packages, collaborations and messages — linked, with a dashboard."
+        },
+        {
+          "file": "overviews.md",
+          "title": "Databases and dashboards overviews",
+          "description": "Find every database and dashboard of your vault, star favorites and open them in one click."
         }
       ]
     },
