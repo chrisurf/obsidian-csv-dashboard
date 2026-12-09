@@ -356,6 +356,7 @@ The defaults are set each time you open the dashboard. **Clear all** in the filt
 - **Yes/no fields** count as 1 and 0, so `sum(Paid)` is the number of paid collaborations.
 - **Multiple choice fields** count every choice for `unique`: `unique(Platforms)` on Packages is _3_ (Instagram, TikTok, Blog).
 - **A filter can follow the value directly:** `value: sum(Fee) where Paid = yes`. When the widget also has a `where`, both must match.
+- **Lookup fields** work like the field they show: `avg(Author born)` averages the birth years of the books' authors. A book linked to several authors counts each author's value. See [Lookups](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#lookups).
 
 ## Filters
 
@@ -392,6 +393,7 @@ How values are compared:
 - **Multiple choice fields** match `=` when one of their choices matches: `Platforms = TikTok`. `!=` matches when none does.
 - **Relation fields** match by the linked record's name or by its ID: `Brand = Nonna Rosa Pasta` and `Brand = 3` both find the collaborations of _Nonna Rosa Pasta_, and `Brand contains bloom` finds those of _Bloom Oat Drinks_. For a relation with several links, `=` matches when one of them fits.
 - **Empty cells** never match `=`, `>`, `<`, `>=` or `<=`, and always match `!=`.
+- **Dates without a year** such as `--12-24` (birthdays) match `--12-24` itself, `anniversary in` and `in` a period; they are never before or after a date with a year. See [Dates without a year](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md#dates-without-a-year).
 - **Lists** for `any of`, `all of` and `none of` are separated by commas. Put a value that contains a comma in quotes: `Title any of "Salt, pepper and more", Oat latte pancakes`.
 
 ### And, or and brackets
@@ -454,7 +456,7 @@ A date written the way the field stores it works, too.
 > - where: Partner since anniversary in next month
 ```
 
-lists the brands whose partnership with Mia started in that month of an earlier year — in December, _Little Green Grocer_, a partner since 15 January 2025. `anniversary in` takes the same periods as `in`, and `anniversary is today` works too. A date on 29 February counts on 28 February in other years.
+lists the brands whose partnership with Mia started in that month of an earlier year — in December, _Little Green Grocer_, a partner since 15 January 2025. `anniversary in` takes the same periods as `in`, and `anniversary is today` works too. A date on 29 February counts on 28 February in other years. A date without a year, such as `--12-24`, is found by `anniversary in` and by `in` alike.
 
 ```markdown
 > - where: Post date >= today and Post date <= today + 7
@@ -468,9 +470,55 @@ shows the posts that go live within the next week.
 
 keeps the messages of November.
 
+#### Placeholders
+
+When day and month live in number or choice columns of their own, put a placeholder in the value. It's replaced with today's date each time the dashboard updates:
+
+| Placeholder                                    | Becomes on 9 December 2026 |
+| ---------------------------------------------- | -------------------------- |
+| `{today}`                                      | 2026-12-09                 |
+| `{this day}`                                   | 9 — the day of the month   |
+| `{this month}`, `{next month}`, `{last month}` | 12, 1, 11 — months 1 to 12 |
+| `{this year}`                                  | 2026                       |
+| `{this week}`                                  | 50 — the ISO week number   |
+
+```markdown
+> [!list] Birthdays this month
+>
+> - source: [[Authors.csv]]
+> - where: Birth month = {this month} and Birth day >= {this day}
+> - sort: Birth day
+```
+
+lists the authors whose birthday is still ahead this month. A month placeholder on its own also matches the month's name in a text or choice field: `Month = {next month}` finds _January_, _Jan_ and _1_ in December, in English and in the language set for numbers and dates. Placeholders can sit inside a longer value, too: `Reading goal = Week {this week}`.
+
+## Lookups
+
+A [lookup](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#show-values-of-the-linked-record) shows a value of the linked record, and widgets can use it like any other field — in `where`, `group`, `show`, `sort` and in values such as `unique(…)`. With a lookup _Author country_ on _Books_ that reads the author's _Country_:
+
+```markdown
+> [!chart] Books by author country
+>
+> - source: [[Books.csv]]
+> - group: Author country
+> - type: donut
+```
+
+```markdown
+> [!metric] Italian authors
+>
+> - source: [[Books.csv]]
+> - where: Author country = Italy
+```
+
+- **Typed like the linked field.** A lookup of a number compares and sums as a number, of a date as a date, of a choice with that choice's colors in a chart.
+- **Several linked records** give several values: the lookup then behaves like a multiple choice. `=` matches when one value fits, `!=` when none does, and a chart counts the record once for each different value.
+- **No linked record**, or a link to a record that is gone: the lookup is empty. In a chart such records are grouped under _None_.
+- A chart grouped by a lookup opens its database when clicked; its groups are not [clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md).
+
 ## Field names
 
-Use a field's column name or its label — upper and lower case don't matter. `Post date`, `post date` and a label such as _Goes live_ all work, as long as they name a field of the source. A name that doesn't match shows _Unknown field “…”_ in place of the widget.
+Use a field's column name or its label — upper and lower case don't matter. Lookup fields count too. `Post date`, `post date` and a label such as _Goes live_ all work, as long as they name a field of the source. A name that doesn't match shows _Unknown field “…”_ in place of the widget.
 
 ## Everything else
 

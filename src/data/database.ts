@@ -16,7 +16,7 @@ import {
 } from "../schema/format";
 import { DatabaseSchema, FieldSchema, fieldLabel } from "../schema/types";
 import { validateValue } from "../schema/validate";
-import { cleanFilter, renameFilterKey } from "./filter";
+import { cleanFilter, filterKeys, renameFilterKey } from "./filter";
 
 export interface SearchHit {
   row: number;
@@ -240,7 +240,7 @@ export class Database {
       if (this.schema[k] === key) this.schema[k] = undefined;
     }
     if (this.schema.filter)
-      this.schema.filter = cleanFilter(this.schema.filter, this.header) ?? undefined;
+      this.schema.filter = cleanFilter(this.schema.filter, filterKeys(this)) ?? undefined;
     this.schema.layout = normalizeLayout(this.schema).layout;
   }
 

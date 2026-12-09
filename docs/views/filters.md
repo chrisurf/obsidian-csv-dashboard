@@ -21,10 +21,19 @@ In the [table](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs
 | Number, decimal, currency, percent, rating | An operator (**=**, **≠**, **>**, **<**, **≥**, **≤**) and a number: _Fee_ > 500.                                                                                                                                                                                         |
 | Date, date & time                          | **is within** a period such as _this month_ or _next 7 days_, **is before**, **is after** or **is on** a date, or **anniversary within** (see below).                                                                                                                     |
 | Text and everything else                   | **contains**, **does not contain**, **is** or **is not**, with suggestions from the values already in the column as you type.                                                                                                                                             |
+| Lookup                                     | The same as the field it shows from the linked records — see below.                                                                                                                                                                                                       |
 
 Every field also has **is empty** and **is not empty**.
 
 A filter applies as soon as you choose — there's nothing to confirm. Select **Done**, press **Escape** or click anywhere else to close the panel. **Clear** removes the column's filter.
+
+### Lookup columns
+
+A [lookup](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#show-values-of-the-linked-record) shows a value of the linked record, and it filters like that value. _Author country_ in a library's books looks up the author's _Country_, a choice field — so its filter is a list to tick, made of the countries your authors have. A lookup of a number offers **>** and **<**, a lookup of a date offers periods and anniversaries.
+
+When a record links to several others, the lookup has several values. It then behaves like a multiple choice: **is any of** keeps the record when one of its values is ticked, **has all of** when all ticked values are among them, **is none of** when none is. A record without a linked record has no value, so **is empty** finds it.
+
+Sorting by a lookup column works as well: by its first value.
 
 You don't need the table to filter: the **funnel** in the toolbar lists every field, in every view. That's handy on a phone, where the table's columns are narrow.
 
@@ -63,6 +72,22 @@ A record you add, duplicate or edit while filtering stays in view, even when it 
 | _next 7 days_, _next 30 days_, …         | From today up to 7 (or 30 …) days ahead. |
 
 **anniversary within** looks at the day and month only and ignores the year — for birthdays, partnerships and renewals that come back every year. _Partner since_ anniversary within _this month_ shows the brands that started working with Mia in this month of some year. A date on 29 February counts on 28 February in other years.
+
+A [date without a year](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md#dates-without-a-year), such as `--12-24`, is a day that comes back every year. **is within** _this month_ and **anniversary within** _this month_ both find it in December. It is never before or after a date with a year; among each other such days sort by month and day.
+
+## Placeholders: this month, this day
+
+Some databases keep day and month in columns of their own — a _Birth month_ of 12 and a _Birth day_ of 24. For those, a filter value can hold a placeholder that is replaced with today's date every time the filter runs:
+
+| Placeholder                                    | Becomes on 9 December 2026 |
+| ---------------------------------------------- | -------------------------- |
+| `{today}`                                      | 2026-12-09                 |
+| `{this day}`                                   | 9 — the day of the month   |
+| `{this month}`, `{next month}`, `{last month}` | 12, 1, 11 — months 1 to 12 |
+| `{this year}`                                  | 2026                       |
+| `{this week}`                                  | 50 — the ISO week number   |
+
+Type a placeholder as the value of a number or text filter: _Birth month_ **=** `{this month}`. In a text or choice column, a month placeholder on its own also matches the month's name: _December_, _Dec_ and _12_ all count, in English and in the language of Obsidian. Placeholders work in the `where` of [dashboard widgets](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) as well. Date filters in the table use a date picker, so there you choose a period such as _today_ instead.
 
 ## Keep a filter
 

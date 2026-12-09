@@ -6,7 +6,15 @@
  */
 
 import type { Database } from "./database";
-import { DateParts, dateSortKey, parseDate, today as todayParts } from "../schema/dates";
+import type { LookupCells } from "./lookup";
+import {
+  DateParts,
+  dateSortKey,
+  looksYearless,
+  monthName,
+  parseDate,
+  today as todayParts,
+} from "../schema/dates";
 import {
   compareValues,
   fieldBoolean,
@@ -23,6 +31,7 @@ import {
   FilterCondition,
   FilterNode,
   FilterOp,
+  isVirtualField,
   NUMERIC_TYPES,
   RecordFilter,
 } from "../schema/types";
@@ -38,6 +47,15 @@ export interface FilterOptions {
    * `Brand = Nonna Rosa Pasta` instead of `Brand = 3`.
    */
   relationTitles?: (field: FieldSchema) => Map<string, string> | null | undefined;
+  /**
+   * Values of a lookup field for a record (see `lookupResolver` in lookup.ts):
+   * the linked records' values and the field they come from, so conditions
+   * compare them by that field's type. Without it, conditions on lookups are
+   * ignored; null when the lookup cannot be resolved (no values).
+   */
+  lookups?: (field: FieldSchema, row: number) => LookupCells | null;
+  /** Locale for month names in `{this month}` (besides English). */
+  locale?: string;
 }
 
 // --- Structure ---------------------------------------------------------------
@@ -270,6 +288,79 @@ function anniversaryIn(p: DateParts, period: Period): boolean {
   return false;
 }
 
+// --- Placeholders ------------------------------------------------------------
+
+const PLACEHOLDER_RE =
+  /\{\s*(today|this\s+day|this\s+week|this\s+year|(?:this|next|last)\s+month)\s*\}/gi;
+
+/** ISO 8601 week number (weeks start on Monday; week 1 holds the first Thursday). */
+export function isoWeek(p: Pick<DateParts, "year" | "month" | "day">): number {
+  const d = dayNumber(p);
+  const weekday = (new Date(d * DAY).getUTCDay() + 6) % 7; // Monday = 0
+  const thursday = d - weekday + 3;
+  const year = partsOfDay(thursday).year;
+  return Math.floor((thursday - dayNumber({ year, month: 1, day: 1 })) / 7) + 1;
+}
+
+/** The value of one placeholder (without braces) on `base`. */
+function placeholderValue(name: string, base: DateParts): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  switch (name.toLowerCase().replace(/\s+/g, " ")) {
+    case "today":
+      return `${base.year}-${pad(base.month)}-${pad(base.day)}`;
+    case "this day":
+      return String(base.day);
+    case "this week":
+      return String(isoWeek(base));
+    case "this year":
+      return String(base.year);
+    case "last month":
+      return String(((base.month + 10) % 12) + 1);
+    case "next month":
+      return String((base.month % 12) + 1);
+    default:
+      return String(base.month);
+  }
+}
+
+/** True when a filter value holds a placeholder such as `{this month}`. */
+export function hasPlaceholder(value: string): boolean {
+  return new RegExp(PLACEHOLDER_RE.source, "i").test(value);
+}
+
+/**
+ * The values a filter value stands for on a day: placeholders replaced —
+ * `{today}` (YYYY-MM-DD), `{this day}` (day of the month), `{this week}`
+ * (ISO week), `{this month}` / `{next month}` / `{last month}` (1–12) and
+ * `{this year}`. A value that is only a month placeholder also stands for
+ * the month's names (English and `locale`, long and short) and its two-digit
+ * number, unless the field is a number or date field, so `= {this month}`
+ * matches "December", "Dec", "12" and "12" alike in text and choice fields.
+ */
+export function expandPlaceholders(
+  value: string,
+  f: Pick<FieldSchema, "type">,
+  base: DateParts = todayParts(),
+  locale?: string,
+): string[] {
+  if (!hasPlaceholder(value)) return [value];
+  const replaced = value.replace(PLACEHOLDER_RE, (_m, name: string) =>
+    placeholderValue(name, base),
+  );
+  const only = /^\s*\{\s*((?:this|next|last)\s+month)\s*\}\s*$/i.exec(value);
+  if (!only || NUMERIC_TYPES.includes(f.type) || DATE_TYPES.includes(f.type)) return [replaced];
+  const month = Number(replaced);
+  const names = [replaced, replaced.padStart(2, "0")];
+  for (const loc of ["en-US", ...(locale ? [locale] : [])]) {
+    try {
+      names.push(monthName(month, loc, "long"), monthName(month, loc, "short").replace(/\.$/, ""));
+    } catch {
+      // An unknown locale only loses its names.
+    }
+  }
+  return [...new Set(names)];
+}
+
 // --- Evaluation --------------------------------------------------------------
 
 function isMulti(f: FieldSchema): boolean {
@@ -327,19 +418,59 @@ function wantedValue(v: string, f: FieldSchema): string {
   return normalizeText(v.trim());
 }
 
-/** Does one stored value match a condition? */
+/** Operators that match when their positive form does not. */
+const NEGATION: Partial<Record<FilterOp, FilterOp>> = {
+  "!=": "=",
+  "not contains": "contains",
+  "none of": "any of",
+  "not in": "in",
+};
+
+/**
+ * Does one stored value match a condition? Placeholders in the value
+ * (`{this month}` …) are replaced first; a value that stands for several
+ * (a month by number and name) matches when any of them does.
+ */
 export function matchesCondition(
   raw: string,
   f: FieldSchema,
   c: FilterCondition,
   opts: FilterOptions = {},
 ): boolean {
+  const base = opts.today ?? todayParts();
+  if (c.values?.some(hasPlaceholder)) {
+    const groups = c.values.map((v) => expandPlaceholders(v, f, base, opts.locale));
+    return matchesPlain(raw, f, { ...c, values: groups.map((g) => g[0]) }, opts, groups);
+  }
+  if (c.value !== undefined && hasPlaceholder(c.value)) {
+    const alts = expandPlaceholders(c.value, f, base, opts.locale);
+    if (alts.length === 1) return matchesPlain(raw, f, { ...c, value: alts[0] }, opts);
+    const positive = NEGATION[c.op];
+    const one = (v: string) => matchesPlain(raw, f, { ...c, op: positive ?? c.op, value: v }, opts);
+    return positive ? !alts.some(one) : alts.some(one);
+  }
+  return matchesPlain(raw, f, c, opts);
+}
+
+/**
+ * `matchesCondition` without placeholders. `groups` holds, per value of a
+ * list operator, the values it stands for (any of them counts).
+ */
+function matchesPlain(
+  raw: string,
+  f: FieldSchema,
+  c: FilterCondition,
+  opts: FilterOptions,
+  groups?: string[][],
+): boolean {
   const empty = raw.trim() === "";
   const value = c.value ?? "";
   const titles = f.type === "relation" ? opts.relationTitles?.(f) : null;
 
   if (LIST_OPS.includes(c.op)) {
-    const wanted = (c.values ?? []).map((v) => wantedValue(v, f));
+    const wanted = (groups ?? (c.values ?? []).map((v) => [v])).map((g) =>
+      g.map((v) => wantedValue(v, f)),
+    );
     if (wanted.length === 0) return true;
     let have = cellList(raw, f);
     if (titles) {
@@ -347,8 +478,8 @@ export function matchesCondition(
       const ids = splitList(raw);
       have = [...ids, ...ids.map((id) => titles.get(id) ?? "")].map(normalizeText);
     }
-    const has = (w: string) => (w === "" ? empty : have.includes(w));
-    if (c.op === "all of") return wanted.filter((w) => w !== "").every(has);
+    const has = (g: string[]) => g.some((w) => (w === "" ? empty : have.includes(w)));
+    if (c.op === "all of") return wanted.filter((g) => g.some((w) => w !== "")).every(has);
     const any = wanted.some(has);
     return c.op === "any of" ? any : !any;
   }
@@ -357,7 +488,10 @@ export function matchesCondition(
     const period = parsePeriod(value, opts.today ?? todayParts());
     if (!period) return true;
     const p = empty || f.type === "time" ? null : fieldDate(raw, f);
-    if (c.op === "anniversary in") return !!p && anniversaryIn(p, period);
+    // A date without a year (`--12-24`) is in a period when its day is.
+    if (c.op === "anniversary in" || (p?.noYear && c.op === "in"))
+      return !!p && anniversaryIn(p, period);
+    if (p?.noYear) return !anniversaryIn(p, period);
     const inside = !!p && dayNumber(p) >= period.start && dayNumber(p) <= period.end;
     return c.op === "in" ? inside : !inside;
   }
@@ -398,6 +532,10 @@ export function matchesCondition(
   }
   const lit = literalValue(value, f, opts);
   if (empty && f.type !== "boolean") return c.op === "!=";
+  if (f.type === "date" && looksYearless(raw) !== looksYearless(value)) {
+    // A day without a year is neither before nor after a dated day.
+    return c.op === "!=";
+  }
   const val = cellValue(raw, f);
   let cmp: number;
   if (typeof val === "number" && typeof lit === "number") cmp = val - lit;
@@ -438,8 +576,80 @@ export function matchesRecord(
       ? node.items.some((n) => matchesRecord(db, row, n, opts))
       : node.items.every((n) => matchesRecord(db, row, n, opts));
   }
-  if (!db.header.includes(node.key) || !isComplete(node)) return true;
+  if (!isComplete(node)) return true;
+  const f = db.field(node.key);
+  if (f && isVirtualField(f)) {
+    if (!opts.lookups) return true;
+    const cells = opts.lookups(f, row);
+    // The linked database's relations are not this database's.
+    const own: FilterOptions = { ...opts, relationTitles: undefined };
+    return matchesValues(cells?.values ?? [], cells?.field ?? textField(f.key), node, own);
+  }
+  if (!db.header.includes(node.key)) return true;
   return matchesCondition(db.get(row, node.key), fieldOf(db, node.key), node, opts);
+}
+
+function textField(key: string): FieldSchema {
+  return { key, type: "text", visible: { table: true, form: true, card: true } };
+}
+
+/**
+ * Does a field with several values (a lookup through links) match? `=`,
+ * `contains`, comparisons, periods and `any of` match when one value does,
+ * `all of` when the values together have every choice; `!=`, `not
+ * contains`, `none of` and `not in` when no value matches the positive form.
+ */
+export function matchesValues(
+  values: string[],
+  f: FieldSchema,
+  c: FilterCondition,
+  opts: FilterOptions = {},
+): boolean {
+  if (c.op === "empty") return values.length === 0;
+  if (c.op === "not empty") return values.length > 0;
+  if ((c.op === "in" || c.op === "not in") && !parsePeriod(c.value ?? "", opts.today)) return true;
+  const positive = NEGATION[c.op];
+  if (positive) return !matchesValues(values, f, { ...c, op: positive }, opts);
+  if (values.length === 0) return matchesCondition("", f, c, opts);
+  if (c.op === "all of") {
+    return (c.values ?? []).every((w) =>
+      values.some((v) => matchesCondition(v, f, { ...c, op: "any of", values: [w] }, opts)),
+    );
+  }
+  return values.some((v) => matchesCondition(v, f, c, opts));
+}
+
+/** Columns and lookup fields a filter may name (see `cleanFilter`). */
+export function filterKeys(db: Database): string[] {
+  return [...db.header, ...db.schema.fields.filter(isVirtualField).map((f) => f.key)];
+}
+
+/** A field's values in a record and the field to read them by. */
+export interface FieldValues {
+  field: FieldSchema;
+  /**
+   * The stored value (one, possibly empty); for a lookup the linked records'
+   * non-empty values. Multiple choices and to-many links are not split.
+   */
+  values: string[];
+}
+
+/**
+ * The values of a field in a record. A lookup gives the values of the linked
+ * records and the linked database's field (`opts.lookups`; none without it).
+ */
+export function recordValues(
+  db: Database,
+  row: number,
+  key: string,
+  opts: FilterOptions = {},
+): FieldValues {
+  const f = fieldOf(db, key);
+  if (isVirtualField(f)) {
+    const cells = opts.lookups?.(f, row);
+    return cells ? { field: cells.field, values: cells.values } : { field: f, values: [] };
+  }
+  return { field: f, values: [db.get(row, key)] };
 }
 
 /** Row indexes matching a filter (all rows without one). */
@@ -459,7 +669,7 @@ export function filterRecords(
 export function findField(db: Database, name: string): string | null {
   const wanted = normalizeText(name.trim().replace(/^["'`]|["'`]$/g, ""));
   if (!wanted) return null;
-  const byKey = db.header.find((k) => normalizeText(k) === wanted);
+  const byKey = filterKeys(db).find((k) => normalizeText(k) === wanted);
   if (byKey !== undefined) return byKey;
   const byLabel = db.schema.fields.find((f) => f.label && normalizeText(f.label) === wanted);
   return byLabel ? byLabel.key : null;

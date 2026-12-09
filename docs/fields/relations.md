@@ -116,9 +116,11 @@ The new record opens in the form as a draft: it's saved when it's valid, or when
 
 A **Lookup** field shows a value of the linked record next to your own fields: the country of a book's author, or the email address of the brand a collaboration belongs to. The value stays in one place — in _Authors_ or _Brands_ — and every lookup shows the current value. See [Lookup](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md#lookup).
 
+Lookups work everywhere values are used: you can [filter the table](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md#lookup-columns) by _Author country_ with the funnel in its header, sort by it, and on a dashboard group a chart by it or write `where: Author country = Italy`. A lookup compares like the field it shows — a number as a number, a date as a date, a choice by its choices. Through a relation with several links it has several values and behaves like a multiple choice.
+
 ## Relations on dashboards
 
-[Charts and lists](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) on a dashboard show the linked record's name, not its ID. The chart _Earnings by brand_ groups the collaborations by _Brand_ and lists _Nonna Rosa Pasta_, _Bloom Oat Drinks_ …, and the list _Next posts_ shows the brand and the package of each upcoming post. A relation that links several records counts once for each of them.
+[Charts and lists](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) on a dashboard show the linked record's name, not its ID. The chart _Earnings by brand_ groups the collaborations by _Brand_ and lists _Nonna Rosa Pasta_, _Bloom Oat Drinks_ …, and the list _Next posts_ shows the brand and the package of each upcoming post. A relation that links several records counts once for each of them. [Lookups](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#lookups) let a widget group or filter by a value of the linked record, such as the author's country.
 
 <!-- guide:footer -->
 

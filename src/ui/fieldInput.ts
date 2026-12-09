@@ -7,7 +7,7 @@
  */
 
 import { ToggleComponent, TFile, setIcon } from "obsidian";
-import { fromInputValue, toInputValue } from "../schema/dates";
+import { DateParts, fromInputValue, toInputValue } from "../schema/dates";
 import {
   fieldBoolean,
   fieldDate,
@@ -268,17 +268,27 @@ function dateInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
     type: kind === "datetime" ? "datetime-local" : kind,
   });
   const note = wrap.createDiv({ cls: "csvd-date-note" });
+  /** A date field may store day and month only (`--12-24`), e.g. birthdays. */
+  let noYear = false;
+  let yearBtn: HTMLElement | null = null;
+  const store = (p: DateParts) => storeDate(noYear ? { ...p, noYear: true } : p, field);
   const show = (v: string) => {
     const p = fieldDate(v, field);
-    input.value = p ? toInputValue(p, kind) : "";
-    note.setText(v.trim() && !p ? `Stored as “${v}”` : "");
-    note.toggleClass("csvd-hidden", !(v.trim() && !p));
+    noYear = !!p?.noYear;
+    // The picker needs a year; a date without one shows in this year.
+    input.value = p
+      ? toInputValue(p.noYear ? { ...p, year: new Date().getFullYear() } : p, kind)
+      : "";
+    const text = noYear ? "Every year — no year stored" : v.trim() && !p ? `Stored as “${v}”` : "";
+    note.setText(text);
+    note.toggleClass("csvd-hidden", !text);
+    yearBtn?.toggleClass("is-active", noYear);
+    yearBtn?.setAttr("aria-pressed", String(noYear));
   };
-  show(opts.value);
   input.addEventListener("change", () => {
     const p = fromInputValue(input.value, kind);
-    const v = p ? storeDate(p, field) : "";
-    note.addClass("csvd-hidden");
+    const v = p ? store(p) : "";
+    note.toggleClass("csvd-hidden", !noYear);
     opts.onInput?.(v);
     opts.onCommit(v);
   });
@@ -298,11 +308,32 @@ function dateInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
         minute: d.getMinutes(),
         second: 0,
       };
-      const v = storeDate(p, field);
+      const v = store(p);
       show(v);
       opts.onCommit(v);
     });
+    if (kind === "date") {
+      const btn = (yearBtn = wrap.createEl("button", {
+        cls: "csvd-input-action clickable-icon",
+        attr: { "aria-label": "Every year (no year)", type: "button" },
+      }));
+      setIcon(btn, "repeat");
+      btn.addEventListener("click", () => {
+        noYear = !noYear;
+        const p = fromInputValue(input.value, kind);
+        if (!p) {
+          btn.toggleClass("is-active", noYear);
+          btn.setAttr("aria-pressed", String(noYear));
+          return;
+        }
+        const v = store(p);
+        show(v);
+        opts.onInput?.(v);
+        opts.onCommit(v);
+      });
+    }
   }
+  show(opts.value);
   return { el: wrap, focus: () => input.focus(), setValue: show };
 }
 

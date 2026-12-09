@@ -1,6 +1,6 @@
 import type { App, Component, TFile } from "obsidian";
 import type { Database } from "../data/database";
-import { LookupResult, lookupRelation, lookupValues } from "../data/lookup";
+import { lookupFilterField, LookupResult, lookupRelation, lookupValues } from "../data/lookup";
 import type CsvDashboardPlugin from "../plugin";
 import type { FormatContext } from "../schema/format";
 import type { FieldSchema, ViewMode } from "../schema/types";
@@ -26,6 +26,18 @@ export function resolveLookup(
   const relation = lookupRelation(db, field);
   const target = relation?.relation?.target ? related(relation.relation.target) : null;
   return { ...lookupValues(db, values, field, target?.db ?? null), file: target?.file };
+}
+
+/**
+ * The field a filter treats a column as: the field itself, or for a lookup
+ * the linked database's field under the lookup's key and label (so a lookup
+ * of a date offers date conditions, of a choice its choices).
+ */
+export function filterFieldOf(ctx: ViewContext, field: FieldSchema): FieldSchema {
+  if (field.type !== "lookup") return field;
+  const relation = lookupRelation(ctx.db, field);
+  const target = relation?.relation?.target ? ctx.related(relation.relation.target) : null;
+  return lookupFilterField(field, relation, target?.db.field(field.lookup?.field ?? ""));
 }
 
 /** Records of another database that link to this one. */

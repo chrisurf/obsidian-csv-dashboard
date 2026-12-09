@@ -14,6 +14,11 @@ export interface DateParts {
   hour: number;
   minute: number;
   second: number;
+  /**
+   * A date without a year (`--12-24`): a day that comes back every year, such
+   * as a birthday. `year` is then 2000, a leap year, so 29 February is valid.
+   */
+  noYear?: boolean;
 }
 
 const TOKEN_RE = /\[([^\]]*)]|YYYY|YY|MMMM|MMM|MM|M|DD|D|dddd|ddd|HH|H|hh|h|mm|ss|A/g;
@@ -48,7 +53,7 @@ export const DISPLAY_DATE_FORMATS = [
   "YYYY-MM-DD",
 ];
 
-function monthName(month: number, locale: string, style: "long" | "short"): string {
+export function monthName(month: number, locale: string, style: "long" | "short"): string {
   return new Intl.DateTimeFormat(locale, { month: style, timeZone: "UTC" }).format(
     Date.UTC(2020, month - 1, 1),
   );
@@ -194,7 +199,80 @@ export function today(): DateParts {
   };
 }
 
+/** Days without a year sort before every dated value, by month and day. */
+const NO_YEAR_BASE = -1e15;
+
 /** Sortable number for a date (for sorting and comparisons). */
 export function dateSortKey(p: DateParts): number {
+  if (p.noYear) return NO_YEAR_BASE + ((p.month - 1) * 31 + (p.day - 1)) * 86400000;
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+}
+
+// --- Dates without a year ------------------------------------------------------
+
+/** The year a date without a year is checked against: a leap year. */
+const NO_YEAR_REFERENCE = 2000;
+
+const NO_YEAR_RE = /^--(\d{2})-(\d{2})$/;
+
+/** True when the text is written like a date without a year (`--MM-DD`), valid or not. */
+export function looksYearless(value: string): boolean {
+  return NO_YEAR_RE.test(value.trim());
+}
+
+/**
+ * Reads a date without a year, written `--MM-DD` (ISO 8601 style: `--12-24`
+ * is 24 December). 29 February is valid; null for anything else.
+ */
+export function parseYearless(value: string): DateParts | null {
+  const m = NO_YEAR_RE.exec(value.trim());
+  if (!m) return null;
+  const p: DateParts = {
+    year: NO_YEAR_REFERENCE,
+    month: Number(m[1]),
+    day: Number(m[2]),
+    hour: 0,
+    minute: 0,
+    second: 0,
+    noYear: true,
+  };
+  return isValidDate(p) ? p : null;
+}
+
+/** Writes the day and month of a date as `--MM-DD`. */
+export function formatYearless(p: Pick<DateParts, "month" | "day">): string {
+  return `--${pad(p.month)}-${pad(p.day)}`;
+}
+
+/**
+ * A display format without its year and weekday, for dates without a year:
+ * "D MMM YYYY" → "D MMM", "MMM D, YYYY" → "MMM D", "DD.MM.YYYY" → "DD.MM",
+ * "YYYY-MM-DD" → "MM-DD", "dddd, D MMMM YYYY" → "D MMMM".
+ */
+export function withoutYear(format: string): string {
+  const parts: string[] = [];
+  let last = 0;
+  // Split into tokens and the text between them (literals kept as tokens).
+  format.replace(TOKEN_RE, (token: string, _literal: string | undefined, offset: number) => {
+    if (offset > last) parts.push(format.slice(last, offset));
+    parts.push(token);
+    last = offset + token.length;
+    return token;
+  });
+  if (last < format.length) parts.push(format.slice(last));
+  const isToken = (s: string) => new RegExp(`^(?:${TOKEN_RE.source})$`).test(s);
+  const drop = (s: string) => /^(YYYY|YY|dddd|ddd)$/.test(s);
+  const out: string[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    if (!drop(part)) {
+      out.push(part);
+      continue;
+    }
+    // Remove the separator before the token, or after it when it leads.
+    if (out.length && !isToken(out[out.length - 1])) out.pop();
+    else if (i + 1 < parts.length && !isToken(parts[i + 1])) i++;
+  }
+  const result = out.join("").trim();
+  return result || "D MMM";
 }

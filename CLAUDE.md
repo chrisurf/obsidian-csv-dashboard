@@ -63,7 +63,7 @@ glue** (views, modals, settings, the store).
 | `schema/types.ts`      | `FieldType`, `FieldSchema`, `DatabaseSchema`, layout types, `TYPE_INFO` (label, icon, default width), widths.                                                                                |
 | `schema/header.ts`     | Reads/writes the `#csv-dashboard:v1:` line (base64url JSON — no comma, semicolon or quote).                                                                                                  |
 | `schema/detect.ts`     | `detectSchema` (types from names + values, ID/title/subtitle/image, relations to sibling CSVs), `reconcileSchema` (keep a stored schema in step with the file's columns), `normalizeLayout`. |
-| `schema/dates.ts`      | Date/time parsing and formatting with storage and display formats.                                                                                                                           |
+| `schema/dates.ts`      | Date/time parsing and formatting with storage and display formats; dates without a year (`--MM-DD`, `noYear`, sorted before dated values).                                                   |
 | `schema/format.ts`     | Display values per type, number/currency/percent formatting, yes/no values, media kinds, sort values.                                                                                        |
 | `schema/validate.ts`   | Per-type rules plus required, unique, min/max, pattern — plain-language messages.                                                                                                            |
 | `schema/conditions.ts` | Conditional form sections (`showWhen`): whether a section shows for a record, hidden fields, rule text, renames.                                                                             |
@@ -77,10 +77,17 @@ glue** (views, modals, settings, the store).
   match), `serialize(withSchema)`.
 - `filter.ts` — **pure** record filter engine shared by the table and the
   dashboards: conditions and AND/OR groups, typed comparisons, dynamic dates
-  (`this month`, `last N days`, `anniversary in …`) and the `where` parser.
+  (`this month`, `last N days`, `anniversary in …`), value placeholders
+  (`{this month}`, `{this day}`, `{today}` …) and the `where` parser.
+  Lookups are filtered through `FilterOptions.lookups` (values + linked
+  field, multi-valued like a multiple choice); `recordValues` reads any field
+  of a record, lookups included. `filterKeys(db)` = columns + lookups (pass it
+  to `cleanFilter`, not `db.header`).
   `filterLabels.ts` — operators per field type and chip texts.
 - `lookup.ts` — **pure** lookup fields (values from the linked record; virtual,
-  never a CSV column). `newRecord.ts` — **pure** fields and prefill of the
+  never a CSV column); `lookupResolver` (targets indexed by ID once, for
+  filters and dashboards), `lookupFilterField` (the lookup typed like its
+  linked field, for the filter UI). `newRecord.ts` — **pure** fields and prefill of the
   "new linked record" form.
 - `store.ts` — Obsidian glue: loads and caches databases, saves them,
   finds CSV files, detects relations against sibling files in the same

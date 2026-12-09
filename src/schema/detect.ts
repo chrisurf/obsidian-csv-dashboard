@@ -4,7 +4,13 @@
  * (`reconcileSchema`) and builds/repairs the form layout (`normalizeLayout`).
  */
 
-import { parseDate, STORAGE_DATE_FORMATS, STORAGE_DATETIME_FORMATS } from "./dates";
+import {
+  looksYearless,
+  parseDate,
+  parseYearless,
+  STORAGE_DATE_FORMATS,
+  STORAGE_DATETIME_FORMATS,
+} from "./dates";
 import { mediaKind, linkTarget, parseNumber, splitList } from "./format";
 import { cleanRule } from "./conditions";
 import { EMAIL_RE } from "./validate";
@@ -157,7 +163,14 @@ export function detectField(key: string, values: string[], opts: DetectOptions =
     field.dateFormat = dateFormat;
     return field;
   }
-  const dFormat = detectDateFormat(filled, STORAGE_DATE_FORMATS);
+  // Dates without a year (`--12-24`, birthdays) may sit between full dates.
+  const dated = filled.filter((v) => !looksYearless(v));
+  const badYearless = filled.some((v) => looksYearless(v) && !parseYearless(v));
+  const dFormat = badYearless
+    ? null
+    : dated.length === 0
+      ? "YYYY-MM-DD"
+      : detectDateFormat(dated, STORAGE_DATE_FORMATS);
   if (dFormat) {
     field.type = "date";
     field.dateFormat = dFormat;
