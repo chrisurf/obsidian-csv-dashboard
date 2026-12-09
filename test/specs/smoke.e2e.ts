@@ -1003,6 +1003,57 @@ describe("CSV Dashboard smoke test", () => {
     await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("Open requests");
   });
 
+  it("renders links in text fields and opens them", async () => {
+    // The notes of a brand get Markdown: a wikilink and a web link.
+    const key: string = await obsidian(
+      `
+      const f = app.vault.getAbstractFileByPath(args[0]);
+      const db = await plugin.store.load(f);
+      const field = db.field("Notes");
+      db.set(0, field.key, "See [[Welcome]] and [the site](https://example.com)");
+      await plugin.store.save(f, db);
+      return field.key;
+    `,
+      `${FOLDER}/Brands.csv`,
+    );
+    await open("Brands.csv", "card", "1");
+    const link = browser.$(`${DB} .csvd-markdown a.internal-link`);
+    await link.waitForExist({ timeout: 5000 });
+    await expect(link).toHaveText("Welcome");
+    expect(await browser.$(`${DB} .csvd-markdown a.external-link`).isExisting()).toBe(true);
+    await shot("card-text-links");
+
+    // The table shows the link on one line, and a click opens the note.
+    await open("Brands.csv", "table");
+    const cellLink = browser.$(`${DB} .csvd-inline-md a.internal-link`);
+    await cellLink.waitForExist({ timeout: 5000 });
+    await cellLink.click();
+    await browser.pause(600);
+    const opened: string = await obsidian(`return app.workspace.getActiveFile()?.path ?? "";`);
+    expect(opened).toBe("Welcome.md");
+    expect(key).not.toBe("");
+
+    // A one-line text field renders its link too.
+    await obsidian(
+      `
+      const f = app.vault.getAbstractFileByPath(args[0]);
+      const db = await plugin.store.load(f);
+      db.field("Notes").type = "text";
+      db.set(0, "Notes", "[[Welcome]]");
+      db.schemaStored = true;
+      await plugin.store.save(f, db);
+      return true;
+    `,
+      `${FOLDER}/Brands.csv`,
+    );
+    await open("Brands.csv", "card", "1");
+    const textLink = browser.$(`${DB} .csvd-inline-md a.internal-link`);
+    await textLink.waitForExist({ timeout: 5000 });
+    await textLink.click();
+    await browser.pause(600);
+    expect(await obsidian(`return app.workspace.getActiveFile()?.path ?? "";`)).toBe("Welcome.md");
+  });
+
   it("has no errors in the console", async () => {
     const logs: any[] = await browser.getLogs("browser").catch(() => []);
     const errors = logs.filter((l) => l.level === "SEVERE" && !/favicon|net::/.test(l.message));

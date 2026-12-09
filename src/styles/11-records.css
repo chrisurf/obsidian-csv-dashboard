@@ -439,3 +439,20 @@
 .csvd-form-grid > .csvd-tray-item {
   grid-column: span 6;
 }
+
+/* Markdown in a text field: links and emphasis inline, no paragraph gaps. */
+.csvd-inline-md > p {
+  display: inline;
+  margin: 0;
+}
+
+.csvd-inline-md.csvd-clamp {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-inline-md.csvd-clamp > p {
+  white-space: nowrap;
+}

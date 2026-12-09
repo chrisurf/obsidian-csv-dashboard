@@ -23,6 +23,8 @@ The table shows all records at once, like a spreadsheet. Use it to scan, sort an
 
 ![Collaborations in the table: the Brand and Package columns show linked names as chips, next to status and dates](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/table-relations.png)
 
+Links in text fields — `[[Welcome]]` or `[a shop](https://example.com)` — are clickable in the table too: a click opens the link instead of editing the cell. See [Links and Markdown in text](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md#links-and-markdown-in-text).
+
 ## Sort
 
 Click a column header to sort by it; an arrow shows the direction. Click again to reverse the order, a third time to go back to the order of the file. Dates sort as dates, amounts and ratings as numbers, text and choices from A to Z. Sorting only changes what you see; the file keeps its order.

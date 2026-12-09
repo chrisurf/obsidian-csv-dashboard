@@ -33,7 +33,7 @@ Below the header, the fields are grouped in the same sections and order as the f
 - dates, amounts and percentages are formatted for your language, such as _12 Mar 2025_ or _€650.00_,
 - yes/no fields show ✓ _Yes_ or – _No_, ratings show stars,
 - multiple choices show one chip per value, such as _Instagram_ and _TikTok_,
-- long text is rendered as Markdown, so line breaks, lists and links work,
+- long text is rendered as Markdown, so line breaks, lists and links work — and so is Markdown in a short text, such as `[[Welcome]]`: links to notes open the note (Ctrl/Cmd: in a new tab, hover for a preview). See [Links and Markdown in text](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md#links-and-markdown-in-text),
 - [relation](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md) fields show the linked record's name as a chip. Select it to open that record,
 - [images, audio and video](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/media.md) take the full width and play right on the card. A link that points nowhere shows a clear **File not found** placeholder with the path, so you can fix it.
 

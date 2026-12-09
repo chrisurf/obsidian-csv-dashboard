@@ -24,7 +24,17 @@ export const BUY_ME_A_COFFEE_IMAGE_URL =
 export const GUIDE_URL = `${GUIDE}/README.md`;
 
 /** Markdown shown in the modal: the newest changes first, then the basics. */
-export const WHATS_NEW = `## 🎯 Dashboards open your saved views
+export const WHATS_NEW = `## 🔗 Clickable links in your records
+
+Text fields now show Markdown the way a note does: \`[[Welcome]]\` opens the note, a web link opens the page, and **bold**, _italic_ and #tags look right — in the card and in the table.
+
+- 👆 **One click** opens a linked note; **Ctrl/Cmd-click** opens it in a new tab, and hovering shows a preview.
+- 📋 **In the table** a link opens instead of starting to edit the cell.
+- 🎛️ **Clearer filter bar** — conditions are outlined chips, the buttons next to them look like buttons, all at one height, readable with any accent color.
+
+[Links and Markdown in text](${GUIDE}/fields/field-types.md#links-and-markdown-in-text)
+
+## 🎯 Dashboards open your saved views
 
 A widget or tile on a dashboard can now name a **saved table view** — \`view: Open deals\`. One click takes you straight to the records that matter.
 

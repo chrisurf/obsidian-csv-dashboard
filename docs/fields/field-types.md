@@ -14,19 +14,31 @@ There are 23 types. The examples come from Mia's Kitchen, the [sample vault](htt
 
 ## Text and numbers
 
-| Type          | Holds                               | In the form            | On the card and in the table                | Example                                          |
-| ------------- | ----------------------------------- | ---------------------- | ------------------------------------------- | ------------------------------------------------ |
-| **Text**      | A short line of text                | Text box               | The text                                    | _Brand_: Bloom Oat Drinks                        |
-| **Long text** | Paragraphs, may contain line breaks | Text area that grows   | Card: rendered as Markdown. Table: one line | _What's included_ of a package                   |
-| **Number**    | Whole numbers                       | Number input           | With thousands separators: _96,400_         | _Views_, _Likes_, _Delivery days_                |
-| **Decimal**   | Numbers with decimals               | Number input           | In your language's format: _12.5_           | _Average watch time_ in seconds (made up)        |
-| **Currency**  | Amounts                             | Number input           | _€650.00_, per language                     | _Fee_ of a collaboration, _Price_ of a package   |
-| **Percent**   | Percentages                         | Number input with _%_  | _8.1 %_                                     | _Engagement rate_ (made up)                      |
-| **Rating**    | 0 to 5 stars (or another maximum)   | Stars to tap           | Stars: ★★★★☆                                | _Rating_ of a brand                              |
-| **ID**        | The unique key of a record          | Read-only, with a lock | The key                                     | _id_: `1` for Bloom Oat Drinks, `101` for a deal |
+| Type          | Holds                               | In the form            | On the card and in the table                     | Example                                          |
+| ------------- | ----------------------------------- | ---------------------- | ------------------------------------------------ | ------------------------------------------------ |
+| **Text**      | A short line of text                | Text box               | The text; Markdown in it is rendered (see below) | _Brand_: Bloom Oat Drinks                        |
+| **Long text** | Paragraphs, may contain line breaks | Text area that grows   | Card: rendered as Markdown. Table: one line      | _What's included_ of a package                   |
+| **Number**    | Whole numbers                       | Number input           | With thousands separators: _96,400_              | _Views_, _Likes_, _Delivery days_                |
+| **Decimal**   | Numbers with decimals               | Number input           | In your language's format: _12.5_                | _Average watch time_ in seconds (made up)        |
+| **Currency**  | Amounts                             | Number input           | _€650.00_, per language                          | _Fee_ of a collaboration, _Price_ of a package   |
+| **Percent**   | Percentages                         | Number input with _%_  | _8.1 %_                                          | _Engagement rate_ (made up)                      |
+| **Rating**    | 0 to 5 stars (or another maximum)   | Stars to tap           | Stars: ★★★★☆                                     | _Rating_ of a brand                              |
+| **ID**        | The unique key of a record          | Read-only, with a lock | The key                                          | _id_: `1` for Bloom Oat Drinks, `101` for a deal |
 
 - **Rating** — tap a star to set the rating; tap the same star again to clear it.
 - **ID** — filled in for every new record, and never typed by hand. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#ids).
+
+### Links and Markdown in text
+
+Text and long text fields can hold Obsidian Markdown. The card and the table render it, so links are clickable:
+
+- **Links to notes** — `[[Welcome]]`, `[[Recipes/Pesto|the pesto recipe]]` or `[[Brands#Contacts]]` — open the note, like in Obsidian. Hold **Ctrl** (**Cmd** on a Mac) for a new tab; hover for a page preview.
+- **Web links** — `[the shop](https://example.com)` or a bare `https://example.com` — open in the browser.
+- **Emphasis and tags** — `**bold**`, `_italic_`, `==highlight==`, `` `code` `` and `#tags` look like in a note.
+
+A text without any of these stays plain text. In the table, a value stays on one line; a click on a link opens it instead of editing the cell. The form shows the Markdown as you wrote it, so you can change it.
+
+Obsidian doesn't read CSV files for links: a note linked from a database doesn't list it under **Backlinks**, and it doesn't show up in the graph.
 
 ## Dates and times
 
