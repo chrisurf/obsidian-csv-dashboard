@@ -33,7 +33,7 @@ export function askViewDefaults(
         this.modalEl.addClass("csvd-modal", "csvd-defaults-modal");
         this.contentEl.createDiv({
           cls: "csvd-muted",
-          text: "A new record of this view starts with these values. They come before what the view's filter fills in.",
+          text: "A new record of this segment starts with these values. They come before what the segment's filter fills in.",
         });
         const list = this.contentEl.createDiv({ cls: "csvd-defaults-list" });
         const draw = () => {

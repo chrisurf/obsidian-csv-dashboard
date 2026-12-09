@@ -34,7 +34,7 @@ export interface TableViewState {
 }
 
 /** Name of the built-in view. */
-export const ALL_FIELDS = "All fields";
+export const ALL_FIELDS = "All records";
 
 /** Columns of the “All fields” view: fields shown in the table, in field order. */
 export function defaultColumns(schema: DatabaseSchema): string[] {
@@ -276,7 +276,7 @@ export function viewNameProblem(
   const taken = (schema.views ?? []).some(
     (v) => v.id !== exceptId && v.name.trim().toLowerCase() === lower,
   );
-  return taken ? "A view with this name exists already." : null;
+  return taken ? "A segment with this name exists already." : null;
 }
 
 /** Adds (or replaces, by id) a view. */
@@ -343,6 +343,12 @@ export function cleanViews(schema: DatabaseSchema): {
       view.sort = { key: v.sort.key, dir: v.sort.dir };
     const defaults = cleanDefaults(schema, v.defaults);
     if (defaults) view.defaults = defaults;
+    // What makes a saved view a segment: optional looks and a pin.
+    if (typeof v.icon === "string" && v.icon.trim()) view.icon = v.icon.trim();
+    if (typeof v.color === "string" && v.color.trim()) view.color = v.color.trim();
+    if (typeof v.description === "string" && v.description.trim())
+      view.description = v.description.trim();
+    if (v.pinned === true) view.pinned = true;
     views.push(view);
   }
   const defaultView =

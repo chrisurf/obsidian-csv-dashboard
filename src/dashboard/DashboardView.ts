@@ -17,6 +17,7 @@ import { Database } from "../data/database";
 import { lookupFilterField, lookupRelation, lookupResolver } from "../data/lookup";
 import { filterRecords } from "../data/filter";
 import { isCsv } from "../data/store";
+import { segmentSetting } from "../data/segments";
 import { findViewByName } from "../data/tableViews";
 import type CsvDashboardPlugin from "../plugin";
 import { displayValue, FormatContext, splitList } from "../schema/format";
@@ -487,7 +488,7 @@ export class DashboardView extends TextFileView {
     if (viewed.missing)
       text.createDiv({
         cls: "csvd-db-tile-count csvd-view-missing",
-        text: `Unknown view “${viewed.missing}”`,
+        text: `Unknown segment “${viewed.missing}”`,
       });
 
     const actions = tile.createDiv({ cls: "csvd-db-tile-actions" });
@@ -524,7 +525,10 @@ export class DashboardView extends TextFileView {
     }
     const card = grid.createDiv({ cls: `csvd-widget csvd-widget-${w.type}` });
     try {
-      const viewed = this.withView(await this.source(w.props.source, from), w.props.view);
+      const viewed = this.withView(
+        await this.source(w.props.source, from),
+        segmentSetting(w.props),
+      );
       const src = viewed.src;
       const title = w.title || src.name;
       const opts = await this.filterOptions(src);
@@ -556,7 +560,7 @@ export class DashboardView extends TextFileView {
       if (viewed.missing)
         card.createDiv({
           cls: "csvd-widget-caption csvd-view-missing",
-          text: `Unknown view “${viewed.missing}”`,
+          text: `Unknown segment “${viewed.missing}”`,
         });
     } catch (e) {
       card.remove();

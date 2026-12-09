@@ -1204,7 +1204,7 @@ export class DatabaseView extends TextFileView {
     if (pinned && !sameFilter(pinned, this.filter)) {
       menu.addItem((i) =>
         i
-          .setTitle(view ? "Restore the view's filter" : "Restore pinned filter")
+          .setTitle(view ? "Restore the segment's filter" : "Restore pinned filter")
           .setIcon(view ? "layers" : "pin")
           .onClick(() => this.setFilter(cleanFilter(pinned, filterKeys(db)))),
       );
@@ -1365,10 +1365,10 @@ export class DatabaseView extends TextFileView {
     const db = this.db;
     if (!db) return;
     const name = await askName(this.app, {
-      title: "Save as new view",
-      label: "Name of the view",
+      title: "Save as new segment",
+      label: "Name of the segment",
       placeholder: "Open deals",
-      submit: "Save view",
+      submit: "Save segment",
       check: (n) => viewNameProblem(db.schema, n),
     });
     if (!name || this.db !== db) return;
@@ -1376,19 +1376,26 @@ export class DatabaseView extends TextFileView {
     saveView(db.schema, view);
     this.viewId = view.id;
     this.columns = null;
-    this.viewsChanged(`View “${view.name}” saved.`);
+    this.viewsChanged(`Segment “${view.name}” saved.`);
   }
 
   private updateView(): void {
     const db = this.db;
     const view = this.activeView();
     if (!db || !view) return;
-    // Updating keeps what the view holds besides columns, filter and sort.
     const updated = captureView(db.schema, view.id, view.name, this.tableState());
-    if (view.defaults) updated.defaults = { ...view.defaults };
+    // Updating keeps the segment's looks, pin and defaults.
+    const { defaults, icon, color, description, pinned } = view;
+    Object.assign(updated, {
+      ...(defaults ? { defaults: { ...defaults } } : {}),
+      ...(icon ? { icon } : {}),
+      ...(color ? { color } : {}),
+      ...(description ? { description } : {}),
+      ...(pinned ? { pinned } : {}),
+    });
     saveView(db.schema, updated);
     this.columns = null;
-    this.viewsChanged(`View “${view.name}” updated.`);
+    this.viewsChanged(`Segment “${view.name}” updated.`);
   }
 
   /** The values new records of the selected view (its group) start with. */
@@ -1408,15 +1415,15 @@ export class DatabaseView extends TextFileView {
     const view = this.activeView();
     if (!db || !view) return;
     const name = await askName(this.app, {
-      title: "Rename view",
-      label: "Name of the view",
+      title: "Rename segment",
+      label: "Name of the segment",
       value: view.name,
       submit: "Rename",
       check: (n) => viewNameProblem(db.schema, n, view.id),
     });
     if (!name || name === view.name || this.db !== db) return;
     view.name = name;
-    this.viewsChanged(`View renamed to “${name}”.`);
+    this.viewsChanged(`Segment renamed to “${name}”.`);
   }
 
   private async removeView(): Promise<void> {
@@ -1425,7 +1432,7 @@ export class DatabaseView extends TextFileView {
     if (!db || !view) return;
     const ok = await confirm(
       this.app,
-      `Delete the view “${view.name}”?`,
+      `Delete the segment “${view.name}”?`,
       "Its columns, filter and sort are forgotten. The records stay as they are.",
       [
         { id: "cancel", label: "Cancel" },
@@ -1436,7 +1443,7 @@ export class DatabaseView extends TextFileView {
     deleteView(db.schema, view.id);
     this.applyView(null);
     this.keep.clear();
-    this.viewsChanged(`View “${view.name}” deleted.`);
+    this.viewsChanged(`Segment “${view.name}” deleted.`);
   }
 
   private setDefaultView(id: string | null): void {

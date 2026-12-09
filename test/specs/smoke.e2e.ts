@@ -318,7 +318,7 @@ describe("CSV Dashboard smoke test", () => {
       );
 
     await open("Collaborations.csv", "table");
-    await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("All fields");
+    await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("All records");
     const all = (await columns()).length;
     expect(all).toBeGreaterThan(5);
 
@@ -360,7 +360,7 @@ describe("CSV Dashboard smoke test", () => {
     expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(2);
 
     // Save as “Open deals”.
-    await menuItem("Save as new view…");
+    await menuItem("Save as new segment…");
     await browser.$(".csvd-name-modal input").waitForExist();
     await browser.$(".csvd-name-modal input").setValue("Open deals");
     await browser.$(".csvd-name-modal .mod-cta").click();
@@ -371,7 +371,7 @@ describe("CSV Dashboard smoke test", () => {
     await shot("table-views");
 
     // All fields: every column, no filter.
-    await menuItem("All fields");
+    await menuItem("All records");
     expect((await columns()).length).toBe(all);
     await expect(browser.$(`${DB} .csvd-filterbar`)).not.toExist();
 
@@ -381,7 +381,7 @@ describe("CSV Dashboard smoke test", () => {
     expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(2);
 
     // The default view applies when the database opens again, and is in the file.
-    await menuItem("Open with this view");
+    await menuItem("Open with this segment");
     await obsidian(`await app.workspace.activeLeaf.view.save(); return true;`);
     await browser.pause(300);
     const line: string = await obsidian(
@@ -621,7 +621,7 @@ describe("CSV Dashboard smoke test", () => {
     );
     await browser.$(".csvd-dashboard .csvd-widget-head-actions").waitForExist({ timeout: 10000 });
     await expect(browser.$(".csvd-dashboard .csvd-view-missing")).toHaveText(
-      "Unknown view “Nothing like this”",
+      "Unknown segment “Nothing like this”",
     );
     const labels: string[] = await obsidian(
       `return [...document.querySelectorAll(".csvd-dashboard .csvd-widget-head-actions button")].map((b) => b.getAttribute("aria-label"));`,
