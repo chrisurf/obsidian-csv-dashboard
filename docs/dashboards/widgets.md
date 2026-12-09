@@ -41,11 +41,12 @@ A link is looked up next to the dashboard first, then from the root of the vault
 
 These settings work on every widget:
 
-| Setting  | What it does                                                                              |
-| -------- | ----------------------------------------------------------------------------------------- |
-| `source` | The CSV file to read. Needed.                                                             |
-| `where`  | Which records to include (see [Filters](#filters)).                                       |
-| `icon`   | A [Lucide](https://lucide.dev/icons/) icon next to the title, such as `wallet` or `mail`. |
+| Setting  | What it does                                                                                                                                          |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source` | The CSV file to read. Needed.                                                                                                                         |
+| `where`  | Which records to include (see [Filters](#filters)).                                                                                                   |
+| `icon`   | A [Lucide](https://lucide.dev/icons/) icon next to the title, such as `wallet` or `mail`.                                                             |
+| `filter` | `off` keeps the widget out of [clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md). |
 
 ## metric — one number
 
@@ -112,7 +113,7 @@ More metrics for Mia's Kitchen:
 
 ## chart — bars or a donut
 
-Groups the records by a field and shows how many there are in each group, or a sum per group. Click it to open the database as a table.
+Groups the records by a field and shows how many there are in each group, or a sum per group. Click a bar, a slice or a legend entry to [filter the dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) by that group; the **table icon** at the top opens the database as a table.
 
 ```markdown
 > [!chart] Collaborations by status
@@ -186,7 +187,7 @@ More charts for Mia's Kitchen:
 
 ## list — the top records
 
-Shows a few records, sorted, with the fields you choose. Each row shows the record's title and the fields next to it. Click a row to open that record as a card; the **table icon** at the top opens the whole database.
+Shows a few records, sorted, with the fields you choose. Each row shows the record's title and the fields next to it. Click a row to open that record as a card; the **table icon** at the top opens the whole database. Values of choice, yes/no and relation fields show as small chips: click one to [filter the dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) by it.
 
 ```markdown
 > [!list] Next posts
@@ -381,7 +382,7 @@ A callout with a `source` but a type CSV Dashboard doesn't know, such as `> [!ga
 
 <table><tr>
 <td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/overview.md"><b>How dashboards work</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/create-a-dashboard.md"><b>Create a dashboard</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md"><b>Clickable filters</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

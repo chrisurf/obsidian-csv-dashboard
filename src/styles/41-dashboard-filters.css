@@ -1,0 +1,179 @@
+/* Dashboards: clickable filters — the filter bar, values to click and the
+   "Filtered" mark on widgets. Works by click and tap, no hover needed. */
+
+/* --- Filter bar ------------------------------------------------------------ */
+
+.csvd-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+  padding: var(--size-4-2) var(--size-4-3);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+  font-size: var(--font-ui-small);
+}
+
+.csvd-filter-bar.is-empty {
+  display: none;
+}
+
+.csvd-filter-bar-label {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-2);
+  color: var(--text-muted);
+}
+
+.csvd-filter-bar-icon {
+  display: flex;
+  color: var(--text-accent);
+  --icon-size: 14px;
+}
+
+.csvd-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2-3);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.csvd-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-2-2);
+  max-width: 100%;
+  height: auto;
+  padding: var(--size-2-1) var(--size-2-2) var(--size-2-1) var(--size-4-2);
+  border-radius: var(--radius-l);
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-size: var(--font-ui-small);
+  box-shadow: none;
+}
+
+.csvd-filter-chip:hover {
+  background: var(--interactive-accent-hover);
+}
+
+.csvd-filter-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-filter-chip-remove {
+  display: flex;
+  --icon-size: 14px;
+}
+
+.csvd-filter-clear {
+  height: auto;
+  padding: var(--size-2-1) var(--size-4-2);
+  font-size: var(--font-ui-small);
+}
+
+/* --- Values to click ------------------------------------------------------- */
+
+.csvd-filter-value {
+  cursor: var(--cursor);
+}
+
+.csvd-filter-value:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+.csvd-bar-row.csvd-filter-value,
+.csvd-legend-item.csvd-filter-value {
+  margin: calc(-1 * var(--size-2-1)) calc(-1 * var(--size-2-2));
+  padding: var(--size-2-1) var(--size-2-2);
+  border-radius: var(--radius-s);
+}
+
+.csvd-bar-row.csvd-filter-value:hover,
+.csvd-legend-item.csvd-filter-value:hover {
+  background: var(--background-modifier-hover);
+}
+
+.csvd-bar-row.is-active,
+.csvd-legend-item.is-active {
+  background: var(--background-modifier-active-hover);
+}
+
+.csvd-bar-row.is-active .csvd-bar-label,
+.csvd-legend-item.is-active .csvd-legend-label {
+  font-weight: var(--font-semibold);
+}
+
+.csvd-bar-row.is-dimmed,
+.csvd-legend-item.is-dimmed {
+  opacity: 0.5;
+}
+
+.csvd-donut-segment.is-dimmed {
+  stroke-opacity: 0.3;
+}
+
+.csvd-donut-segment.is-active {
+  stroke-width: 7;
+}
+
+.csvd-list-chip {
+  padding: 0 var(--size-4-2);
+  border-radius: var(--radius-l);
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.csvd-list-chip:hover {
+  background: var(--background-modifier-active-hover);
+}
+
+.csvd-list-chip.is-active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+/* Bigger targets for fingers. */
+.is-mobile .csvd-list-chip {
+  padding: var(--size-2-1) var(--size-4-2);
+}
+
+.is-mobile .csvd-filter-chip,
+.is-mobile .csvd-filter-clear {
+  min-height: 32px;
+}
+
+/* --- "Filtered" mark on a widget ------------------------------------------- */
+
+.csvd-widget-filtered {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-2-1);
+  flex: 0 0 auto;
+  color: var(--text-accent);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-normal);
+}
+
+.csvd-widget-filtered-icon {
+  display: flex;
+  --icon-size: 12px;
+}
+
+.csvd-widget.is-filtered {
+  border-color: var(--background-modifier-border-hover);
+}
+
+@container csvd-dashboard (max-width: 480px) {
+  .csvd-widget-filtered-text {
+    display: none;
+  }
+
+  .csvd-filter-bar {
+    padding: var(--size-4-2);
+  }
+}
