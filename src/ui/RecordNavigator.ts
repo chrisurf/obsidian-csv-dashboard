@@ -9,6 +9,8 @@ export interface NavigatorOptions {
   /** Index of the shown record (−1 for a new, unsaved record). */
   index: number;
   total: number;
+  /** All records of the database, when a filter limits `total`. */
+  filteredFrom?: number;
   onGo: (index: number) => void;
 }
 
@@ -43,6 +45,12 @@ export function renderNavigator(parent: HTMLElement, opts: NavigatorOptions): HT
   else {
     label.createSpan({ cls: "csvd-nav-current", text: String(index + 1) });
     label.createSpan({ cls: "csvd-nav-of", text: ` of ${total}` });
+  }
+  if (opts.filteredFrom !== undefined) {
+    pos.addClass("is-filtered");
+    const tip = `Filtered: ${total} of ${opts.filteredFrom} records`;
+    setIcon(label.createSpan({ cls: "csvd-nav-filtered", attr: { "aria-label": tip } }), "filter");
+    label.setAttr("aria-label", `Go to record number (${tip.toLowerCase()})`);
   }
   label.addEventListener("click", () => {
     if (total === 0) return;

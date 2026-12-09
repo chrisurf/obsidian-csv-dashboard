@@ -32,8 +32,14 @@ const INLINE = new Set([
 export interface TableHost {
   sort: { key: string; dir: "asc" | "desc" } | null;
   setSort(sort: { key: string; dir: "asc" | "desc" } | null): void;
-  /** Rows to show only (search filter), or null for all. */
+  /** Rows to show only (filter and search), or null for all. */
   filter: number[] | null;
+  /** Rows shown although they don't match the filter (just added or edited). */
+  outside: Set<number>;
+  /** Columns with a filter. */
+  filteredKeys: Set<string>;
+  /** Opens the filter of a column under `anchor`. */
+  openFilter(key: string, anchor: HTMLElement): void;
   /** Row to scroll to and highlight. */
   focusRow: number | null;
   /** Rows matching the search, highlighted. */
@@ -83,6 +89,18 @@ export class TableRenderer {
       const sort = this.host.sort?.key === f.key ? this.host.sort.dir : null;
       const ind = inner.createSpan({ cls: "csvd-th-sort" });
       if (sort) setIcon(ind, sort === "asc" ? "arrow-up" : "arrow-down");
+      const filtered = this.host.filteredKeys.has(f.key);
+      const funnel = inner.createEl("button", {
+        cls: "csvd-th-filter clickable-icon",
+        attr: { type: "button", "aria-label": `Filter by ${fieldLabel(f)}` },
+      });
+      setIcon(funnel, "filter");
+      funnel.toggleClass("is-active", filtered);
+      th.toggleClass("is-filtered", filtered);
+      funnel.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.host.openFilter(f.key, th);
+      });
       th.toggleClass("is-sorted", !!sort);
       th.setAttr(
         "aria-sort",
@@ -96,6 +114,12 @@ export class TableRenderer {
     this.tbody = table.createEl("tbody");
     this.rendered = 0;
     this.renderMore();
+    if (this.order.length === 0 && this.host.filter && db.size > 0) {
+      this.tbody.createEl("tr", { cls: "csvd-table-none" }).createEl("td", {
+        attr: { colspan: String(this.fields.length + 1) },
+        text: "No records match.",
+      });
+    }
 
     const foot = parent.createDiv({ cls: "csvd-table-foot" });
     const add = foot.createEl("button", { cls: "csvd-table-add", attr: { type: "button" } });
@@ -155,6 +179,10 @@ export class TableRenderer {
     tr.dataset.row = String(row);
     tr.toggleClass("is-match", this.host.matches.has(row));
     tr.toggleClass("is-focused", this.host.focusRow === row);
+    if (this.host.outside.has(row)) {
+      tr.addClass("is-outside-filter");
+      tr.setAttr("title", "Doesn't match the filter — shown because you added or changed it");
+    }
 
     const num = tr.createEl("td", { cls: "csvd-td-num" });
     num.createSpan({ cls: "csvd-row-num", text: String(row + 1) });

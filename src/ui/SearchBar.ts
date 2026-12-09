@@ -11,6 +11,8 @@ import { FormatContext } from "../schema/format";
 export interface SearchBarOptions {
   db: () => Database;
   fmt: () => FormatContext;
+  /** Rows the search is limited to (an active filter), or null for all. */
+  rows?: () => Set<number> | null;
   /** Show a record (a match was chosen or stepped to). */
   onGo: (row: number) => void;
   /** The set of matching rows changed (null = search cleared). */
@@ -85,6 +87,8 @@ export class SearchBar {
   update(): void {
     const q = this.input.value.trim();
     this.hits = q ? this.opts.db().search(q, this.opts.fmt()) : [];
+    const only = this.opts.rows?.();
+    if (only) this.hits = this.hits.filter((h) => only.has(h.row));
     this.current = -1;
     this.active = this.hits.length ? 0 : -1;
     this.renderCount();

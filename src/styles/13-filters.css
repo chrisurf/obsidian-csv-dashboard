@@ -1,0 +1,322 @@
+/* Filters: column funnels, the filter popover and the filter bar. */
+
+.view-content.csvd-view {
+  position: relative;
+}
+
+/* --- Toolbar --- */
+.csvd-action-filter {
+  position: relative;
+}
+
+.csvd-action-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-size: 10px;
+  font-weight: var(--font-semibold);
+  line-height: 15px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.csvd-count.is-filtered {
+  background: var(--csvd-accent-soft);
+  color: var(--text-accent);
+}
+
+/* --- Column headers --- */
+.csvd-th-filter.csvd-th-filter {
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  margin-left: auto;
+  --icon-size: 13px;
+  color: var(--text-faint);
+  opacity: 0;
+}
+
+.csvd-th:hover .csvd-th-filter,
+.csvd-th-filter:focus-visible,
+.csvd-th-filter.is-active {
+  opacity: 1;
+}
+
+.csvd-th-filter.is-active {
+  color: var(--text-accent);
+  background: var(--csvd-accent-soft);
+}
+
+.csvd-th.is-filtered .csvd-th-label {
+  color: var(--text-accent);
+}
+
+/* Touch screens have no hover: always show the funnel. */
+body.is-mobile .csvd-th-filter.csvd-th-filter {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .csvd-th-filter.csvd-th-filter {
+    opacity: 1;
+  }
+}
+
+/* --- Rows kept although they don't match --- */
+.csvd-tr.is-outside-filter td {
+  background: var(--background-modifier-hover);
+}
+
+.csvd-tr.is-outside-filter .csvd-row-num {
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+.csvd-table-none td {
+  padding: 24px 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.csvd-filter-nomatch .csvd-empty-text {
+  max-width: 320px;
+  font-size: var(--font-ui-small);
+}
+
+/* --- Filter bar --- */
+.csvd-filter-slot {
+  flex: 0 0 auto;
+}
+
+.csvd-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--csvd-border);
+  background: var(--csvd-accent-soft);
+  font-size: var(--font-ui-small);
+}
+
+.csvd-filterbar-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-accent);
+  font-weight: var(--font-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.csvd-filterbar-icon {
+  display: inline-flex;
+  --icon-size: 14px;
+}
+
+.csvd-filterbar-pinned {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-filterbar-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.csvd-filterbar-join {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border: 1px solid var(--csvd-border);
+  border-radius: 999px;
+  background: var(--csvd-surface);
+}
+
+.csvd-filter-chip-label.csvd-filter-chip-label {
+  height: auto;
+  min-height: 26px;
+  padding: 2px 4px 2px 10px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.csvd-filter-chip-remove.csvd-filter-chip-remove {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  margin-right: 2px;
+  --icon-size: 12px;
+  border-radius: 999px;
+}
+
+.csvd-filterbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.csvd-filterbar-match.dropdown {
+  height: 26px;
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-filterbar-btn.is-active {
+  color: var(--text-accent);
+}
+
+.csvd-filterbar-clear {
+  height: 26px;
+  padding: 0 10px;
+  font-size: var(--font-ui-smaller);
+}
+
+/* --- Record navigator --- */
+.csvd-nav-filtered {
+  display: inline-flex;
+  margin-left: 4px;
+  vertical-align: middle;
+  --icon-size: 12px;
+  color: var(--text-accent);
+}
+
+/* --- Popover --- */
+.csvd-filter-pop {
+  position: absolute;
+  top: var(--csvd-pop-top, 48px);
+  left: var(--csvd-pop-left, 8px);
+  z-index: var(--layer-popover);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(300px, calc(100% - 16px));
+  max-height: min(420px, calc(100% - var(--csvd-pop-top, 48px) - 8px));
+  padding: 10px;
+  border: 1px solid var(--csvd-border);
+  border-radius: var(--csvd-radius);
+  background: var(--background-primary);
+  box-shadow: var(--shadow-l);
+  font-size: var(--font-ui-small);
+  overflow-y: auto;
+}
+
+.csvd-filter-pop-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.csvd-filter-pop-icon {
+  display: inline-flex;
+  --icon-size: 14px;
+  color: var(--text-accent);
+}
+
+.csvd-filter-pop-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--font-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-filter-pop-clear {
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-filter-pop .dropdown,
+.csvd-filter-pop input.csvd-filter-value,
+.csvd-filter-pop input.csvd-filter-search {
+  width: 100%;
+}
+
+.csvd-filter-pop-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.csvd-filter-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.csvd-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 2px 6px;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+.csvd-filter-option:hover {
+  background: var(--background-modifier-hover);
+}
+
+.csvd-filter-empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.csvd-filter-hint {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-filter-pop-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Narrow panes and phones: the popover spans the view. */
+@container csvd-view (max-width: 480px) {
+  .csvd-filter-pop {
+    right: 8px;
+    left: 8px;
+    width: auto;
+  }
+
+  .csvd-filterbar {
+    padding: 6px 8px;
+  }
+
+  .csvd-filterbar-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

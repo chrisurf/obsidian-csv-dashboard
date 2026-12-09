@@ -19,6 +19,12 @@ import {
   parseWhere,
   setColumnCondition,
 } from "../src/data/filter";
+import {
+  describeCondition,
+  describeFilter,
+  filterKind,
+  operatorsFor,
+} from "../src/data/filterLabels";
 import { filterRows } from "../src/dashboard/aggregate";
 import { RecordFilter } from "../src/schema/types";
 
@@ -270,5 +276,55 @@ describe("Unit: column filters", () => {
     // The schema line carries the filter.
     db.schema.filter = { join: "or", items: [{ key: "id", op: "=", value: "1" }] };
     expect(Database.parse(db.serialize()).schema.filter).toEqual(db.schema.filter);
+  });
+});
+
+describe("Unit: filter labels", () => {
+  const fmt = { locale: "en-US", currency: "EUR", dateDisplay: "D MMM YYYY" };
+  const field = (key: string) => books.field(key)!;
+
+  it("offers operators by field type", () => {
+    expect(filterKind(field("Status"))).toBe("choice");
+    expect(filterKind(field("Pages"))).toBe("number");
+    expect(filterKind(field("Finished"))).toBe("date");
+    expect(filterKind(field("Title"))).toBe("text");
+    expect(operatorsFor(field("Tags")).map((o) => o.op)).toEqual([
+      "any of",
+      "all of",
+      "none of",
+      "empty",
+      "not empty",
+    ]);
+    expect(operatorsFor(field("Status")).map((o) => o.op)).not.toContain("all of");
+    expect(operatorsFor(field("Finished")).map((o) => o.op)).toContain("anniversary in");
+  });
+
+  it("describes conditions for chips", () => {
+    const d = (c: Parameters<typeof describeCondition>[0]) =>
+      describeCondition(c, field(c.key), fmt, (id) => (id === "3" ? "Mara Wilde" : undefined));
+    expect(d({ key: "Status", op: "any of", values: ["Read", "Reading"] })).toBe(
+      "Status: Read, Reading",
+    );
+    expect(d({ key: "Tags", op: "none of", values: ["cosy", ""] })).toBe("Tags: not cosy, (empty)");
+    expect(d({ key: "Pages", op: ">", value: "300" })).toBe("Pages > 300");
+    expect(d({ key: "Finished", op: "in", value: "this year" })).toBe("Finished: this year");
+    expect(d({ key: "Finished", op: ">=", value: "2026-03-01" })).toBe(
+      "Finished is on or after 1 Mar 2026",
+    );
+    expect(d({ key: "Title", op: "contains", value: "moss" })).toBe("Title contains “moss”");
+    const author = { ...field("Author"), type: "relation" as const };
+    expect(
+      describeCondition({ key: "Author", op: "any of", values: ["3"] }, author, fmt, (id) =>
+        id === "3" ? "Mara Wilde" : undefined,
+      ),
+    ).toBe("Author: Mara Wilde");
+    expect(d({ key: "Notes", op: "empty" })).toBe("Notes is empty");
+  });
+
+  it("describes a whole filter with groups", () => {
+    const f = parseWhere(books, "Genre = Novel and (Status = Read or Pages > 400)");
+    expect(describeFilter(f, (k) => books.field(k), fmt)).toBe(
+      "Genre is Novel and (Status is Read or Pages > 400)",
+    );
   });
 });
