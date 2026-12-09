@@ -36,6 +36,7 @@ import {
 
 interface CatalogState {
   layout?: CatalogLayout;
+  groupByFolder?: boolean;
   sort?: CatalogSort;
   direction?: SortDirection;
 }
@@ -70,7 +71,8 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
   private folder: string | undefined = undefined;
   private favoritesOnly = false;
   private layout: CatalogLayout = "tiles";
-  private sort: CatalogSort = "folder";
+  private sort: CatalogSort = this.groupsByFolder() ? "folder" : "name";
+  private grouped = this.groupsByFolder();
   private direction: SortDirection = "asc";
   private loadId = 0;
   private entries: T[] = [];
@@ -82,6 +84,7 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
   private sortEl: HTMLSelectElement | null = null;
   private directionEl: HTMLElement | null = null;
   private favoritesEl: HTMLElement | null = null;
+  private groupEl: HTMLElement | null = null;
   private layoutEls = new Map<CatalogLayout, HTMLElement>();
 
   /** Lists the files again after vault changes, batched. */
@@ -113,6 +116,13 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
   protected abstract setFavorite(entry: T, on: boolean): Promise<void>;
   /** The create button in the header and the empty state. */
   protected abstract create(): void;
+  /**
+   * Whether entries start out grouped by folder (databases, where a folder
+   * holds databases that belong together); the user can switch it.
+   */
+  protected groupsByFolder(): boolean {
+    return false;
+  }
 
   getIcon(): string {
     return this.texts().icon;
@@ -128,6 +138,7 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
     return {
       ...super.getState(),
       layout: this.layout,
+      groupByFolder: this.grouped,
       sort: this.sort,
       direction: this.direction,
     };
@@ -136,6 +147,7 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
   async setState(state: unknown, result: ViewStateResult): Promise<void> {
     const s = (state ?? {}) as CatalogState;
     if (s.layout === "tiles" || s.layout === "table") this.layout = s.layout;
+    if (typeof s.groupByFolder === "boolean") this.grouped = s.groupByFolder;
     if (s.sort && CATALOG_SORTS.includes(s.sort)) this.sort = s.sort;
     if (s.direction === "asc" || s.direction === "desc") this.direction = s.direction;
     this.syncControls();
@@ -221,6 +233,14 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
       this.favoritesOnly = !this.favoritesOnly;
       this.syncControls();
       this.renderList();
+    });
+
+    // Group by folder.
+    this.groupEl = this.toolButton(filters, "folder-tree", "Group by folder", () => {
+      this.grouped = !this.grouped;
+      this.syncControls();
+      this.renderList();
+      this.saveState();
     });
 
     // Sort and direction.
@@ -315,6 +335,8 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
     }
     this.favoritesEl?.toggleClass("is-active", this.favoritesOnly);
     this.favoritesEl?.setAttr("aria-pressed", String(this.favoritesOnly));
+    this.groupEl?.toggleClass("is-active", this.grouped);
+    this.groupEl?.setAttr("aria-pressed", String(this.grouped));
     for (const [layout, el] of this.layoutEls) {
       el.toggleClass("is-active", layout === this.layout);
       el.setAttr("aria-pressed", String(layout === this.layout));
@@ -385,14 +407,14 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
       return;
     }
 
-    const byFolder = this.layout === "tiles" && this.sort === "folder";
+    const byFolder = this.grouped;
     const groups = groupEntries(shown, this.sort, this.direction, byFolder);
     if (this.layout === "table") this.renderTable(list, groups);
     else
       for (const g of groups) {
         const section = list.createDiv({ cls: "csvd-catalog-group" });
-        if (groups.length > 1 || g.key !== "all")
-          this.groupHead(section, g.key, g.folder, g.entries.length);
+        // Without folders, headings only tell favorites from the rest.
+        if (groups.length > 1) this.groupHead(section, g.key, g.folder, g.entries.length);
         const grid = section.createDiv({ cls: "csvd-catalog-grid" });
         for (const entry of g.entries) this.renderTile(grid, entry);
       }
@@ -401,7 +423,7 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
 
   private groupTitle(key: string, folder: string | undefined): [string, string] {
     if (key === "favorites") return ["star", "Favorites"];
-    if (key === "all") return ["list", `All ${this.texts().many}`];
+    if (key === "all") return [this.texts().icon, this.texts().title];
     return ["folder", folder || this.app.vault.getName()];
   }
 

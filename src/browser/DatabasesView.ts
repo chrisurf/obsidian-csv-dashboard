@@ -30,6 +30,10 @@ export class DatabasesView extends CatalogView<DatabaseEntry> {
     return VIEW_TYPE_DATABASES;
   }
 
+  protected groupsByFolder(): boolean {
+    return true;
+  }
+
   protected texts(): CatalogTexts {
     return {
       title: "Databases",

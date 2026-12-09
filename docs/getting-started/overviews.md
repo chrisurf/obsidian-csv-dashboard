@@ -35,18 +35,19 @@ A dashboard has **Open**, which shows the dashboard, and **Edit**, which opens t
 
 ## Favorites
 
-Click the star on a database or dashboard to make it a favorite. Favorites always come first, in their own **Favorites** group, and the rest follows below. Click the star again to remove it. Favorites stay when you rename or move a file.
+Click the star on a database or dashboard to make it a favorite. Favorites always come first, in their own **Favorites** group, and the rest follows below under **Databases** or **Dashboards**. Click the star again to remove it. Favorites stay when you rename or move a file.
 
 ## Search, filter and sort
 
 - **Search** finds entries by name and folder. Every word you type must match, and accents don't matter. While you type, suggestions appear: pick a database or dashboard to open it right away, or pick a folder to show only that folder.
 - **Folder** shows only the entries of one folder (it appears when there is more than one folder).
 - **Star** next to it shows favorites only.
+- **Group by folder** (folder icon) splits the list into one group per folder, or puts everything side by side. It starts on for databases, since a folder often holds databases that belong together, and off for dashboards. The folder always shows on each entry.
 - **Sort** by folder, name, last change or size (records of a database, tiles and widgets of a dashboard). The arrow button switches between ascending and descending.
 
 ## Tiles or table
 
-The two buttons on the right switch between **tiles** and a **table**. Tiles are grouped by folder when you sort by folder. The table has one row per entry: click a column header to sort by it, and click it again to reverse the order. On a narrow pane or a phone the table hides the less important columns.
+The two buttons on the right switch between **tiles** and a **table**. The table has one row per entry: click a column header to sort by it, and click it again to reverse the order. On a narrow pane or a phone the table hides the less important columns.
 
 Your choice of view and sort is remembered for each overview.
 

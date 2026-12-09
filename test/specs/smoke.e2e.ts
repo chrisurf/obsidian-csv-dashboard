@@ -403,6 +403,22 @@ describe("CSV Dashboard smoke test", () => {
         .filter((n) => n.offsetParent).map((n) => n.textContent);
     `);
     expect(names).toContain("Dashboard");
+    // Dashboards sit side by side; the toggle groups them by folder.
+    const heads = () =>
+      obsidian<number>(
+        `return [...document.querySelectorAll(".csvd-catalog-group-head")].filter((h) => h.offsetParent).length;`,
+      );
+    expect(await heads()).toBe(0);
+    await obsidian(`
+      [...document.querySelectorAll('[aria-label="Group by folder"]')].find((b) => b.offsetParent).click();
+      return true;
+    `);
+    await browser.pause(300);
+    expect(await heads()).toBe(2);
+    await obsidian(`
+      [...document.querySelectorAll('[aria-label="Group by folder"]')].find((b) => b.offsetParent).click();
+      return true;
+    `);
     await shot("overview-dashboards");
     await obsidian(
       `
