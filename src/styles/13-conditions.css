@@ -1,0 +1,112 @@
+/* Conditional form sections: hidden sections, the editor badge and the
+   "Show only when…" modal. */
+
+.csvd-form-section.is-condition-hidden {
+  display: none;
+}
+
+.csvd-section-condition-btn.is-active {
+  color: var(--interactive-accent);
+}
+
+.csvd-section-condition {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: auto;
+  min-height: 24px;
+  margin: -4px 0 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--csvd-accent-soft);
+  box-shadow: none;
+  color: var(--text-accent);
+  font-size: var(--font-ui-smaller);
+  text-align: left;
+  white-space: normal;
+  --icon-size: 12px;
+}
+
+.csvd-section-condition-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+/* --- Modal ----------------------------------------------------------------- */
+
+.csvd-cond-intro {
+  margin-top: 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.csvd-cond-match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.csvd-cond-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.csvd-cond-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid var(--csvd-border);
+  border-radius: var(--csvd-radius);
+}
+
+.csvd-cond-row .dropdown,
+.csvd-cond-value input {
+  width: 100%;
+  min-width: 0;
+}
+
+.csvd-cond-value {
+  grid-column: 1 / -1;
+}
+
+.csvd-cond-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.csvd-cond-choice {
+  height: auto;
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--font-ui-small);
+}
+
+.csvd-cond-choice.is-active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.csvd-cond-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  --icon-size: 14px;
+}
+
+.is-phone .csvd-cond-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.is-phone .csvd-cond-op {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}

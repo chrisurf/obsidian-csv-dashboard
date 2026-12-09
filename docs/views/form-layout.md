@@ -33,6 +33,34 @@ When you're finished, select **Done** in the bar at the bottom, or the grid icon
 
 The form shows section titles only when there is more than one section. A section without visible fields is left out of the form and the card.
 
+## Show a section only when it applies
+
+Some fields only matter for some records. Keep them in the same database, in a section that appears only when it applies — instead of a second file with the same records. In a book list, a _Loan_ section with _Lent to_ and _Due back_ is only needed when _Status_ is _Lent out_; for collaborations, a _Contract_ section only when _Status_ is _Booked_ or _Done_.
+
+1. In editing mode, select the eye icon in the section's title row (**Show only when…**).
+2. Pick a field, how to compare it, and a value. Choice fields offer their choices; for **is any of**, tap every value that should show the section.
+3. Select **Save**. The section now carries a label such as _Only when Status is Lent out_; select it to change the condition.
+
+You can compare with:
+
+| Comparison                          | Shows the section when the field …                       |
+| ----------------------------------- | -------------------------------------------------------- |
+| **is** / **is not**                 | has (or doesn't have) the value                          |
+| **is any of**                       | has one of several values                                |
+| **contains** / **does not contain** | includes the text, or — for multiple choices — the value |
+| **is empty** / **is not empty**     | has no value (or has one)                                |
+| **is checked** / **is not checked** | is a yes / no field that's set to yes (or not)           |
+
+Comparisons ignore upper and lower case and accents, and compare numbers as numbers. **Add condition** tests more fields; with more than one condition, choose whether **all** of them or **any** of them must hold. To show the section always again, open the condition and select **Always show**.
+
+What a hidden section does:
+
+- The **form** leaves it out and brings it back as you change the field it depends on — while you type or as soon as you pick a choice.
+- The **card** leaves it out too. The **table** always shows every column.
+- Fields in a hidden section don't block saving, even when they're required. Their values are kept: hide the section and show it again, and everything is still there.
+
+If you rename the field a condition tests, the condition follows the new name. If you delete that field, the condition is removed and the section is always shown.
+
 ## Hidden fields
 
 Hidden fields wait in the **Hidden in form (n)** tray. Drag one back into a section, or select **Show** on it. To hide a field, you can also drag it into the tray.

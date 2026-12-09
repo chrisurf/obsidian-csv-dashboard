@@ -6,6 +6,7 @@
 
 import { Menu, setIcon } from "obsidian";
 import Sortable from "sortablejs";
+import { sectionVisible } from "../schema/conditions";
 import { newSectionId } from "../schema/detect";
 import {
   FieldSchema,
@@ -16,6 +17,7 @@ import {
   WIDTHS,
 } from "../schema/types";
 import { createFieldInput, FieldInput } from "../ui/fieldInput";
+import { conditionBadge, editSectionCondition } from "../ui/SectionConditionModal";
 import { ViewContext } from "./context";
 
 export interface FormHost {
@@ -39,6 +41,9 @@ export class FormRenderer {
   private inputs = new Map<string, FieldInput>();
   private errorEls = new Map<string, HTMLElement>();
   private sortables: Sortable[] = [];
+  /** Values as shown (including what is being typed), for section conditions. */
+  private live: string[] = [];
+  private conditional: { section: LayoutSection; el: HTMLElement }[] = [];
 
   constructor(
     private ctx: ViewContext,
@@ -54,10 +59,12 @@ export class FormRenderer {
     this.destroy();
     this.inputs.clear();
     this.errorEls.clear();
+    this.conditional = [];
     const form = parent.createDiv({ cls: "csvd-form" });
     form.toggleClass("is-layout-mode", this.host.layoutMode);
     const { db } = this.ctx;
     const values = this.host.values();
+    this.live = values.slice();
 
     if (this.host.layoutMode) {
       const hint = form.createDiv({ cls: "csvd-layout-hint" });
@@ -76,6 +83,7 @@ export class FormRenderer {
       if (!this.host.layoutMode && items.length === 0) continue;
       const sec = sectionsEl.createDiv({ cls: "csvd-form-section" });
       sec.dataset.section = section.id;
+      if (section.showWhen && !this.host.layoutMode) this.conditional.push({ section, el: sec });
       this.renderSectionHead(sec, section);
       const grid = sec.createDiv({ cls: "csvd-grid csvd-form-grid" });
       grid.dataset.section = section.id;
@@ -100,6 +108,25 @@ export class FormRenderer {
       this.renderTray(form);
       this.enableDragging(form, sectionsEl);
     }
+    this.updateConditions();
+  }
+
+  /** Shows or hides conditional sections for the values on screen. */
+  private updateConditions(): void {
+    if (this.conditional.length === 0) return;
+    const { db } = this.ctx;
+    const valueOf = (key: string) => this.live[db.col(key)] ?? "";
+    for (const { section, el } of this.conditional) {
+      el.toggleClass("is-condition-hidden", !sectionVisible(section, db.schema, valueOf));
+    }
+  }
+
+  /** A value on screen changed: follow it with the conditional sections. */
+  private liveValue(key: string, value: string): void {
+    const c = this.ctx.db.col(key);
+    if (c < 0 || this.live[c] === value) return;
+    this.live[c] = value;
+    this.updateConditions();
   }
 
   private renderSectionHead(sec: HTMLElement, section: LayoutSection): void {
@@ -125,6 +152,19 @@ export class FormRenderer {
       section.title = title.value.trim();
       this.host.layoutChanged();
     });
+    const cond = head.createEl("button", {
+      cls: "clickable-icon csvd-section-condition-btn",
+      attr: { "aria-label": "Show only when…", type: "button" },
+    });
+    setIcon(cond, "eye");
+    cond.toggleClass("is-active", !!section.showWhen);
+    const editCondition = () =>
+      editSectionCondition(this.ctx.app, db, section, (rule) => {
+        if (rule) section.showWhen = rule;
+        else delete section.showWhen;
+        this.host.layoutChanged();
+      });
+    cond.addEventListener("click", editCondition);
     if (db.schema.layout.sections.length > 1) {
       const del = head.createEl("button", {
         cls: "clickable-icon",
@@ -139,6 +179,15 @@ export class FormRenderer {
         sections.splice(i, 1);
         this.host.layoutChanged();
       });
+    }
+    if (section.showWhen) {
+      const badge = sec.createEl("button", {
+        cls: "csvd-section-condition",
+        attr: { type: "button", "aria-label": "Edit condition" },
+      });
+      setIcon(badge.createSpan({ cls: "csvd-section-condition-icon" }), "eye");
+      badge.createSpan({ text: conditionBadge(db, section.showWhen) });
+      badge.addEventListener("click", editCondition);
     }
   }
 
@@ -175,10 +224,14 @@ export class FormRenderer {
       value,
       row: this.host.row,
       onInput: (v) => {
+        this.liveValue(field.key, v);
         // Show problems while typing only once there was one (less noise).
         if (cell.hasClass("has-error")) showError(this.host.check(field.key, v));
       },
-      onCommit: (v) => showError(this.host.edit(field.key, v)),
+      onCommit: (v) => {
+        showError(this.host.edit(field.key, v));
+        this.liveValue(field.key, v);
+      },
     });
     cell.appendChild(error);
     if (field.description && !this.host.layoutMode)
@@ -335,6 +388,8 @@ export class FormRenderer {
   setValues(values: string[]): void {
     const { db } = this.ctx;
     for (const [key, input] of this.inputs) input.setValue(values[db.col(key)] ?? "");
+    this.live = values.slice();
+    this.updateConditions();
   }
 
   /** Shows errors from a failed save. */

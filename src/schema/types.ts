@@ -112,6 +112,39 @@ export interface LayoutSection {
   id: string;
   title: string;
   items: LayoutItem[];
+  /** Show the section only when this holds (see `conditions.ts`). */
+  showWhen?: SectionRule;
+}
+
+// --- Conditional sections ---------------------------------------------------
+
+export const CONDITION_OPS = [
+  "is",
+  "is-not",
+  "any-of",
+  "contains",
+  "not-contains",
+  "empty",
+  "not-empty",
+  "checked",
+  "not-checked",
+] as const;
+
+export type ConditionOp = (typeof CONDITION_OPS)[number];
+
+/** One test on a field of the record, e.g. Status is "Lent out". */
+export interface SectionCondition {
+  /** Key of the field that is tested. */
+  field: string;
+  op: ConditionOp;
+  /** Values to compare with (one for "is", several for "any-of"). */
+  values?: string[];
+}
+
+export interface SectionRule {
+  /** All conditions must hold ("all", the default) or one is enough ("any"). */
+  match?: "all" | "any";
+  conditions: SectionCondition[];
 }
 
 export interface TableSettings {

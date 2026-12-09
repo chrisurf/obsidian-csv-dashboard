@@ -6,6 +6,7 @@
 import { setIcon } from "obsidian";
 import { renderChip, renderValue } from "../ui/display";
 import { renderMedia } from "../ui/media";
+import { hiddenFieldKeys, sectionVisible } from "../schema/conditions";
 import { displayValue, splitList } from "../schema/format";
 import { FieldSchema, fieldLabel, MEDIA_TYPES } from "../schema/types";
 import { ViewContext } from "./context";
@@ -14,6 +15,9 @@ export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): 
   const { db } = ctx;
   const card = parent.createDiv({ cls: "csvd-card" });
   const schema = db.schema;
+  const valueOf = (key: string) => db.get(row, key);
+  // Fields in sections whose condition does not hold are not shown.
+  const hidden = hiddenFieldKeys(schema, valueOf);
 
   // --- Header -----------------------------------------------------------------
   const hero = card.createDiv({ cls: "csvd-card-hero" });
@@ -57,7 +61,7 @@ export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): 
   const chips = head.createDiv({ cls: "csvd-chips csvd-card-chips" });
   for (const f of schema.fields) {
     // The subtitle already shows its value.
-    if (f.type !== "select" || !f.visible.card || f.key === subKey) continue;
+    if (f.type !== "select" || !f.visible.card || f.key === subKey || hidden.has(f.key)) continue;
     const v = db.get(row, f.key).trim();
     if (v)
       renderChip(chips, v, f.options?.find((o) => o.value === v)?.color).setAttr(
@@ -72,6 +76,7 @@ export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): 
     [schema.titleField, schema.subtitleField, schema.imageField].filter(Boolean),
   );
   for (const section of schema.layout.sections) {
+    if (!sectionVisible(section, schema, valueOf)) continue;
     const items = section.items
       .map((it) => ({ it, f: db.field(it.key) }))
       .filter(({ f }) => f && f.visible.card && !skip.has(f.key) && f.type !== "select")
