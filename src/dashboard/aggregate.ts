@@ -31,6 +31,11 @@ export interface AggregateOptions {
    * `Brand = Nonna Rosa Pasta` instead of `Brand = 3`.
    */
   relationTitles?: (field: FieldSchema) => Map<string, string> | null | undefined;
+  /**
+   * Only these records count — the dashboard's clickable filters, applied on
+   * top of `where` (see crossFilter.ts). Undefined: all records.
+   */
+  only?: ReadonlySet<number>;
 }
 
 // --- Fields ------------------------------------------------------------------
@@ -254,6 +259,7 @@ export function filterRows(db: Database, where?: string, opts: AggregateOptions 
   const fields = conds.map((c) => fieldOf(db, c.key));
   const out: number[] = [];
   for (let row = 0; row < db.size; row++) {
+    if (opts.only && !opts.only.has(row)) continue;
     if (conds.every((c, i) => matches(db.get(row, c.key), fields[i], c, opts))) out.push(row);
   }
   return out;
@@ -360,7 +366,11 @@ export function aggregate(
   const expr = parseValueExpr(expression);
   const filter = [where, expr.where].filter((w) => w && w.trim()).join(" and ");
   const rows = filterRows(db, filter, opts);
-  return { ...aggregateRows(db, rows, expr), total: db.size, filtered: filter !== "" };
+  return {
+    ...aggregateRows(db, rows, expr),
+    total: db.size,
+    filtered: filter !== "" || !!opts.only,
+  };
 }
 
 /** Readable text of a result: currency for currency fields, dates for dates. */

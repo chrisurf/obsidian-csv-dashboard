@@ -120,6 +120,11 @@
           "description": "Every widget, value and filter, with examples."
         },
         {
+          "file": "clickable-filters.md",
+          "title": "Clickable filters",
+          "description": "Click a value in a chart or a list to see only the matching records."
+        },
+        {
           "file": "create-a-dashboard.md",
           "title": "Create a dashboard",
           "description": "Let CSV Dashboard write a starter dashboard for a folder."

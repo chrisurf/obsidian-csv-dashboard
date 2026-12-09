@@ -23,6 +23,7 @@ import {
   aggregate,
   AggregateOptions,
   AggregateResult,
+  findField,
   formatNumber,
   formatResult,
   goalNumber,
@@ -31,6 +32,17 @@ import {
   topRecords,
   WidgetError,
 } from "./aggregate";
+import {
+  chipText,
+  CrossFilter,
+  FieldFilter,
+  filterEnabled,
+  filteredRowSet,
+  filtersFor,
+  isActive,
+  removeFilterValue,
+  toggleFilter,
+} from "./crossFilter";
 import {
   DatabaseEntry,
   DashboardBlock,
@@ -76,12 +88,43 @@ function clickable(
   });
 }
 
+/**
+ * A value that filters the dashboard when clicked or tapped. Stops the event
+ * so the record or widget around it does not open as well.
+ */
+function filterControl(el: Element, label: string, pressed: boolean, onToggle: () => void): void {
+  el.addClass("csvd-filter-value");
+  el.toggleClass("is-active", pressed);
+  el.setAttr("tabindex", "0");
+  el.setAttr("role", "button");
+  el.setAttr("aria-pressed", pressed ? "true" : "false");
+  el.setAttr("aria-label", pressed ? `Remove filter ${label}` : `Filter by ${label}`);
+  el.addEventListener("click", (evt) => {
+    evt.stopPropagation();
+    evt.preventDefault();
+    onToggle();
+  });
+  el.addEventListener("keydown", (evt) => {
+    if (!(evt instanceof KeyboardEvent) || (evt.key !== "Enter" && evt.key !== " ")) return;
+    evt.stopPropagation();
+    evt.preventDefault();
+    onToggle();
+  });
+}
+
+/** Field types whose values in a list widget can be clicked to filter. */
+const FILTER_TYPES = new Set(["select", "multiselect", "boolean", "relation"]);
+
 export class DashboardView extends TextFileView {
   private renderId = 0;
   private renderChild: Component | null = null;
   private unsubscribe: (() => void) | null = null;
   /** Databases loaded during one render, by path. */
   private loading = new Map<string, Promise<Database>>();
+  /** Clickable filters: view state only, reset when the note is opened again. */
+  private crossFilter: CrossFilter = [];
+  /** Databases the widgets of the current render read, by path. */
+  private widgetSources = new Set<string>();
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -144,6 +187,7 @@ export class DashboardView extends TextFileView {
 
   clear(): void {
     this.renderId++;
+    this.crossFilter = [];
     this.contentEl.empty();
     if (this.renderChild) this.removeChild(this.renderChild);
     this.renderChild = null;
@@ -157,6 +201,7 @@ export class DashboardView extends TextFileView {
   async onClose(): Promise<void> {
     this.unsubscribe?.();
     this.unsubscribe = null;
+    this.crossFilter = [];
     this.renderId++;
     await super.onClose();
   }
@@ -188,9 +233,11 @@ export class DashboardView extends TextFileView {
     if (!file) return;
     const id = ++this.renderId;
     this.loading.clear();
+    this.widgetSources = new Set();
     const child = new Component();
     this.addChild(child);
     const root = createDiv({ cls: "csvd-dashboard" });
+    const filterBar = root.createDiv({ cls: "csvd-filter-bar" });
 
     try {
       const blocks = parseDashboard(stripFrontmatter(this.data ?? ""));
@@ -221,6 +268,7 @@ export class DashboardView extends TextFileView {
       this.removeChild(child);
       return;
     }
+    this.renderFilterBar(filterBar);
     const scroll = this.contentEl.scrollTop;
     this.contentEl.empty();
     this.contentEl.appendChild(root);
@@ -357,6 +405,9 @@ export class DashboardView extends TextFileView {
       const src = await this.source(w.props.source, from);
       const title = w.title || src.name;
       const opts = await this.filterOptions(src);
+      const active = this.widgetFilters(w, src);
+      const only = filteredRowSet(src.db, active);
+      if (only) opts.only = only;
       switch (w.type) {
         case "metric":
           this.renderMetric(card, w, title, src, opts);
@@ -371,6 +422,7 @@ export class DashboardView extends TextFileView {
           this.renderProgress(card, w, title, src, opts);
           break;
       }
+      if (only) this.filteredMark(card, active);
     } catch (e) {
       card.remove();
       this.errorCard(grid, e, w.title);
@@ -382,6 +434,90 @@ export class DashboardView extends TextFileView {
     if (icon) setIcon(head.createSpan({ cls: "csvd-widget-icon" }), icon);
     head.createSpan({ cls: "csvd-widget-title", text: title });
     return head;
+  }
+
+  // --- Clickable filters -----------------------------------------------------
+
+  /** The clickable filters that apply to a widget (none with `filter: off`). */
+  private widgetFilters(w: WidgetBlock, src: Source): FieldFilter[] {
+    if (!filterEnabled(w.props.filter)) return [];
+    this.widgetSources.add(src.file.path);
+    // A chart keeps all its groups visible: its own field does not filter it.
+    const own = w.type === "chart" ? findField(src.db, w.props.group ?? w.props.by ?? "") : null;
+    return filtersFor(this.crossFilter, src.file.path, own ?? undefined);
+  }
+
+  private setFilters(next: CrossFilter): void {
+    this.crossFilter = next;
+    void this.render();
+  }
+
+  /** Adds or removes `value` of a field as a filter on the database. */
+  private toggleValue(src: Source, field: FieldSchema, value: string, label: string): void {
+    this.setFilters(
+      toggleFilter(
+        this.crossFilter,
+        { path: src.file.path, database: src.name, key: field.key, field: fieldLabel(field) },
+        { value, label },
+        field,
+      ),
+    );
+  }
+
+  private valueActive(src: Source, field: FieldSchema, value: string): boolean {
+    return isActive(this.crossFilter, { path: src.file.path, key: field.key }, value, field);
+  }
+
+  private hasFilterOn(src: Source, field: FieldSchema): boolean {
+    return this.crossFilter.some((f) => f.path === src.file.path && f.key === field.key);
+  }
+
+  /** "Filtered" in the widget's head. */
+  private filteredMark(card: HTMLElement, filters: FieldFilter[]): void {
+    const head = card.querySelector(".csvd-widget-head");
+    if (!head) return;
+    const text = filters
+      .map((f) => `${f.field}: ${f.values.map((v) => v.label).join(" or ")}`)
+      .join(", ");
+    card.addClass("is-filtered");
+    const mark = createSpan({
+      cls: "csvd-widget-filtered",
+      attr: { "aria-label": `Filtered by ${text}`, title: `Filtered by ${text}` },
+    });
+    setIcon(mark.createSpan({ cls: "csvd-widget-filtered-icon" }), "filter");
+    mark.createSpan({ cls: "csvd-widget-filtered-text", text: "Filtered" });
+    const title = head.querySelector(".csvd-widget-title");
+    if (title) title.after(mark);
+    else head.appendChild(mark);
+  }
+
+  /** Active filters as chips, each with a remove button, and "Clear all". */
+  private renderFilterBar(bar: HTMLElement): void {
+    bar.empty();
+    const active = this.crossFilter.filter((f) => f.values.length > 0);
+    bar.toggleClass("is-empty", active.length === 0);
+    if (active.length === 0) return;
+    const withDatabase = this.widgetSources.size > 1 || new Set(active.map((f) => f.path)).size > 1;
+    const label = bar.createDiv({ cls: "csvd-filter-bar-label" });
+    setIcon(label.createSpan({ cls: "csvd-filter-bar-icon" }), "filter");
+    label.createSpan({ text: "Filtered by" });
+    const chips = bar.createDiv({ cls: "csvd-filter-chips" });
+    for (const f of active) {
+      for (const v of f.values) {
+        const text = chipText(f, v, withDatabase);
+        const chip = chips.createEl("button", {
+          cls: "csvd-filter-chip",
+          attr: { "aria-label": `Remove filter ${text}` },
+        });
+        chip.createSpan({ cls: "csvd-filter-chip-text", text });
+        setIcon(chip.createSpan({ cls: "csvd-filter-chip-remove" }), "x");
+        chip.addEventListener("click", () =>
+          this.setFilters(removeFilterValue(this.crossFilter, f, v.value)),
+        );
+      }
+    }
+    const clearAll = bar.createEl("button", { cls: "csvd-filter-clear", text: "Clear all" });
+    clearAll.addEventListener("click", () => this.setFilters([]));
   }
 
   /** Lets `where` filters name linked records (`Brand = Nonna Rosa Pasta`). */
@@ -476,11 +612,26 @@ export class DashboardView extends TextFileView {
     );
     const fmt = (n: number) => formatNumber(n, res.valueField, ctx);
 
-    this.header(card, title, w.props.icon);
+    const head = this.header(card, title, w.props.icon);
     const kind = (w.props.type ?? "bar").toLowerCase();
-    clickable(card, `Open ${src.name} as table`, (evt) =>
-      this.openDatabase(src.file, "table", evt),
-    );
+    // With clickable filters, a click on a group filters; the table opens from the head.
+    const filtering = filterEnabled(w.props.filter);
+    if (filtering) this.tableAction(head, src);
+    else
+      clickable(card, `Open ${src.name} as table`, (evt) =>
+        this.openDatabase(src.file, "table", evt),
+      );
+    const anyActive = filtering && this.hasFilterOn(src, res.field);
+    const fieldName = fieldLabel(res.field);
+    /** Makes a group's element a filter (not the "Other" group). */
+    const filterable = (el: Element, g: Group) => {
+      if (!filtering || g.key === "__other__") return;
+      const on = this.valueActive(src, res.field, g.key);
+      el.toggleClass("is-dimmed", anyActive && !on);
+      filterControl(el, `${fieldName}: ${g.label}`, on, () =>
+        this.toggleValue(src, res.field, g.key, g.label),
+      );
+    };
     if (groups.length === 0) {
       card.createDiv({ cls: "csvd-widget-caption", text: "No records" });
       return;
@@ -510,6 +661,17 @@ export class DashboardView extends TextFileView {
           },
         });
         seg.createSvg("title").textContent = `${g.label}: ${fmt(g.value)}`;
+        if (filtering && g.key !== "__other__") {
+          // Segments filter by click or tap; the legend below is the keyboard path.
+          const on = this.valueActive(src, res.field, g.key);
+          seg.addClass("csvd-filter-value");
+          seg.toggleClass("is-active", on);
+          seg.toggleClass("is-dimmed", anyActive && !on);
+          seg.addEventListener("click", (evt) => {
+            evt.stopPropagation();
+            this.toggleValue(src, res.field, g.key, g.label);
+          });
+        }
         offset += pct;
       });
       const center = figure.createDiv({ cls: "csvd-donut-center" });
@@ -525,6 +687,7 @@ export class DashboardView extends TextFileView {
         item.createSpan({ cls: `csvd-swatch csvd-color-${colors[i]}` });
         item.createSpan({ cls: "csvd-legend-label", text: g.label });
         item.createSpan({ cls: "csvd-legend-value", text: fmt(g.value) });
+        filterable(item, g);
       });
       return;
     }
@@ -541,6 +704,7 @@ export class DashboardView extends TextFileView {
         "--csvd-bar-size": `${max > 0 ? Math.max(0, (g.value / max) * 100) : 0}%`,
       });
       row.createDiv({ cls: "csvd-bar-value", text: fmt(g.value) });
+      filterable(row, g);
     });
   }
 
@@ -561,12 +725,8 @@ export class DashboardView extends TextFileView {
       where: w.props.where,
     });
     const head = this.header(card, title, w.props.icon);
-    const more = head.createEl("button", {
-      cls: "clickable-icon csvd-widget-head-action",
-      attr: { "aria-label": `Open ${src.name} as table` },
-    });
-    setIcon(more, "table");
-    more.addEventListener("click", (evt) => this.openDatabase(file, "table", evt));
+    this.tableAction(head, src);
+    const filtering = filterEnabled(w.props.filter);
 
     if (res.rows.length === 0) {
       card.createDiv({ cls: "csvd-widget-caption", text: "No records" });
@@ -587,6 +747,10 @@ export class DashboardView extends TextFileView {
       for (const c of columns) {
         const raw = db.get(row, c.key);
         const titles = relations.get(c.key);
+        if (filtering && c.field && FILTER_TYPES.has(c.field.type) && raw.trim()) {
+          this.listFilterValues(cells, src, c.field, raw, titles);
+          continue;
+        }
         const text = titles
           ? splitList(raw)
               .map((v) => titles.get(v) ?? v)
@@ -607,6 +771,47 @@ export class DashboardView extends TextFileView {
         cls: "csvd-widget-caption",
         text: `${res.rows.length} of ${new Intl.NumberFormat(ctx.locale).format(res.matched)} ${src.name.toLowerCase()}`,
       });
+    }
+  }
+
+  /** The "Open as table" button in a widget's head. */
+  private tableAction(head: HTMLElement, src: Source): void {
+    const more = head.createEl("button", {
+      cls: "clickable-icon csvd-widget-head-action",
+      attr: { "aria-label": `Open ${src.name} as table` },
+    });
+    setIcon(more, "table");
+    more.addEventListener("click", (evt) => {
+      evt.stopPropagation();
+      this.openDatabase(src.file, "table", evt);
+    });
+  }
+
+  /** Values of a choice, yes/no or relation column in a list, each a filter chip. */
+  private listFilterValues(
+    cells: HTMLElement,
+    src: Source,
+    field: FieldSchema,
+    raw: string,
+    titles: Map<string, string> | null | undefined,
+  ): void {
+    const multi =
+      field.type === "multiselect" || (field.type === "relation" && !!field.relation?.multiple);
+    const values = multi ? splitList(raw) : [raw.trim()];
+    const ctx = this.ctx();
+    for (const value of values) {
+      const label = titles?.get(value) ?? (displayValue(value, field, ctx) || value);
+      const chip = cells.createSpan({
+        cls: "csvd-list-cell csvd-list-chip",
+        text: label,
+        attr: { title: fieldLabel(field) },
+      });
+      filterControl(
+        chip,
+        `${fieldLabel(field)}: ${label}`,
+        this.valueActive(src, field, value),
+        () => this.toggleValue(src, field, value, label),
+      );
     }
   }
 
