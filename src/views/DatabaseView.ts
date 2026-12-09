@@ -78,6 +78,11 @@ interface DatabaseViewState {
   prefill?: Record<string, string>;
   /** Id of the selected table view; "" for “All fields”. */
   view?: string;
+  /**
+   * Set when the view is asked for (from a dashboard), not restored: it is
+   * applied afresh, with its own filter, even when the tab already shows it.
+   */
+  resetView?: boolean;
 }
 
 const MODES: { mode: ViewMode; icon: string; label: string }[] = [
@@ -390,6 +395,7 @@ export class DatabaseView extends TextFileView {
       newRecord: s.newRecord,
       prefill: s.prefill,
       view: typeof s.view === "string" ? s.view : undefined,
+      resetView: s.resetView === true,
     };
     await super.setState(state, result);
     if (this.db) {
@@ -404,7 +410,7 @@ export class DatabaseView extends TextFileView {
     this.pending = null;
     if (p.mode) this.mode = p.mode;
     // The view this tab showed last time (only when it still exists).
-    if (p.view !== undefined && (p.view || null) !== this.viewId) {
+    if (p.view !== undefined && (p.resetView || (p.view || null) !== this.viewId)) {
       if (!p.view || findView(this.db.schema, p.view)) {
         this.applyView(p.view || null);
         this.keep.clear();

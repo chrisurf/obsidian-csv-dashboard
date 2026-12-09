@@ -6,8 +6,16 @@
  * Pure — the database view keeps the current state and calls these helpers.
  */
 
-import { cleanFilter, cloneFilter, renameFilterKey, sameFilter } from "./filter";
-import { DatabaseSchema, FieldSchema, RecordFilter, TableSort, TableView } from "../schema/types";
+import { cleanFilter, cloneFilter, isGroup, renameFilterKey, sameFilter } from "./filter";
+import { normalizeText } from "../schema/format";
+import {
+  DatabaseSchema,
+  FieldSchema,
+  isVirtualField,
+  RecordFilter,
+  TableSort,
+  TableView,
+} from "../schema/types";
 
 /** What the table shows right now: columns in order, the active filter, the sort. */
 export interface TableViewState {
@@ -28,6 +36,56 @@ export function defaultColumns(schema: DatabaseSchema): string[] {
 export function findView(schema: DatabaseSchema, id: string | null | undefined): TableView | null {
   if (!id) return null;
   return schema.views?.find((v) => v.id === id) ?? null;
+}
+
+/**
+ * A saved view by its name (case and accents ignored) or its id — how a
+ * dashboard widget names one (`view: Open orders`). Null when there is none.
+ */
+export function findViewByName(
+  schema: DatabaseSchema,
+  name: string | null | undefined,
+): TableView | null {
+  const wanted = normalizeText((name ?? "").trim());
+  if (!wanted) return null;
+  const views = schema.views ?? [];
+  return (
+    views.find((v) => normalizeText(v.name.trim()) === wanted) ??
+    views.find((v) => v.id === (name ?? "").trim()) ??
+    null
+  );
+}
+
+/**
+ * Values for a new record that belongs to a view: the view's filter, read
+ * as "a record like this". Only top-level conditions joined by `and`, on
+ * real columns, with `=` (the value) or `any of` (its first value) count —
+ * `or` groups, comparisons, periods and lookups are left out, and so are
+ * placeholders like `{today}`, empty values and fields that are read-only.
+ */
+export function prefillFromFilter(
+  schema: DatabaseSchema,
+  filter: RecordFilter | null | undefined,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!filter) return out;
+  // One condition alone acts like an `and` of one.
+  if (filter.join !== "and" && filter.items.length > 1) return out;
+  for (const node of filter.items) {
+    if (isGroup(node)) continue;
+    const field = schema.fields.find((f) => f.key === node.key);
+    if (!field || isVirtualField(field) || field.readonly || field.type === "id") continue;
+    const value =
+      node.op === "="
+        ? node.value
+        : node.op === "any of"
+          ? node.values?.find((v) => v.trim() !== "")
+          : undefined;
+    const v = (value ?? "").trim();
+    if (!v || /\{[^}]+\}/.test(v) || out[node.key] !== undefined) continue;
+    out[node.key] = v;
+  }
+  return out;
 }
 
 /** The fields of a list of column keys, in that order (unknown keys skipped). */

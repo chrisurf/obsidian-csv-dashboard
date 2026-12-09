@@ -57,6 +57,24 @@ A view's filter **is** the active filter while the view is selected. It shows in
 - A saved view has no pin: its filter is kept with the view. The pin belongs to _All fields_ — switching back to _All fields_ brings back the pinned filter.
 - **Clear all** in the filter bar hides the view's filter for now; the toolbar's funnel offers _Restore the view's filter_.
 
+## Open a view from a dashboard
+
+A dashboard can open a view directly. Name it in a widget with `view: Open deals`, or in the **Saved view** column of the dashboard's database table:
+
+```markdown
+> [!metric] Open deals
+>
+> - source: [[Collaborations.csv]]
+> - value: count
+> - view: Open deals
+```
+
+- **Clicking the widget** opens _Collaborations_ as a table with _Open deals_ selected.
+- **The card and table buttons** next to the widget's title open it as cards or as a table — the view's filter stays on, so **→** steps only through the open deals.
+- **+** starts a new collaboration in the form, already set to _Requested_ — the first status of the view's filter.
+
+A view that doesn't exist (any more) shows _Unknown view “…”_ on the widget. See [Open a saved view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#open-a-saved-view) for the details.
+
 ## Renamed and removed fields
 
 Views follow your fields. Rename _Fee_ to _Amount_ in **Configure fields**, and every view shows _Amount_ in its columns, its filter and its sort. Remove a field, and it leaves every view. When the last column of a view is gone, the view shows the columns of _All fields_.

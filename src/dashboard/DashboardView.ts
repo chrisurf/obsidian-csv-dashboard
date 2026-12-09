@@ -15,11 +15,13 @@ import {
 } from "obsidian";
 import { Database } from "../data/database";
 import { lookupFilterField, lookupRelation, lookupResolver } from "../data/lookup";
+import { filterRecords } from "../data/filter";
 import { isCsv } from "../data/store";
+import { findViewByName, prefillFromFilter } from "../data/tableViews";
 import type CsvDashboardPlugin from "../plugin";
 import { displayValue, FormatContext, splitList } from "../schema/format";
 import { relationTargetPath } from "../schema/relations";
-import { CHOICE_COLORS, FieldSchema, fieldLabel, ViewMode } from "../schema/types";
+import { CHOICE_COLORS, FieldSchema, fieldLabel, TableView, ViewMode } from "../schema/types";
 import { VIEW_TYPE_DASHBOARD } from "../settings/settings";
 import {
   aggregate,
@@ -87,6 +89,8 @@ interface Source {
   db: Database;
   /** Display name: schema name or file name. */
   name: string;
+  /** The saved table view a widget or tile names (`view:`), when it exists. */
+  view?: TableView;
 }
 
 function clickable(
@@ -382,6 +386,59 @@ export class DashboardView extends TextFileView {
     });
   }
 
+  /** Opens the source's database — with its saved view, when there is one. */
+  private openSource(
+    src: Source,
+    mode: ViewMode,
+    evt?: MouseEvent | KeyboardEvent,
+    newRecord = false,
+  ): void {
+    const view = src.view;
+    void this.plugin.openDatabase(src.file, {
+      mode,
+      newLeaf: !!Keymap.isModEvent(evt),
+      ...(view ? { view: view.id } : {}),
+      ...(newRecord
+        ? { newRecord: true, prefill: view ? prefillFromFilter(src.db.schema, view.filter) : {} }
+        : {}),
+    });
+  }
+
+  /** The source with the view named by `view:` (when it exists). */
+  private withView(src: Source, name: string | undefined): { src: Source; missing?: string } {
+    const wanted = name?.trim();
+    if (!wanted) return { src };
+    const view = findViewByName(src.db.schema, wanted);
+    return view ? { src: { ...src, view } } : { src, missing: wanted };
+  }
+
+  /**
+   * The buttons of a widget or tile with a saved view: open it as cards, as
+   * a table, or add a record that fits it.
+   */
+  private viewActions(parent: HTMLElement, src: Source, cls: string): void {
+    const view = src.view;
+    if (!view) return;
+    const record = src.db.schema.recordName?.toLowerCase() || "record";
+    const button = (icon: string, label: string, run: (evt: MouseEvent) => void) => {
+      const b = parent.createEl("button", {
+        cls: `clickable-icon ${cls}`,
+        attr: { "aria-label": label },
+      });
+      setIcon(b, icon);
+      b.addEventListener("click", (evt) => {
+        evt.stopPropagation();
+        run(evt);
+      });
+      b.addEventListener("keydown", (evt) => evt.stopPropagation());
+    };
+    button("id-card", `Open “${view.name}” as cards`, (evt) => this.openSource(src, "card", evt));
+    button("table", `Open “${view.name}” as table`, (evt) => this.openSource(src, "table", evt));
+    button("plus", `New ${record} in “${view.name}”`, (evt) =>
+      this.openSource(src, "form", evt, true),
+    );
+  }
+
   // --- Database tiles --------------------------------------------------------
 
   private async renderTile(grid: HTMLElement, row: DatabaseEntry, from: TFile): Promise<void> {
@@ -400,19 +457,37 @@ export class DashboardView extends TextFileView {
       });
       return;
     }
+    const viewed = this.withView(src, row.view);
+    src = viewed.src;
     const { file, db } = src;
     const mode = row.openAs ?? this.plugin.settings.defaultView;
-    clickable(tile, `Open ${row.name}`, (evt) => this.openDatabase(file, mode, evt));
+    clickable(tile, `Open ${row.name}`, (evt) => this.openSource(src, mode, evt));
 
     setIcon(tile.createDiv({ cls: "csvd-db-tile-icon" }), row.icon || db.schema.icon || "table-2");
     const text = tile.createDiv({ cls: "csvd-db-tile-text" });
     text.createDiv({ cls: "csvd-db-tile-name", text: row.name });
-    text.createDiv({
-      cls: "csvd-db-tile-count",
-      text: `${new Intl.NumberFormat(this.ctx().locale).format(db.size)} ${db.size === 1 ? "record" : "records"}`,
-    });
+    const nf = new Intl.NumberFormat(this.ctx().locale);
+    const records = (n: number) => `${n === 1 ? "record" : "records"}`;
+    let count = `${nf.format(db.size)} ${records(db.size)}`;
+    if (src.view) {
+      // With a view: only its records count, "12 of 80 records".
+      const shown = src.view.filter
+        ? filterRecords(db, src.view.filter, await this.filterOptions(src)).length
+        : db.size;
+      count = `${nf.format(shown)} of ${nf.format(db.size)} ${records(db.size)}`;
+    }
+    text.createDiv({ cls: "csvd-db-tile-count", text: count });
+    if (viewed.missing)
+      text.createDiv({
+        cls: "csvd-db-tile-count csvd-view-missing",
+        text: `Unknown view “${viewed.missing}”`,
+      });
 
     const actions = tile.createDiv({ cls: "csvd-db-tile-actions" });
+    if (src.view) {
+      this.viewActions(actions, src, "csvd-db-tile-action");
+      return;
+    }
     const action = (icon: string, label: string, run: (evt: MouseEvent) => void) => {
       const b = actions.createEl("button", {
         cls: "clickable-icon csvd-db-tile-action",
@@ -442,7 +517,8 @@ export class DashboardView extends TextFileView {
     }
     const card = grid.createDiv({ cls: `csvd-widget csvd-widget-${w.type}` });
     try {
-      const src = await this.source(w.props.source, from);
+      const viewed = this.withView(await this.source(w.props.source, from), w.props.view);
+      const src = viewed.src;
       const title = w.title || src.name;
       const opts = await this.filterOptions(src);
       const narrowing = await this.narrowing(w, src);
@@ -465,6 +541,16 @@ export class DashboardView extends TextFileView {
           break;
       }
       if (narrowing.only) this.filteredMark(card, narrowing);
+      const head = card.querySelector<HTMLElement>(".csvd-widget-head");
+      if (head && src.view) {
+        const actions = head.createDiv({ cls: "csvd-widget-head-actions" });
+        this.viewActions(actions, src, "csvd-widget-head-action");
+      }
+      if (viewed.missing)
+        card.createDiv({
+          cls: "csvd-widget-caption csvd-view-missing",
+          text: `Unknown view “${viewed.missing}”`,
+        });
     } catch (e) {
       card.remove();
       this.errorCard(grid, e, w.title);
@@ -641,9 +727,7 @@ export class DashboardView extends TextFileView {
     this.header(card, title, w.props.icon);
     card.createDiv({ cls: "csvd-metric-value", text: formatResult(res, ctx) });
     card.createDiv({ cls: "csvd-widget-caption", text: w.props.caption ?? this.caption(res, src) });
-    clickable(card, `Open ${src.name} as table`, (evt) =>
-      this.openDatabase(src.file, "table", evt),
-    );
+    clickable(card, this.tableLabel(src), (evt) => this.openSource(src, "table", evt));
   }
 
   private caption(res: AggregateResult, src: Source): string {
@@ -718,10 +802,7 @@ export class DashboardView extends TextFileView {
     // With clickable filters, a click on a group filters; the table opens from the head.
     const filtering = filterEnabled(w.props.filter);
     if (filtering) this.tableAction(head, src);
-    else
-      clickable(card, `Open ${src.name} as table`, (evt) =>
-        this.openDatabase(src.file, "table", evt),
-      );
+    else clickable(card, this.tableLabel(src), (evt) => this.openSource(src, "table", evt));
     const anyActive = filtering && this.hasFilterOn(src, res.field);
     const fieldName = fieldLabel(res.field);
     /** Makes a group's element a filter (not the "Other" group). */
@@ -878,8 +959,14 @@ export class DashboardView extends TextFileView {
     }
   }
 
-  /** The "Open as table" button in a widget's head. */
+  /** "Open Orders as table", or "Open “Open orders” as table" with a view. */
+  private tableLabel(src: Source): string {
+    return src.view ? `Open “${src.view.name}” as table` : `Open ${src.name} as table`;
+  }
+
+  /** The "Open as table" button in a widget's head (a view brings its own buttons). */
   private tableAction(head: HTMLElement, src: Source): void {
+    if (src.view) return;
     const more = head.createEl("button", {
       cls: "clickable-icon csvd-widget-head-action",
       attr: { "aria-label": `Open ${src.name} as table` },
@@ -887,7 +974,7 @@ export class DashboardView extends TextFileView {
     setIcon(more, "table");
     more.addEventListener("click", (evt) => {
       evt.stopPropagation();
-      this.openDatabase(src.file, "table", evt);
+      this.openSource(src, "table", evt);
     });
   }
 
@@ -1124,8 +1211,6 @@ export class DashboardView extends TextFileView {
     const fill = track.createDiv({ cls: `csvd-progress-fill${ratio >= 1 ? " is-complete" : ""}` });
     fill.setCssProps({ "--csvd-bar-size": `${Math.max(0, Math.min(100, ratio * 100))}%` });
     if (w.props.caption) card.createDiv({ cls: "csvd-widget-caption", text: w.props.caption });
-    clickable(card, `Open ${src.name} as table`, (evt) =>
-      this.openDatabase(src.file, "table", evt),
-    );
+    clickable(card, this.tableLabel(src), (evt) => this.openSource(src, "table", evt));
   }
 }

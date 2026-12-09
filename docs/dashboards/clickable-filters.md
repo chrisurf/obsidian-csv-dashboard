@@ -84,7 +84,8 @@ A chart doesn't filter itself by its own field. The donut grouped by _Status_ ke
 - **Widgets on the same database** follow the filter, and so do widgets on [linked databases](#filters-follow-relations). A widget's own `where` still applies; the clicked filter comes on top.
 - **Filtered widgets** show a small funnel and _Filtered_ next to their title (just the funnel on narrow screens).
 - **Numbers and progress bars** count only the filtered records. A progress bar without a fixed `goal` compares against the filtered records too.
-- **Database tiles** keep showing the number of all records.
+- **Database tiles** keep showing the number of all records (or of their saved view).
+- **Which view opens** stays the same: a widget with [`view:`](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#open-a-saved-view) opens its saved view, whatever you clicked. Clickable filters only change what the dashboard shows, not the database you open from it.
 
 ## How long a filter lasts
 

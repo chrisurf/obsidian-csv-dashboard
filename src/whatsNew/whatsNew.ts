@@ -24,7 +24,18 @@ export const BUY_ME_A_COFFEE_IMAGE_URL =
 export const GUIDE_URL = `${GUIDE}/README.md`;
 
 /** Markdown shown in the modal: the newest changes first, then the basics. */
-export const WHATS_NEW = `## ⭐ All your databases and dashboards in one place
+export const WHATS_NEW = `## 🎯 Dashboards open your saved views
+
+A widget or tile on a dashboard can now name a **saved table view** — \`view: Open deals\`. One click takes you straight to the records that matter.
+
+- 🗂️ **Cards, table or +** — buttons next to the widget's title open the view as cards or as a table, or start a new record.
+- 🔁 **The filter comes along** — in the cards and the form, the arrows step only through the view's records.
+- ✍️ **New records that fit** — **+** fills in what the view's filter says, such as the status _Requested_ for _Open deals_.
+- 🧮 **Tiles per view** — add a _Saved view_ column to the database table and the tile counts only its records: _7 of 16 records_.
+
+[Open a saved view](${GUIDE}/dashboards/widgets.md#open-a-saved-view)
+
+## ⭐ All your databases and dashboards in one place
 
 Two new icons in the ribbon on the left open an overview of **every database** and **every dashboard** in your vault.
 

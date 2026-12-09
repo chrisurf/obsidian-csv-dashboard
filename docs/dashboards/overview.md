@@ -117,15 +117,17 @@ Everything else in the note — the heading, the sentence under it, the _Databas
 
 A Markdown table that links to CSV files becomes a row of tiles. Each tile shows the database's icon, its name and the number of records, and four buttons: open as **cards**, as **table**, as **form**, and **+** to add a record (_New brand_, _New message_ …).
 
-| Column       | What it does                                                      |
-| ------------ | ----------------------------------------------------------------- |
-| **Database** | The name on the tile.                                             |
-| **File**     | A link to the CSV, such as `[[Brands.csv]]`.                      |
-| **Open as**  | What a click on the tile opens: `card`, `table` or `form`.        |
-| **Icon**     | A [Lucide](https://lucide.dev/icons/) icon name, such as `store`. |
+| Column         | What it does                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Database**   | The name on the tile.                                                                                                                                         |
+| **File**       | A link to the CSV, such as `[[Brands.csv]]`.                                                                                                                  |
+| **Open as**    | What a click on the tile opens: `card`, `table` or `form`.                                                                                                    |
+| **Icon**       | A [Lucide](https://lucide.dev/icons/) icon name, such as `store`.                                                                                             |
+| **Saved view** | A [saved table view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) the tile opens and counts, such as `Open deals`. |
 
 - **Only the File column is needed.** Without a name, the file name is used (or the alias of the link, as in `[[Brands.csv|Partners]]`). Without _Open as_, the view from the [settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#views). Without an icon, the database's own icon.
-- **Other column titles work too.** _Name_ or _Title_ for the name, _Source_, _CSV_, _Link_ or _Path_ for the file, _View_ or _Mode_ for _Open as_, _Symbol_ for the icon.
+- **A tile with a saved view** shows only that view's records — _7 of 16 records_ — and opens the database with the view, in the cards and the form too. Its buttons are **Open as cards**, **Open as table** and **+** for a record that fits the view. Add several tiles for the same file with different views, such as _Open deals_ and _Payments_ for _Collaborations.csv_. An unknown view shows _Unknown view “…”_ on the tile. See [Open a saved view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#open-a-saved-view).
+- **Other column titles work too.** _Name_ or _Title_ for the name, _Source_, _CSV_, _Link_ or _Path_ for the file, _View_ or _Mode_ for _Open as_, _Symbol_ for the icon, _Gespeicherte Ansicht_ for the saved view. The saved view's column needs the words _Saved view_ — a column called just _View_ means _Open as_.
 - **Plain Markdown links work** as well as wiki links: `[Brands](Brands.csv)`.
 - **Files in other folders:** write the path, such as `[[Mia's Kitchen/Brands.csv]]`. A link is looked up next to the dashboard first, then from the root of the vault, then like any Obsidian link.
 - **A missing file** shows a tile with a warning and _File not found_, so you see what to fix.

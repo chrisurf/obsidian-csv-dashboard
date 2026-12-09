@@ -580,6 +580,95 @@ describe("CSV Dashboard smoke test", () => {
     expect(state.mode).toBe("source");
   });
 
+  it("opens a saved view from a dashboard widget", async () => {
+    // A saved view on the collaborations, and a dashboard whose widget names it.
+    const total: { confirmed: number; all: number } = await obsidian(
+      `
+      const f = app.vault.getAbstractFileByPath(args[0]);
+      const db = await plugin.store.load(f);
+      db.schema.views = [{
+        id: "vconfirmed",
+        name: "Confirmed deals",
+        columns: db.schema.fields.filter((x) => x.visible.table).map((x) => x.key),
+        filter: { join: "and", items: [{ key: "Status", op: "=", value: "Confirmed" }] },
+      }];
+      db.schemaStored = true;
+      await plugin.store.save(f, db);
+      await app.vault.create(args[1], [
+        "---", "csv-dashboard: true", "---",
+        "> [!metric] Confirmed",
+        "> - source: [[Collaborations.csv]]",
+        "> - value: count",
+        "> - where: Status = Confirmed",
+        "> - view: confirmed DEALS",
+        "",
+        "> [!metric] Lost view",
+        "> - source: [[Collaborations.csv]]",
+        "> - value: count",
+        "> - view: Nothing like this",
+        "",
+      ].join("\\n"));
+      const rows = db.column("Status");
+      return { confirmed: rows.filter((s) => s === "Confirmed").length, all: rows.length };
+    `,
+      `${FOLDER}/Collaborations.csv`,
+      `${FOLDER}/View dashboard.md`,
+    );
+    expect(total.confirmed).toBeGreaterThan(1);
+    await obsidian(
+      `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+      `${FOLDER}/View dashboard.md`,
+    );
+    await browser.$(".csvd-dashboard .csvd-widget-head-actions").waitForExist({ timeout: 10000 });
+    await expect(browser.$(".csvd-dashboard .csvd-view-missing")).toHaveText(
+      "Unknown view “Nothing like this”",
+    );
+    const labels: string[] = await obsidian(
+      `return [...document.querySelectorAll(".csvd-dashboard .csvd-widget-head-actions button")].map((b) => b.getAttribute("aria-label"));`,
+    );
+    expect(labels).toEqual([
+      "Open “Confirmed deals” as cards",
+      "Open “Confirmed deals” as table",
+      "New record in “Confirmed deals”",
+    ]);
+    await shot("dashboard-widget-view");
+
+    // Cards: the navigator steps through the view's records only.
+    await obsidian(
+      `document.querySelector('.csvd-dashboard [aria-label="Open “Confirmed deals” as cards"]').click(); return true;`,
+    );
+    await browser.$(`${DB}[data-mode="card"]`).waitForExist();
+    await browser.pause(500);
+    await expect(browser.$(`${DB} .csvd-nav-of`)).toHaveText(`of ${total.confirmed}`);
+    expect(await browser.$(`${DB} .csvd-nav-filtered`).isExisting()).toBe(true);
+    await expect(browser.$(`${DB} .csvd-nav-current`)).toHaveText("1");
+
+    // "+": a draft in the form, prefilled from the view's filter.
+    await obsidian(
+      `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+      `${FOLDER}/View dashboard.md`,
+    );
+    await browser.$(".csvd-dashboard .csvd-widget-head-actions").waitForExist({ timeout: 10000 });
+    await obsidian(
+      `document.querySelector('.csvd-dashboard [aria-label="New record in “Confirmed deals”"]').click(); return true;`,
+    );
+    await browser.$(`${DB}[data-mode="form"]`).waitForExist();
+    await browser.pause(500);
+    const draft: { isNew: boolean; status: string; label: string } = await obsidian(`
+      const v = plugin.activeDatabaseView();
+      const i = v.db.header.indexOf("Status");
+      return {
+        isNew: v.draftIsNew,
+        status: v.draft ? v.draft[i] : "",
+        label: document.querySelector(".workspace-leaf.mod-active .csvd-nav-label")?.textContent ?? "",
+      };
+    `);
+    expect(draft.isNew).toBe(true);
+    expect(draft.status).toBe("Confirmed");
+    expect(draft.label).toContain("New");
+    await shot("form-new-from-view");
+  });
+
   it("has no errors in the console", async () => {
     const logs: any[] = await browser.getLogs("browser").catch(() => []);
     const errors = logs.filter((l) => l.level === "SEVERE" && !/favicon|net::/.test(l.message));
