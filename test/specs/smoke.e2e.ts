@@ -320,6 +320,110 @@ describe("CSV Dashboard smoke test", () => {
     expect(saved).toBe(true);
   });
 
+  it("lists every database in the databases overview", async () => {
+    await obsidian(`app.commands.executeCommandById("csv-dashboard:open-databases"); return true;`);
+    await browser.$(".csvd-catalog-card").waitForExist({ timeout: 10000 });
+    await browser.pause(500);
+    const info: { cards: number; csv: number; names: string[] } = await obsidian(`
+      const cards = [...document.querySelectorAll(".csvd-catalog-view .csvd-catalog-card-name")];
+      return {
+        cards: cards.length,
+        csv: app.vault.getFiles().filter((f) => f.extension === "csv").length,
+        names: cards.map((c) => c.textContent),
+      };
+    `);
+    expect(info.cards).toBe(info.csv);
+    expect(info.names).toContain("Brands");
+    await shot("overview-databases");
+
+    // Star "Brands": it moves into the favorites group on top.
+    await obsidian(`
+      const card = [...document.querySelectorAll(".csvd-catalog-card")]
+        .find((c) => c.querySelector(".csvd-catalog-card-name").textContent === "Brands");
+      card.querySelector(".csvd-catalog-star").click();
+      return true;
+    `);
+    await browser.pause(800);
+    const fav: { first: string; saved: string[] } = await obsidian(`
+      const group = document.querySelector(".csvd-catalog-group-favorites");
+      return {
+        first: group ? group.parentElement.querySelector(".csvd-catalog-card-name").textContent : "",
+        saved: plugin.settings.favoriteDatabases,
+      };
+    `);
+    expect(fav.first).toBe("Brands");
+    expect(fav.saved).toContain(`${FOLDER}/Brands.csv`);
+
+    // Table layout and search.
+    await obsidian(
+      `document.querySelector('.csvd-catalog-layout [aria-label="Show as table"]').click(); return true;`,
+    );
+    await browser.$(".csvd-catalog-table").waitForExist();
+    const input = await browser.$(".csvd-catalog-search input");
+    await input.setValue("packag");
+    await browser.pause(400);
+    const rows: number = await obsidian(
+      `return document.querySelectorAll(".csvd-catalog-view .csvd-catalog-row").length;`,
+    );
+    expect(rows).toBe(1);
+    await shot("overview-databases-table");
+    await obsidian(
+      `
+      document.querySelector('.csvd-catalog-layout [aria-label="Show as tiles"]').click();
+      await plugin.setFavorite("database", args[0], false);
+      return true;
+    `,
+      `${FOLDER}/Brands.csv`,
+    );
+    await input.setValue("");
+    await browser.keys("Escape");
+  });
+
+  it("opens a database from the overview", async () => {
+    await obsidian(`
+      const card = [...document.querySelectorAll(".csvd-catalog-card")]
+        .find((c) => c.querySelector(".csvd-catalog-card-name").textContent === "Packages");
+      [...card.querySelectorAll(".csvd-catalog-action")]
+        .find((b) => b.getAttribute("aria-label") === "Table").click();
+      return true;
+    `);
+    await browser.$(`${DB}[data-mode="table"]`).waitForExist();
+    const file: string = await obsidian(`return app.workspace.getActiveFile()?.path ?? "";`);
+    expect(file).toBe(`${FOLDER}/Packages.csv`);
+  });
+
+  it("lists dashboards and edits one as a note", async () => {
+    await obsidian(
+      `app.commands.executeCommandById("csv-dashboard:open-dashboards"); return true;`,
+    );
+    await browser.$(".csvd-catalog-view .csvd-catalog-card").waitForExist({ timeout: 10000 });
+    await browser.pause(500);
+    const names: string[] = await obsidian(`
+      return [...document.querySelectorAll(".csvd-catalog-view:not(.csvd-hidden) .csvd-catalog-card-name")]
+        .filter((n) => n.offsetParent).map((n) => n.textContent);
+    `);
+    expect(names).toContain("Dashboard");
+    await shot("overview-dashboards");
+    await obsidian(
+      `
+      const card = [...document.querySelectorAll(".csvd-catalog-card")]
+        .filter((c) => c.offsetParent)
+        .find((c) => c.querySelector(".csvd-catalog-card-path").textContent === args[0]);
+      [...card.querySelectorAll(".csvd-catalog-action")]
+        .find((b) => b.getAttribute("aria-label") === "Edit").click();
+      return true;
+    `,
+      FOLDER,
+    );
+    await browser.pause(800);
+    const state: { type: string; mode: string } = await obsidian(`
+      const v = app.workspace.getMostRecentLeaf().view;
+      return { type: v.getViewType(), mode: v.getMode ? v.getMode() : "" };
+    `);
+    expect(state.type).toBe("markdown");
+    expect(state.mode).toBe("source");
+  });
+
   it("has no errors in the console", async () => {
     const logs: any[] = await browser.getLogs("browser").catch(() => []);
     const errors = logs.filter((l) => l.level === "SEVERE" && !/favicon|net::/.test(l.message));

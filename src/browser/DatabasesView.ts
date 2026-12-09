@@ -124,7 +124,7 @@ export class DatabasesView extends CatalogView<DatabaseEntry> {
         el,
         icon,
         compact ? `Open as ${label.toLowerCase()}` : label,
-        (evt) => this.open(file, mode, evt),
+        (evt) => this.openAs(file, mode, evt),
         {
           iconOnly: compact,
         },
@@ -151,7 +151,7 @@ export class DatabasesView extends CatalogView<DatabaseEntry> {
     );
   }
 
-  private open(file: TFile, mode: ViewMode, evt?: MouseEvent | KeyboardEvent): void {
+  private openAs(file: TFile, mode: ViewMode, evt?: MouseEvent | KeyboardEvent): void {
     void this.plugin.openDatabase(file, { mode, newLeaf: Keymap.isModEvent(evt) !== false });
   }
 
