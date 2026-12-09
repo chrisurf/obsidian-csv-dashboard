@@ -62,9 +62,9 @@ A `metric`, `chart`, `list` or `progress` widget can name a [saved table view](h
 > - view: Open deals
 ```
 
-- **Three buttons** appear next to the widget's title: **Open as cards**, **Open as table** and **+** for a new record. Their tooltips name the view, such as _Open “Open deals” as cards_.
+- **Four buttons** appear next to the widget's title: **Open as cards**, **Open as table**, **Open in the group form** and **+** for a new record. Their tooltips name the view, such as _Open “Open deals” as cards_.
 - **In the cards and the form** the view's filter stays on: the navigator and the arrow keys step only through its records, such as _1 of 7_ with a small funnel.
-- **+ starts a record that fits the view.** It opens as a draft in the form, filled in from the view's filter — _Status_ is _Requested_ for _Open deals_. Only conditions that say what a value **is** count: `=`, and `is any of` (its first value), joined by `and`, on fields stored in the file. Conditions joined by `or`, comparisons like `>`, periods, placeholders and [lookups](#lookups) are left empty for you to fill in.
+- **The form and + open the group form.** The form keeps to the view's records, and **+** starts a record that already belongs to the group — _Status_ is _Requested_ for _Open deals_. See [Add records in a group](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md#add-records-in-a-group) for what is filled in and how.
 - **The name** is the view's name as you saved it; upper and lower case don't matter. The view's id works too.
 - **An unknown view** — misspelled, renamed or deleted — shows _Unknown view “…”_ under the widget. The widget still shows its value and opens all records.
 - **`where` and `view` are separate.** `where` decides what the widget counts, `view` what opens. Give them the same conditions when the number should match the records you see.

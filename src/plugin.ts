@@ -53,6 +53,11 @@ export interface OpenOptions {
    * form). It wins over the view the tab showed before.
    */
   view?: string;
+  /**
+   * With `view`: open the form as the view's group form — it steps through
+   * the group's records, and new records start with the group's values.
+   */
+  group?: boolean;
 }
 
 export default class CsvDashboardPlugin extends Plugin {
@@ -178,7 +183,9 @@ export default class CsvDashboardPlugin extends Plugin {
         record: opts.record,
         newRecord: opts.newRecord,
         prefill: opts.prefill,
-        ...(opts.view !== undefined ? { view: opts.view, resetView: true } : {}),
+        ...(opts.view !== undefined
+          ? { view: opts.view, resetView: true, group: !!opts.group }
+          : {}),
       },
     });
     await this.app.workspace.revealLeaf(leaf);

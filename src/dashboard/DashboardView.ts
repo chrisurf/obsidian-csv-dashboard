@@ -17,7 +17,7 @@ import { Database } from "../data/database";
 import { lookupFilterField, lookupRelation, lookupResolver } from "../data/lookup";
 import { filterRecords } from "../data/filter";
 import { isCsv } from "../data/store";
-import { findViewByName, prefillFromFilter } from "../data/tableViews";
+import { findViewByName } from "../data/tableViews";
 import type CsvDashboardPlugin from "../plugin";
 import { displayValue, FormatContext, splitList } from "../schema/format";
 import { relationTargetPath } from "../schema/relations";
@@ -386,21 +386,23 @@ export class DashboardView extends TextFileView {
     });
   }
 
-  /** Opens the source's database — with its saved view, when there is one. */
+  /**
+   * Opens the source's database — with its saved view, when there is one.
+   * `group` opens the form as the view's group form (records of the group,
+   * new ones filled in from it); `newRecord` starts one.
+   */
   private openSource(
     src: Source,
     mode: ViewMode,
     evt?: MouseEvent | KeyboardEvent,
-    newRecord = false,
+    opts: { newRecord?: boolean; group?: boolean } = {},
   ): void {
     const view = src.view;
     void this.plugin.openDatabase(src.file, {
       mode,
       newLeaf: !!Keymap.isModEvent(evt),
-      ...(view ? { view: view.id } : {}),
-      ...(newRecord
-        ? { newRecord: true, prefill: view ? prefillFromFilter(src.db.schema, view.filter) : {} }
-        : {}),
+      ...(view ? { view: view.id, group: !!opts.group } : {}),
+      ...(opts.newRecord ? { newRecord: true } : {}),
     });
   }
 
@@ -434,8 +436,11 @@ export class DashboardView extends TextFileView {
     };
     button("id-card", `Open “${view.name}” as cards`, (evt) => this.openSource(src, "card", evt));
     button("table", `Open “${view.name}” as table`, (evt) => this.openSource(src, "table", evt));
+    button("pencil", `Open “${view.name}” in the group form`, (evt) =>
+      this.openSource(src, "form", evt, { group: true }),
+    );
     button("plus", `New ${record} in “${view.name}”`, (evt) =>
-      this.openSource(src, "form", evt, true),
+      this.openSource(src, "form", evt, { newRecord: true, group: true }),
     );
   }
 
@@ -461,7 +466,9 @@ export class DashboardView extends TextFileView {
     src = viewed.src;
     const { file, db } = src;
     const mode = row.openAs ?? this.plugin.settings.defaultView;
-    clickable(tile, `Open ${row.name}`, (evt) => this.openSource(src, mode, evt));
+    clickable(tile, `Open ${row.name}`, (evt) =>
+      this.openSource(src, mode, evt, { group: mode === "form" }),
+    );
 
     setIcon(tile.createDiv({ cls: "csvd-db-tile-icon" }), row.icon || db.schema.icon || "table-2");
     const text = tile.createDiv({ cls: "csvd-db-tile-text" });

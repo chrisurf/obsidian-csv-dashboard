@@ -629,6 +629,7 @@ describe("CSV Dashboard smoke test", () => {
     expect(labels).toEqual([
       "Open “Confirmed deals” as cards",
       "Open “Confirmed deals” as table",
+      "Open “Confirmed deals” in the group form",
       "New record in “Confirmed deals”",
     ]);
     await shot("dashboard-widget-view");
@@ -667,6 +668,76 @@ describe("CSV Dashboard smoke test", () => {
     expect(draft.status).toBe("Confirmed");
     expect(draft.label).toContain("New");
     await shot("form-new-from-view");
+  });
+
+  it("adds records in a group form", async () => {
+    const G = ".workspace-leaf.mod-active .csvd-groupbar";
+    const count = async () => {
+      await obsidian(
+        `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+        `${FOLDER}/View dashboard.md`,
+      );
+      await browser.$(".csvd-dashboard .csvd-widget-head-actions").waitForExist({ timeout: 10000 });
+      await browser.pause(400);
+      return Number(await browser.$(".csvd-dashboard .csvd-metric-value").getText());
+    };
+    const before = await count();
+
+    // "+" in the widget: the group form with a prefilled draft and a locked status.
+    await obsidian(
+      `document.querySelector('.csvd-dashboard [aria-label="New record in “Confirmed deals”"]').click(); return true;`,
+    );
+    await browser.$(G).waitForExist();
+    await expect(browser.$(`${G} .csvd-groupbar-name`)).toHaveText("Confirmed deals");
+    await expect(browser.$(`${G} .csvd-groupbar-chip`)).toHaveText("Status: Confirmed");
+    expect(
+      await browser.$(`${DB} .csvd-form-field.is-group-locked[data-key="Status"]`).isExisting(),
+    ).toBe(true);
+    await shot("form-group");
+
+    // Fill in a title and save: the widget counts one more.
+    const save = async (title: string) => {
+      const input = browser.$(`${DB} .csvd-form-field[data-key="Title"] input`);
+      await input.setValue(title);
+      await browser.keys("Tab");
+      await browser.pause(300);
+      const button = browser.$(`${DB} .csvd-savebar button.mod-cta`);
+      if (await button.isExisting()) await button.click();
+      await browser.pause(600);
+    };
+    await save("Winter soup series");
+
+    // "+" in the group form: another prefilled record of the group.
+    await obsidian(`plugin.activeDatabaseView().newRecord(); return true;`);
+    await browser.pause(500);
+    const again: { isNew: boolean; status: string; group: boolean } = await obsidian(`
+      const v = plugin.activeDatabaseView();
+      return {
+        isNew: v.draftIsNew,
+        status: v.draft ? v.draft[v.db.header.indexOf("Status")] : "",
+        group: !!document.querySelector(${JSON.stringify(G)}),
+      };
+    `);
+    expect(again).toEqual({ isNew: true, status: "Confirmed", group: true });
+    await save("Spring salad week");
+
+    // The lock opens on request.
+    await obsidian(`plugin.activeDatabaseView().newRecord(); return true;`);
+    await browser.pause(400);
+    await browser.$(`${DB} .csvd-form-field[data-key="Status"] .csvd-group-lock`).click();
+    await browser.pause(300);
+    expect(
+      await browser.$(`${DB} .csvd-form-field.is-group-locked[data-key="Status"]`).isExisting(),
+    ).toBe(false);
+
+    // ✕ leaves the group: the normal form over all records.
+    await obsidian(`plugin.activeDatabaseView().discardDraft?.(); return true;`);
+    await browser.$(`${G} .csvd-groupbar-leave`).click();
+    await browser.pause(400);
+    expect(await browser.$(G).isExisting()).toBe(false);
+    expect(await browser.$(`${DB} .csvd-nav-filtered`).isExisting()).toBe(false);
+
+    expect(await count()).toBe(before + 2);
   });
 
   it("has no errors in the console", async () => {

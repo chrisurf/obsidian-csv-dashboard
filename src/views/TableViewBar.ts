@@ -27,6 +27,8 @@ export interface TableViewBarHost {
   rename(): void;
   remove(): void;
   setDefault(id: string | null): void;
+  /** Edits the values new records of the selected view start with. */
+  editDefaults(): void;
 }
 
 export function renderTableViewBar(parent: HTMLElement, h: TableViewBarHost): void {
@@ -124,6 +126,12 @@ function viewMenu(anchor: HTMLElement, h: TableViewBarHost): void {
   }
   if (h.active) {
     menu.addSeparator();
+    menu.addItem((i) =>
+      i
+        .setTitle("Defaults for new records…")
+        .setIcon("list-plus")
+        .onClick(() => h.editDefaults()),
+    );
     menu.addItem((i) =>
       i
         .setTitle("Rename view…")

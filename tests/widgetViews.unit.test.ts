@@ -6,7 +6,7 @@
  */
 
 import { parseDashboard } from "../src/dashboard/parse";
-import { findViewByName, prefillFromFilter } from "../src/data/tableViews";
+import { cleanViews, findViewByName, prefillFromView, renameInViews } from "../src/data/tableViews";
 import { DatabaseSchema, FieldSchema, RecordFilter } from "../src/schema/types";
 
 const VIS = { table: true, form: true, card: true };
@@ -55,97 +55,130 @@ describe("Unit: saved views named by dashboard widgets", () => {
   });
 });
 
-describe("Unit: a new record that fits a view", () => {
-  test("= and any of fill in the value (any of: the first one)", () => {
-    expect(
-      prefillFromFilter(
-        schema,
-        and(
-          { key: "Status", op: "=", value: "Confirmed" },
-          { key: "Title", op: "any of", values: ["", "Summer pesto", "Sunday sourdough"] },
-        ),
-      ),
-    ).toEqual({ Status: "Confirmed", Title: "Summer pesto" });
-  });
+describe("Unit: values of a new record in a group (prefillFromView)", () => {
+  const pre = (filter: RecordFilter | undefined, defaults?: Record<string, string>) =>
+    prefillFromView(schema, { filter, defaults });
+  const ids = (field: FieldSchema, value: string) =>
+    field.key === "Brand"
+      ? (({ "Nonna Rosa Pasta": "3", "3": "3" } as Record<string, string>)[value] ?? null)
+      : null;
 
-  test("a multiple choice gets the value", () => {
-    expect(
-      prefillFromFilter(schema, and({ key: "Platforms", op: "any of", values: ["Reel", "Story"] })),
-    ).toEqual({ Platforms: "Reel" });
-    expect(prefillFromFilter(schema, and({ key: "Platforms", op: "=", value: "Story" }))).toEqual({
-      Platforms: "Story",
+  test("= sets the value and locks the field", () => {
+    expect(pre(and({ key: "Status", op: "=", value: "Confirmed" }))).toEqual({
+      values: { Status: "Confirmed" },
+      locked: ["Status"],
+      skipped: [],
     });
   });
 
-  test("a single condition counts even under or", () => {
+  test("any of and contains on a choice take the first value", () => {
     expect(
-      prefillFromFilter(schema, {
-        join: "or",
-        items: [{ key: "Status", op: "=", value: "Requested" }],
-      }),
+      pre(and({ key: "Status", op: "any of", values: ["", "Requested", "Confirmed"] })).values,
     ).toEqual({ Status: "Requested" });
+    expect(pre(and({ key: "Status", op: "contains", value: "Confirmed" })).values).toEqual({
+      Status: "Confirmed",
+    });
   });
 
-  test("or groups are not filled in", () => {
+  test("a multiple choice collects its values", () => {
     expect(
-      prefillFromFilter(schema, {
-        join: "or",
-        items: [
-          { key: "Status", op: "=", value: "Requested" },
-          { key: "Status", op: "=", value: "Confirmed" },
-        ],
-      }),
-    ).toEqual({});
-    expect(
-      prefillFromFilter(
-        schema,
+      pre(
         and(
-          { key: "Title", op: "=", value: "Summer pesto" },
-          {
-            join: "or",
-            items: [
-              { key: "Status", op: "=", value: "Requested" },
-              { key: "Fee", op: ">", value: "100" },
-            ],
-          },
+          { key: "Platforms", op: "contains", value: "Reel" },
+          { key: "Platforms", op: "any of", values: ["Story", "Reel"] },
+          { key: "Platforms", op: "=", value: "reel" },
         ),
-      ),
-    ).toEqual({ Title: "Summer pesto" });
+      ).values,
+    ).toEqual({ Platforms: "Reel, Story" });
   });
 
-  test("comparisons, periods, placeholders and empty values are left out", () => {
+  test("a relation gets the linked record's ID, also when named by title", () => {
     expect(
-      prefillFromFilter(
+      prefillFromView(
         schema,
-        and(
-          { key: "Fee", op: ">", value: "100" },
-          { key: "Post date", op: "in", value: "this month" },
-          { key: "Post date", op: "=", value: "{today}" },
-          { key: "Title", op: "=", value: "  " },
-          { key: "Status", op: "!=", value: "Requested" },
-        ),
-      ),
-    ).toEqual({});
-  });
-
-  test("lookups, IDs, read-only and unknown fields are ignored", () => {
-    expect(
-      prefillFromFilter(
-        schema,
-        and(
-          { key: "Brand category", op: "=", value: "Drinks" },
-          { key: "id", op: "=", value: "7" },
-          { key: "Created", op: "=", value: "2026-12-01" },
-          { key: "Gone", op: "=", value: "x" },
-          { key: "Brand", op: "=", value: "3" },
-        ),
-      ),
+        { filter: and({ key: "Brand", op: "=", value: "Nonna Rosa Pasta" }) },
+        { relationId: ids },
+      ).values,
     ).toEqual({ Brand: "3" });
   });
 
-  test("no filter, no values", () => {
-    expect(prefillFromFilter(schema, null)).toEqual({});
-    expect(prefillFromFilter(schema, undefined)).toEqual({});
+  test("or: the first alternative that fills in something", () => {
+    const r = pre({
+      join: "or",
+      items: [
+        { key: "Fee", op: ">", value: "100" },
+        and(
+          { key: "Status", op: "=", value: "Requested" },
+          { key: "Post date", op: "in", value: "this month" },
+        ),
+        { key: "Status", op: "=", value: "Confirmed" },
+      ],
+    });
+    expect(r.values).toEqual({ Status: "Requested" });
+    expect(r.skipped.map((c) => c.key)).toEqual(["Post date"]);
+  });
+
+  test("an or group nothing can fill in is skipped as a whole", () => {
+    const r = pre(
+      and(
+        { key: "Title", op: "=", value: "Summer pesto" },
+        {
+          join: "or",
+          items: [
+            { key: "Fee", op: ">", value: "100" },
+            { key: "Fee", op: "empty" },
+          ],
+        },
+      ),
+    );
+    expect(r.values).toEqual({ Title: "Summer pesto" });
+    expect(r.skipped.map((c) => c.op)).toEqual([">", "empty"]);
+  });
+
+  test("comparisons, periods, empty checks, != and placeholders set nothing", () => {
+    const r = pre(
+      and(
+        { key: "Fee", op: ">", value: "100" },
+        { key: "Post date", op: "in", value: "this month" },
+        { key: "Post date", op: "=", value: "{today}" },
+        { key: "Title", op: "not empty" },
+        { key: "Status", op: "!=", value: "Requested" },
+      ),
+    );
+    expect(r.values).toEqual({});
+    expect(r.locked).toEqual([]);
+    expect(r.skipped).toHaveLength(5);
+  });
+
+  test("lookups, IDs, read-only and unknown fields are ignored", () => {
+    const r = pre(
+      and(
+        { key: "Brand category", op: "=", value: "Drinks" },
+        { key: "id", op: "=", value: "7" },
+        { key: "Created", op: "=", value: "2026-12-01" },
+        { key: "Gone", op: "=", value: "x" },
+        { key: "Brand", op: "=", value: "3" },
+      ),
+    );
+    expect(r.values).toEqual({ Brand: "3" });
+    expect(r.skipped.map((c) => c.key)).toEqual(["Brand category", "id", "Created", "Gone"]);
+  });
+
+  test("the view's own defaults come first; only the filter's fields are locked", () => {
+    const r = pre(and({ key: "Status", op: "=", value: "Requested" }), {
+      Status: "Confirmed",
+      Title: "New collaboration",
+      "Brand category": "Drinks",
+      id: "9",
+      Fee: " ",
+    });
+    expect(r.values).toEqual({ Status: "Confirmed", Title: "New collaboration" });
+    expect(r.locked).toEqual(["Status"]);
+  });
+
+  test("no view, no filter: nothing", () => {
+    expect(prefillFromView(schema, null)).toEqual({ values: {}, locked: [], skipped: [] });
+    expect(pre(undefined)).toEqual({ values: {}, locked: [], skipped: [] });
   });
 });
 
@@ -191,5 +224,29 @@ describe("Unit: the Saved view column of a database table", () => {
       ),
     );
     expect(rows[0]).toEqual({ name: "B", target: "Brands.csv", openAs: "table" });
+  });
+});
+
+describe("Unit: defaults kept with a view", () => {
+  test("follow renamed fields and drop fields that can't take a value", () => {
+    const s2: DatabaseSchema = {
+      ...schema,
+      views: [
+        {
+          id: "v1",
+          name: "New deals",
+          columns: ["Title"],
+          defaults: { Status: "Requested", "Brand category": "Drinks", Gone: "x" },
+        },
+      ],
+    };
+    renameInViews(s2, "Status", "Stage");
+    expect(s2.views?.[0].defaults).toEqual({
+      Stage: "Requested",
+      "Brand category": "Drinks",
+      Gone: "x",
+    });
+    s2.fields = s2.fields.map((f) => (f.key === "Status" ? { ...f, key: "Stage" } : f));
+    expect(cleanViews(s2).views?.[0].defaults).toEqual({ Stage: "Requested" });
   });
 });

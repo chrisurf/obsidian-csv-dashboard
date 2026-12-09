@@ -191,6 +191,11 @@ export interface TableView {
   /** The active filter while the view is selected. */
   filter?: RecordFilter;
   sort?: TableSort;
+  /**
+   * Values a new record of this view starts with, by column key — on top of
+   * what the filter says (see `prefillFromView`).
+   */
+  defaults?: Record<string, string>;
 }
 
 export interface DatabaseSchema {

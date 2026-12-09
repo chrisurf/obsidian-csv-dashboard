@@ -589,6 +589,30 @@ export function matchesRecord(
   return matchesCondition(db.get(row, node.key), fieldOf(db, node.key), node, opts);
 }
 
+/**
+ * Does a record that isn't saved yet (`values` in header order) match a
+ * filter? Like `matchesRecord`; lookups can't be read for it and pass.
+ */
+export function matchesDraft(
+  db: Database,
+  values: string[],
+  node: FilterNode,
+  opts: FilterOptions = {},
+): boolean {
+  if (isGroup(node)) {
+    if (node.items.length === 0) return true;
+    return node.join === "or"
+      ? node.items.some((n) => matchesDraft(db, values, n, opts))
+      : node.items.every((n) => matchesDraft(db, values, n, opts));
+  }
+  if (!isComplete(node)) return true;
+  const f = db.field(node.key);
+  if (f && isVirtualField(f)) return true;
+  const col = db.header.indexOf(node.key);
+  if (col < 0) return true;
+  return matchesCondition(values[col] ?? "", fieldOf(db, node.key), node, opts);
+}
+
 function textField(key: string): FieldSchema {
   return { key, type: "text", visible: { table: true, form: true, card: true } };
 }

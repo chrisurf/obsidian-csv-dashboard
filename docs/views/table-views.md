@@ -71,9 +71,19 @@ A dashboard can open a view directly. Name it in a widget with `view: Open deals
 
 - **Clicking the widget** opens _Collaborations_ as a table with _Open deals_ selected.
 - **The card and table buttons** next to the widget's title open it as cards or as a table — the view's filter stays on, so **→** steps only through the open deals.
-- **+** starts a new collaboration in the form, already set to _Requested_ — the first status of the view's filter.
+- **The form button** opens the view's [group form](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md#add-records-in-a-group): it steps through the open deals only.
+- **+** starts a new collaboration in the group form, already set to _Requested_ — the first status of the view's filter. Add one after another without setting the status again.
 
 A view that doesn't exist (any more) shows _Unknown view “…”_ on the widget. See [Open a saved view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#open-a-saved-view) for the details.
+
+## Defaults for new records
+
+Some groups can't be read from the filter alone, or you want more values filled in. Open the list of views, select **Defaults for new records…** and add a field and a value per line — such as _Status_ _Requested_ and _Paid_ _no_ for _Open deals_. Choice fields offer their options.
+
+- A new record of the view starts with these values, in the [group form](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md#add-records-in-a-group) and from a dashboard's **+**.
+- They come **before** what the filter fills in.
+- Only the fields the filter sets are locked in the form; your other defaults are ordinary starting values.
+- They are kept with the view, in the CSV's configuration line.
 
 ## Renamed and removed fields
 

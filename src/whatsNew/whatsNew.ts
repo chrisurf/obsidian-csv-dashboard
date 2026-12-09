@@ -28,12 +28,13 @@ export const WHATS_NEW = `## 🎯 Dashboards open your saved views
 
 A widget or tile on a dashboard can now name a **saved table view** — \`view: Open deals\`. One click takes you straight to the records that matter.
 
-- 🗂️ **Cards, table or +** — buttons next to the widget's title open the view as cards or as a table, or start a new record.
+- 🗂️ **Cards, table, form or +** — buttons next to the widget's title open the view as cards, as a table or in its group form, or start a new record.
 - 🔁 **The filter comes along** — in the cards and the form, the arrows step only through the view's records.
-- ✍️ **New records that fit** — **+** fills in what the view's filter says, such as the status _Requested_ for _Open deals_.
+- ✍️ **Group forms** — **+** opens a form that keeps to the view's records and fills in what makes the group, such as the status _Requested_ for _Open deals_. Add one record after another; the group's fields are locked until you open the lock.
+- 🧷 **Defaults per view** — set extra values new records of a view start with.
 - 🧮 **Tiles per view** — add a _Saved view_ column to the database table and the tile counts only its records: _7 of 16 records_.
 
-[Open a saved view](${GUIDE}/dashboards/widgets.md#open-a-saved-view)
+[Open a saved view](${GUIDE}/dashboards/widgets.md#open-a-saved-view) · [Add records in a group](${GUIDE}/views/form.md#add-records-in-a-group)
 
 ## ⭐ All your databases and dashboards in one place
 
