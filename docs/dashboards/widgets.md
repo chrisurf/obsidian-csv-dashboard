@@ -309,24 +309,29 @@ A goal written as a value is computed over all records, too. This one shows how 
 
 ## Filters
 
-A `where` filter keeps only the records that match. Join several conditions with `and`; all of them must match.
+A `where` filter keeps only the records that match. Join several conditions with `and` when all of them must match, and with `or` when one is enough.
 
 ```markdown
 > - where: Status != Done and Received >= today - 30
 ```
 
-| Condition                    | Matches when the field …                   |
-| ---------------------------- | ------------------------------------------ |
-| `Status = Posted`            | is _Posted_. `==` works too.               |
-| `Status != Done`             | is not _Done_. `<>` works too.             |
-| `Fee > 500`                  | is larger than 500.                        |
-| `Fee < 500`                  | is smaller than 500.                       |
-| `Fee >= 500`                 | is 500 or more.                            |
-| `Fee <= 500`                 | is 500 or less.                            |
-| `Notes contains viral`       | contains the text.                         |
-| `Title not contains cookie`  | doesn't contain the text.                  |
-| `Discount code is empty`     | has no value. `Discount code =` works too. |
-| `Discount code is not empty` | has a value. `Discount code !=` works too. |
+| Condition                                 | Matches when the field …                           |
+| ----------------------------------------- | -------------------------------------------------- |
+| `Status = Posted`                         | is _Posted_. `==` works too.                       |
+| `Status != Done`                          | is not _Done_. `<>` works too.                     |
+| `Fee > 500`                               | is larger than 500.                                |
+| `Fee < 500`                               | is smaller than 500.                               |
+| `Fee >= 500`                              | is 500 or more.                                    |
+| `Fee <= 500`                              | is 500 or less.                                    |
+| `Notes contains viral`                    | contains the text.                                 |
+| `Title not contains cookie`               | doesn't contain the text.                          |
+| `Discount code is empty`                  | has no value. `Discount code =` works too.         |
+| `Discount code is not empty`              | has a value. `Discount code !=` works too.         |
+| `Status is Posted`                        | is _Posted_ — the same as `=`.                     |
+| `Status is not Posted`                    | is not _Posted_ — the same as `!=`.                |
+| `Status is any of New, Waiting for reply` | is one of the values. `Status any of …` works too. |
+| `Platforms all of TikTok, Instagram`      | has every one of the values (multiple choice).     |
+| `Status none of Done, Posted`             | is none of the values.                             |
 
 How values are compared:
 
@@ -337,6 +342,27 @@ How values are compared:
 - **Multiple choice fields** match `=` when one of their choices matches: `Platforms = TikTok`. `!=` matches when none does.
 - **Relation fields** match by the linked record's name or by its ID: `Brand = Nonna Rosa Pasta` and `Brand = 3` both find the collaborations of _Nonna Rosa Pasta_, and `Brand contains bloom` finds those of _Bloom Oat Drinks_. For a relation with several links, `=` matches when one of them fits.
 - **Empty cells** never match `=`, `>`, `<`, `>=` or `<=`, and always match `!=`.
+- **Lists** for `any of`, `all of` and `none of` are separated by commas. Put a value that contains a comma in quotes: `Title any of "Salt, pepper and more", Oat latte pancakes`.
+
+### And, or and brackets
+
+`and` binds tighter than `or`, as in everyday language:
+
+```markdown
+> - where: Status = Posted or Status = In production and Paid = no
+```
+
+keeps every posted collaboration, plus the ones in production that aren't paid yet — 11 in the sample vault. Use brackets to say it the other way round:
+
+```markdown
+> - where: (Status = Posted or Status = In production) and Paid = no
+```
+
+keeps only the posted and in-production collaborations that aren't paid yet — 3.
+
+A value may contain the words _and_ or _or_ when it's in quotes: `Title = "Salt and pepper"`.
+
+When a widget has a `where` and its value has its own filter too (`value: count where …`), both must match — each as a whole, whatever `or` they contain.
 
 ### Dates
 
@@ -352,6 +378,33 @@ Dates are compared as dates, however the file writes them.
 | `01/31/2026` | A fixed date (month/day/year).         |
 
 A date written the way the field stores it works, too.
+
+#### Periods
+
+`in` keeps the dates within a period that moves with the calendar; `not in` the others.
+
+| You write                                | Means                                             |
+| ---------------------------------------- | ------------------------------------------------- |
+| `Post date in today`                     | Today. `yesterday` and `tomorrow` work too.       |
+| `Post date in this week`                 | Monday to Sunday of this week.                    |
+| `Post date in last week`, `in next week` | The week before or after.                         |
+| `Received in this month`                 | This calendar month (`last month`, `next month`). |
+| `Post date in this year`                 | This calendar year (`last year`, `next year`).    |
+| `Received in last 30 days`               | From 30 days ago up to today.                     |
+| `Shoot date in next 7 days`              | From today up to 7 days ahead.                    |
+| `Received not in this month`             | Every date outside this month, and no date.       |
+
+`last` and `next` also take weeks, months and years: `in next 2 weeks`, `in last 6 months`.
+
+#### Anniversaries
+
+`anniversary in` compares only the day and month and ignores the year — for birthdays, partnerships and renewals that come back every year:
+
+```markdown
+> - where: Partner since anniversary in next month
+```
+
+lists the brands whose partnership with Mia started in that month of an earlier year — in December, _Little Green Grocer_, a partner since 15 January 2025. `anniversary in` takes the same periods as `in`, and `anniversary is today` works too. A date on 29 February counts on 28 February in other years.
 
 ```markdown
 > - where: Post date >= today and Post date <= today + 7

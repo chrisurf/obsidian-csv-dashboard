@@ -89,7 +89,7 @@ Select **Edit form layout** (the grid icon, shown in the form) to drag fields in
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table.md"><b>Table view</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md"><b>Filter records</b></a></td>
 <td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form-layout.md"><b>Form layout</b></a></td>
 </tr></table>
 

@@ -41,6 +41,11 @@
           "description": "All records at a glance: sort, edit cells in place and manage rows."
         },
         {
+          "file": "filters.md",
+          "title": "Filter records",
+          "description": "Show only the records you need, in every view, and pin a filter to keep it."
+        },
+        {
           "file": "form.md",
           "title": "Form view",
           "description": "Enter and edit one record, with validation and automatic saving."
