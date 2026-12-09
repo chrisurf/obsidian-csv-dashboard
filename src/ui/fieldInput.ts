@@ -46,7 +46,8 @@ export interface FieldInput {
 
 export function createFieldInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput {
   const { field } = opts;
-  if (field.readonly || field.type === "id") return readonlyInput(parent, opts);
+  if (field.readonly || field.type === "id" || field.type === "lookup")
+    return readonlyInput(parent, opts);
   switch (field.type) {
     case "longtext":
       return textareaInput(parent, opts);
@@ -451,21 +452,41 @@ function relationInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput
   const { field, ctx } = opts;
   const wrap = parent.createDiv({ cls: "csvd-input csvd-relation" });
   const chips = wrap.createDiv({ cls: "csvd-chips" });
-  const add = wrap.createEl("button", { cls: "csvd-relation-add", attr: { type: "button" } });
+  const actions = wrap.createDiv({ cls: "csvd-relation-actions" });
+  const add = actions.createEl("button", { cls: "csvd-relation-add", attr: { type: "button" } });
+  const create = actions.createEl("button", {
+    cls: "csvd-relation-add csvd-relation-new",
+    attr: { type: "button" },
+  });
   let ids = splitList(opts.value);
   const multiple = !!field.relation?.multiple;
+  const related = () => (field.relation?.target ? ctx.related(field.relation.target) : null);
+  /** New records can be linked only when the target has IDs. */
+  const canCreate = () => !opts.compact && !!related()?.db.schema.idField;
+
+  const link = (id: string) => {
+    ids = multiple ? [...ids.filter((x) => x !== id), id] : [id];
+    paint();
+    opts.onCommit(joinList(ids));
+  };
+  const createRecord = async (title: string) => {
+    const target = related();
+    if (!target) return;
+    const id = await ctx.createLinkedRecord(target, title);
+    if (id) link(id);
+  };
 
   const paint = () => {
     chips.empty();
-    const target = field.relation?.target ? ctx.related(field.relation.target) : null;
+    const target = related();
+    const name = target?.db.schema.recordName?.toLowerCase() ?? "record";
     add.empty();
-    setIcon(add.createSpan(), ids.length && !multiple ? "arrow-left-right" : "plus");
-    add.createSpan({
-      text:
-        ids.length && !multiple
-          ? "Change"
-          : `Link ${target?.db.schema.recordName?.toLowerCase() ?? "record"}`,
-    });
+    setIcon(add.createSpan(), ids.length && !multiple ? "arrow-left-right" : "link-2");
+    add.createSpan({ text: ids.length && !multiple ? "Change" : `Link ${name}` });
+    create.empty();
+    setIcon(create.createSpan(), "plus");
+    create.createSpan({ text: `New ${name}` });
+    create.toggleClass("csvd-hidden", !canCreate());
     if (!field.relation?.target) {
       chips.createSpan({
         cls: "csvd-muted",
@@ -477,7 +498,7 @@ function relationInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput
     if (!target) {
       chips.createSpan({
         cls: "csvd-muted",
-        text: `${field.relation.target} not found in this folder.`,
+        text: `${field.relation.target} not found.`,
       });
       return;
     }
@@ -503,22 +524,19 @@ function relationInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput
     }
   };
   add.addEventListener("click", () => {
-    const target = field.relation?.target ? ctx.related(field.relation.target) : null;
+    const target = related();
     if (!target) return;
     new RecordSuggestModal(
       ctx.app,
       target.db,
       ctx.fmt,
-      (row) => {
-        const id = target.db.idOf(row);
-        ids = multiple ? [...ids.filter((x) => x !== id), id] : [id];
-        paint();
-        opts.onCommit(joinList(ids));
-      },
+      (row) => link(target.db.idOf(row)),
       field.relation?.displayField,
       new Set(multiple ? ids : []),
+      canCreate() ? (query) => void createRecord(query) : undefined,
     ).open();
   });
+  create.addEventListener("click", () => void createRecord(""));
   paint();
   return {
     el: wrap,

@@ -15,6 +15,7 @@ import {
   WIDTH_LABELS,
   WIDTHS,
 } from "../schema/types";
+import { renderLookup } from "../ui/display";
 import { createFieldInput, FieldInput } from "../ui/fieldInput";
 import { ViewContext } from "./context";
 
@@ -38,6 +39,7 @@ export interface FormHost {
 export class FormRenderer {
   private inputs = new Map<string, FieldInput>();
   private errorEls = new Map<string, HTMLElement>();
+  private lookups = new Map<FieldSchema, HTMLElement>();
   private sortables: Sortable[] = [];
 
   constructor(
@@ -54,6 +56,7 @@ export class FormRenderer {
     this.destroy();
     this.inputs.clear();
     this.errorEls.clear();
+    this.lookups.clear();
     const form = parent.createDiv({ cls: "csvd-form" });
     form.toggleClass("is-layout-mode", this.host.layoutMode);
     const { db } = this.ctx;
@@ -162,6 +165,16 @@ export class FormRenderer {
       setIcon(help, "info");
     }
 
+    if (field.type === "lookup") {
+      // Computed from the linked record: shown, never edited.
+      const box = cell.createDiv({ cls: "csvd-input csvd-readonly csvd-lookup-input" });
+      this.lookups.set(field, box);
+      this.paintLookup(field, box);
+      if (field.description && !this.host.layoutMode)
+        cell.createDiv({ cls: "csvd-description", text: field.description });
+      return;
+    }
+
     const error = cell.createDiv({ cls: "csvd-error" });
     const showError = (msg: string | null) => {
       error.setText(msg ?? "");
@@ -178,13 +191,27 @@ export class FormRenderer {
         // Show problems while typing only once there was one (less noise).
         if (cell.hasClass("has-error")) showError(this.host.check(field.key, v));
       },
-      onCommit: (v) => showError(this.host.edit(field.key, v)),
+      onCommit: (v) => {
+        showError(this.host.edit(field.key, v));
+        if (field.type === "relation") this.refreshLookups();
+      },
     });
     cell.appendChild(error);
     if (field.description && !this.host.layoutMode)
       cell.createDiv({ cls: "csvd-description", text: field.description });
     showError(this.host.errors[field.key] ?? null);
     this.inputs.set(field.key, input);
+  }
+
+  private paintLookup(field: FieldSchema, box: HTMLElement): void {
+    box.empty();
+    if (!renderLookup(this.ctx, box, field, this.host.values()))
+      box.createSpan({ cls: "csvd-muted", text: "—" });
+  }
+
+  /** Lookups follow a changed relation (draft or saved). */
+  private refreshLookups(): void {
+    for (const [field, box] of this.lookups) this.paintLookup(field, box);
   }
 
   private renderFieldTools(cell: HTMLElement, field: FieldSchema, width: number): void {
@@ -335,6 +362,7 @@ export class FormRenderer {
   setValues(values: string[]): void {
     const { db } = this.ctx;
     for (const [key, input] of this.inputs) input.setValue(values[db.col(key)] ?? "");
+    this.refreshLookups();
   }
 
   /** Shows errors from a failed save. */

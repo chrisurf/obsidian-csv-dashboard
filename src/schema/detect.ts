@@ -14,6 +14,7 @@ import {
   DatabaseSchema,
   FieldSchema,
   FieldType,
+  isVirtualField,
   LayoutSection,
   TYPE_INFO,
 } from "./types";
@@ -344,7 +345,12 @@ export function pickSpecialFields(schema: DatabaseSchema): void {
     const textual = f.filter((x) => x.type === "text");
     const hinted = textual.find((x) => TITLE_HINT.test(norm(x.key)));
     const first = f.find((x) => /^(firstname|vorname|givenname)$/.test(norm(x.key)));
-    schema.titleField = (hinted ?? first ?? textual[0] ?? f.find((x) => x.type !== "id"))?.key;
+    schema.titleField = (
+      hinted ??
+      first ??
+      textual[0] ??
+      f.find((x) => x.type !== "id" && !isVirtualField(x))
+    )?.key;
   }
   if (!schema.subtitleField) {
     schema.subtitleField = f.find(
@@ -361,7 +367,8 @@ export function pickSpecialFields(schema: DatabaseSchema): void {
 /**
  * Keeps a stored schema in step with the file: columns without a field are
  * detected, fields whose column is gone are dropped, the order follows the
- * file. Returns the new schema and whether anything changed.
+ * file. Virtual fields (lookups) have no column and are kept as they are.
+ * Returns the new schema and whether anything changed.
  */
 export function reconcileSchema(
   schema: DatabaseSchema,
@@ -372,7 +379,9 @@ export function reconcileSchema(
   // Keep the stored order (the field list order), drop fields whose column is
   // gone and append newly found columns at the end.
   const keys0 = new Set(header);
-  const kept = schema.fields.filter((f) => keys0.has(f.key));
+  const kept = schema.fields.filter((f) =>
+    isVirtualField(f) ? !keys0.has(f.key) : keys0.has(f.key),
+  );
   const known = new Set(kept.map((f) => f.key));
   const added = header.flatMap((key, i) =>
     known.has(key)
