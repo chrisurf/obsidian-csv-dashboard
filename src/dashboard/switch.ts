@@ -28,10 +28,15 @@ function setNoteChoice(leaf: WorkspaceLeaf, path: string, note: boolean): void {
   noteChoice.set(leaf, set);
 }
 
-/** Shows the file of `leaf` as a Markdown note (and keeps it that way in this leaf). */
-export async function showAsNote(leaf: WorkspaceLeaf, file: TFile): Promise<void> {
+/**
+ * Shows the file of `leaf` as a Markdown note (and keeps it that way in this
+ * leaf); `edit` opens it in the editor instead of the user's default mode.
+ */
+export async function showAsNote(leaf: WorkspaceLeaf, file: TFile, edit = false): Promise<void> {
   setNoteChoice(leaf, file.path, true);
-  await leaf.setViewState({ type: "markdown", state: { file: file.path }, active: true });
+  const state: Record<string, unknown> = { file: file.path };
+  if (edit) state.mode = "source";
+  await leaf.setViewState({ type: "markdown", state, active: true });
 }
 
 /** Shows the file of `leaf` as a dashboard. */

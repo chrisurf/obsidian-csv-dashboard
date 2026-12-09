@@ -17,6 +17,10 @@ export interface CsvDashboardSettings {
   currency: string;
   /** Display format of dates when a field has none. */
   dateDisplay: string;
+  /** Paths of databases marked as favorites (shown first in the overview). */
+  favoriteDatabases: string[];
+  /** Paths of dashboard notes marked as favorites. */
+  favoriteDashboards: string[];
 }
 
 export const DEFAULT_SETTINGS: CsvDashboardSettings = {
@@ -28,6 +32,8 @@ export const DEFAULT_SETTINGS: CsvDashboardSettings = {
   locale: "",
   currency: "EUR",
   dateDisplay: "D MMM YYYY",
+  favoriteDatabases: [],
+  favoriteDashboards: [],
 };
 
 /** Frontmatter property that marks a note as a dashboard. */
@@ -40,3 +46,7 @@ export function isDashboardValue(v: unknown): boolean {
 
 export const VIEW_TYPE_DATABASE = "csv-dashboard-database";
 export const VIEW_TYPE_DASHBOARD = "csv-dashboard-note";
+/** Overview of all databases in the vault (ribbon "Databases"). */
+export const VIEW_TYPE_DATABASES = "csv-dashboard-databases";
+/** Overview of all dashboard notes in the vault (ribbon "Dashboards"). */
+export const VIEW_TYPE_DASHBOARDS = "csv-dashboard-dashboards";
