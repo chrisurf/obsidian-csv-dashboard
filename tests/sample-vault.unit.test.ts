@@ -176,6 +176,18 @@ describe("Unit: sample vault", () => {
     expect(detectField("Amount", ["1 250,50", "980,00", "12,5"]).type).toBe("currency");
   });
 
+  it("computes the guide's or, period and anniversary filters", () => {
+    const n = (db: Database, where: string) => filterRows(db, where, { today }).length;
+    const loose = n(collabs, "Status = Posted or Status = In production and Paid = no");
+    const strict = n(collabs, "(Status = Posted or Status = In production) and Paid = no");
+    expect([loose, strict]).toEqual([11, 3]);
+    expect(n(brands, "Partner since anniversary in next 30 days")).toBe(0);
+    const next = filterRows(brands, "Partner since anniversary in next month", { today });
+    expect(next.map((r) => brands.get(r, "Brand"))).toEqual(["Little Green Grocer"]);
+    expect(n(messages, "Received in last 30 days")).toBe(7);
+    expect(n(messages, "Status is any of New, Waiting for reply")).toBe(6);
+  });
+
   it("reads the Home Library and computes its dashboard", () => {
     const lib = join(__dirname, "../test/vaults/sample/Home Library");
     const read = (f: string) => readFileSync(join(lib, f), "utf8");

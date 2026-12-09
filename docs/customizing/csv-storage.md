@@ -20,7 +20,7 @@ id,Brand,Logo,Contact person,Email,Phone,Category,Status
 1,Bloom Oat Drinks,media/bloom.svg,Hannah Brooks,hannah@bloom.example.com,+1 555 0110,Drinks,Active partner
 ```
 
-This line holds the whole configuration: field types and labels, formats, validation rules, visibility, the form layout, relations, the database's name and icon. Copy or sync _Brands.csv_, and the database comes with it — nothing to set up again.
+This line holds the whole configuration: field types and labels, formats, validation rules, visibility, the form layout, relations, a [pinned filter](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md#keep-a-filter), the database's name and icon. Copy or sync _Brands.csv_, and the database comes with it — nothing to set up again.
 
 We chose this format to be as harmless as plain text allows:
 

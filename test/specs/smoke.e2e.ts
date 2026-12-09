@@ -217,6 +217,56 @@ describe("CSV Dashboard smoke test", () => {
     await obsidian(`plugin.settings.autoSave = true; await plugin.saveSettings(); return true;`);
   });
 
+  it("filters by a column, in every mode, and pins the filter", async () => {
+    await open("Messages.csv", "table");
+    await browser.execute((sel: string) => {
+      const th = [...document.querySelectorAll<HTMLElement>(`${sel} th.csvd-th`)].find((el) =>
+        el.textContent?.includes("Status"),
+      );
+      th?.querySelector<HTMLElement>(".csvd-th-filter")?.click();
+    }, DB);
+    await browser.$(`${DB} .csvd-filter-pop`).waitForExist();
+    await browser.execute((sel: string) => {
+      const option = [...document.querySelectorAll<HTMLElement>(`${sel} .csvd-filter-option`)].find(
+        (el) => el.textContent?.includes("Waiting for reply"),
+      );
+      option?.querySelector("input")?.click();
+    }, DB);
+    await browser.pause(300);
+    await expect(browser.$(`${DB} .csvd-filterbar-count`)).toHaveText("2 of 14 records");
+    expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(2);
+    await shot("table-filter");
+    await browser.$(`${DB} .csvd-filter-pop .mod-cta`).click();
+    await browser.$(`${DB} .csvd-switch-btn[aria-label="Card view"]`).click();
+    await browser.pause(300);
+    await expect(browser.$(`${DB} .csvd-nav-of`)).toHaveText("of 2");
+    await expect(browser.$(`${DB} .csvd-filterbar`)).toExist();
+
+    await browser.$(`${DB} .csvd-filterbar-btn`).click();
+    // Save now instead of waiting for Obsidian's delayed save.
+    await obsidian(`await app.workspace.activeLeaf.view.save(); return true;`);
+    await browser.pause(300);
+    const line: string = await obsidian(
+      `const f = app.vault.getAbstractFileByPath(args[0]); return (await app.vault.read(f)).split("\\n")[0];`,
+      `${FOLDER}/Messages.csv`,
+    );
+    const schema = JSON.parse(
+      Buffer.from(line.replace(/^#csv-dashboard:v1:/, ""), "base64url").toString("utf8"),
+    );
+    expect(schema.filter.items[0]).toMatchObject({ op: "any of", values: ["Waiting for reply"] });
+
+    // Opened again, the pinned filter applies at once.
+    await obsidian(`app.workspace.getLeaf(false).detach(); return true;`);
+    await open("Messages.csv", "table");
+    await expect(browser.$(`${DB} .csvd-filterbar-pinned`)).toExist();
+    await expect(browser.$(`${DB} .csvd-filterbar-count`)).toHaveText("2 of 14 records");
+    await browser.$(`${DB} .csvd-filterbar-btn`).click();
+    await browser.$(`${DB} .csvd-filterbar-clear`).click();
+    await browser.pause(300);
+    await expect(browser.$(`${DB} .csvd-filterbar`)).not.toExist();
+    expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(14);
+  });
+
   it("reloads when the file changes outside", async () => {
     await open("Packages.csv", "card", "2");
     await obsidian(

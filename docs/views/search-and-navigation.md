@@ -45,6 +45,8 @@ At the bottom of the card and form views:
 
 While you work on a new record, the number reads _New · 10 saved_.
 
+While a [filter](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md) is active, the navigator, the arrow keys and the search only go through the records that match; a small funnel next to the number reminds you.
+
 The **←** and **→** keys step through records too, as long as you aren't typing in a field. They don't work in the table, where you scroll instead.
 
 Each tab remembers its view and its record, so Obsidian reopens it where you left off.
@@ -56,6 +58,7 @@ At the top of every database, from left to right:
 - the database's **icon and name**, and the **number of records**,
 - the **view switch**: Card, Table, Form,
 - **Search** (Ctrl/Cmd+F),
+- **Filter** — pick a field to filter by; a number on it shows how many filters are active (see [Filter records](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md)),
 - **Edit form layout** (only in the form view),
 - **Configure fields**,
 - **+** to add a new record.

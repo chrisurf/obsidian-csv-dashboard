@@ -41,6 +41,7 @@ Browse, edit and find records as cards, in a table or in a form.
 
 - [Card view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md) — One record as a clean profile, with images, media and linked records.
 - [Table view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table.md) — All records at a glance: sort, edit cells in place and manage rows.
+- [Filter records](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md) — Show only the records you need, in every view, and pin a filter to keep it.
 - [Form view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md) — Enter and edit one record, with validation and automatic saving.
 - [Form layout](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form-layout.md) — Arrange fields in sections, set widths and hide what you don't need.
 - [Search and navigation](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/search-and-navigation.md) — Find records across all fields and step through them.
