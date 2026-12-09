@@ -497,3 +497,52 @@
   color: var(--text-muted);
   --icon-size: 16px;
 }
+
+/* --- What's new ------------------------------------------------------------ */
+
+.csvd-whats-new-modal {
+  max-width: 640px;
+}
+
+.csvd-whats-new-hero {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-m);
+  margin-bottom: var(--size-4-3);
+}
+
+.csvd-whats-new-support {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--size-4-3);
+}
+
+.csvd-whats-new-coffee {
+  height: 44px;
+  width: auto;
+  border-radius: var(--radius-s);
+}
+
+.csvd-whats-new-body {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.csvd-whats-new-body h2 {
+  margin-top: 1em;
+  font-size: var(--h3-size);
+}
+
+.csvd-whats-new-body h2:first-child {
+  margin-top: 0;
+}
+
+.csvd-whats-new-actions {
+  flex-wrap: wrap;
+}
+
+.csvd-whats-new-actions .setting-item-control {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

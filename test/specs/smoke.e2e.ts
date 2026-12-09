@@ -56,6 +56,32 @@ describe("CSV Dashboard smoke test", () => {
     await browser.reloadObsidian({ vault: "test/vaults/sample" });
   });
 
+  it("greets a new install with what's new", async () => {
+    const modal = browser.$(".csvd-whats-new-modal");
+    await modal.waitForExist({ timeout: 10000 });
+    const info: { title: string; version: string; seen: string; links: number } = await obsidian(`
+      const m = document.querySelector(".csvd-whats-new-modal");
+      return {
+        title: m.querySelector(".modal-title").textContent,
+        version: plugin.manifest.version,
+        seen: plugin.settings.lastWhatsNewVersion,
+        links: m.querySelectorAll(".csvd-whats-new-body a").length,
+      };
+    `);
+    expect(info.title).toBe(`What's new in CSV Dashboard ${info.version}`);
+    expect(info.seen).toBe(info.version);
+    expect(info.links).toBeGreaterThan(3);
+    await shot("whats-new");
+    // "Open databases" opens the overview and closes the note.
+    await obsidian(`
+      [...document.querySelectorAll(".csvd-whats-new-modal button")]
+        .find((b) => b.textContent === "Open databases").click();
+      return true;
+    `);
+    await browser.$(".csvd-catalog-view").waitForExist();
+    expect(await modal.isExisting()).toBe(false);
+  });
+
   it("shows CSV files in the explorer", async () => {
     const files: string[] = await obsidian(
       `return app.vault.getFiles().filter(f => f.extension === "csv").map(f => f.name).sort();`,

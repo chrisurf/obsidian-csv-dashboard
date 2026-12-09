@@ -16,9 +16,12 @@ import {
   CatalogKind,
   csvFolders,
   FolderSuggestModal,
+  openCatalog,
   registerCatalogs,
 } from "./browser";
 import { toggleInList } from "./browser/catalog";
+import { shouldShowWhatsNew } from "./whatsNew/whatsNew";
+import { WhatsNewModal } from "./whatsNew/WhatsNewModal";
 import { openSchemaEditor } from "./schemaEditor";
 import { FormatContext } from "./schema/format";
 import { ViewMode } from "./schema/types";
@@ -73,6 +76,7 @@ export default class CsvDashboardPlugin extends Plugin {
 
     this.app.workspace.onLayoutReady(() => {
       if (this.settings.autoStoreSchemaInAllFiles) void this.storeSchemaInAllFiles();
+      this.maybeShowWhatsNew();
     });
   }
 
@@ -182,9 +186,32 @@ export default class CsvDashboardPlugin extends Plugin {
     await openSchemaEditor(this, file);
   }
 
+  // --- What's new -----------------------------------------------------------
+
+  showWhatsNew(): void {
+    new WhatsNewModal(this.app, this.manifest.version, {
+      databases: () => void openCatalog(this, "database"),
+      dashboards: () => void openCatalog(this, "dashboard"),
+    }).open();
+  }
+
+  /** Shows "What's new" once after an install or an update. */
+  private maybeShowWhatsNew(): void {
+    const current = this.manifest.version;
+    if (!shouldShowWhatsNew(current, this.settings.lastWhatsNewVersion)) return;
+    this.settings.lastWhatsNewVersion = current;
+    void this.saveData(this.settings);
+    this.showWhatsNew();
+  }
+
   // --- Commands and menus ----------------------------------------------------
 
   private registerCommands(): void {
+    this.addCommand({
+      id: "show-whats-new",
+      name: "Show what's new",
+      callback: () => this.showWhatsNew(),
+    });
     this.addCommand({
       id: "new-database",
       name: "Create new database",

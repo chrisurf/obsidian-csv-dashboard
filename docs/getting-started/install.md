@@ -32,6 +32,8 @@ If you build the plugin from the source code, `make install VAULT=~/path/to/vaul
 - **CSV files get a menu.** Right-click one (long-press on a phone) for _Open as cards_, _Open as table_, _Open as form_, _Configure fields_, _Create dashboard_ and _Export clean CSV_.
 - **Folders get a "New database" item** in their right-click menu. Folders that hold CSV files also get _Create dashboard_.
 - **Notes with `csv-dashboard: true`** in their properties open as dashboards. You can turn this off in [Settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md).
+- **Two icons in the ribbon** on the left open the overviews of all your [databases and dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/overviews.md).
+- **A "What's new" note** greets you after installing and after each update, with the latest features and links into this guide. Open it again any time with the command _Show what's new_.
 - **New commands** appear in the command palette, all starting with _CSV Dashboard_. See [Commands and shortcuts](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/commands.md).
 
 Nothing in your vault is changed just by installing. CSV Dashboard only writes to a CSV file when you save a record or its configuration (see [Your data stays a CSV](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/csv-storage.md)).

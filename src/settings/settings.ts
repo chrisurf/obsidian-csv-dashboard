@@ -21,6 +21,8 @@ export interface CsvDashboardSettings {
   favoriteDatabases: string[];
   /** Paths of dashboard notes marked as favorites. */
   favoriteDashboards: string[];
+  /** Last version whose "What's new" note was shown. */
+  lastWhatsNewVersion: string;
 }
 
 export const DEFAULT_SETTINGS: CsvDashboardSettings = {
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: CsvDashboardSettings = {
   dateDisplay: "D MMM YYYY",
   favoriteDatabases: [],
   favoriteDashboards: [],
+  lastWhatsNewVersion: "",
 };
 
 /** Frontmatter property that marks a note as a dashboard. */

@@ -179,6 +179,15 @@ table columns), `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
   are paths in the plugin settings (a personal preference, not database
   configuration).
 
+### What's new (`src/whatsNew/`)
+
+`whatsNew.ts` — **pure**: the curated Markdown (`WHATS_NEW`, newest first,
+links into the guide) and `shouldShowWhatsNew` (once per version, after an
+install or an update; `lastWhatsNewVersion` in the settings).
+`WhatsNewModal.ts` shows it, with buttons to the overviews; the command
+_Show what's new_ opens it again. Update `WHATS_NEW` with every release that
+brings something worth knowing.
+
 ### Settings (`src/settings/`)
 
 `settings.ts` (interface, defaults, view-type ids, `csv-dashboard: true`
@@ -240,7 +249,8 @@ scripts/                    # guide.ts (User Guide), hero.py (README hero image)
 - **Sentence case** for headings, setting names and UI text.
 - **Made-up data only** — samples, tests, screenshots and docs use
   fictitious names and `example.com` addresses.
-- New user-facing behaviour is reflected in the **User Guide** (`docs/`) and,
+- New user-facing behaviour is reflected in the **User Guide** (`docs/`),
+  when notable in the **What's new** note (`src/whatsNew/whatsNew.ts`) and,
   when it changes what the plugin is about, the **README**.
 
 ---

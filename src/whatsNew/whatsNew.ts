@@ -1,0 +1,77 @@
+/**
+ * "What's new": a note shown once after a fresh install or an update, so new
+ * users find their way in and long-time users discover what was added. The
+ * text and the version check are pure — no Obsidian dependency — so they are
+ * unit tested; `WhatsNewModal.ts` shows them.
+ *
+ * Update `WHATS_NEW` when a release brings something worth knowing: newest
+ * first, plain words, made-up examples from the sample vault.
+ */
+
+const REPO = "https://github.com/chrisurf/obsidian-csv-dashboard";
+const GUIDE = `${REPO}/blob/main/docs`;
+
+/** The README hero, loaded remotely; the modal hides it when offline. */
+export const HERO_IMAGE_URL =
+  "https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/assets/hero.png";
+
+/** "Buy me a coffee": the one place the plugin asks for optional support. */
+export const BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/chrisurf";
+export const BUY_ME_A_COFFEE_IMAGE_URL =
+  "https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/assets/buymeacoffee.png";
+
+/** The User Guide, linked at the end of the note. */
+export const GUIDE_URL = `${GUIDE}/README.md`;
+
+/** Markdown shown in the modal: the newest changes first, then the basics. */
+export const WHATS_NEW = `## ⭐ All your databases and dashboards in one place
+
+Two new icons in the ribbon on the left open an overview of **every database** and **every dashboard** in your vault.
+
+- 🗂️ **Tiles or a table** — switch with one click. Group by folder, or see everything side by side.
+- 🔎 **Search with suggestions**, a folder filter and sorting by name, folder, last change or size.
+- ⭐ **Favorites** — star what you use most; it always stays on top.
+- ✏️ **One click to work** — open a database as cards, table or form, configure its fields, or open and edit a dashboard.
+
+[More about the overviews](${GUIDE}/getting-started/overviews.md)
+
+## 🔍 Filter your tables
+
+- 🧲 **A filter on every column** — pick values from a list, or type with suggestions. Combine filters with **and** or **or**.
+- 📌 **Pin a filter** and it stays: the card and the form then step only through the matching records.
+- 🗃️ **Table views** — save your own sets of columns, filter and sort, like _Open deals_ or _Reading list_, and switch between them.
+
+[Filter records](${GUIDE}/views/filters.md) · [Table views](${GUIDE}/views/table-views.md)
+
+## 📊 Dashboards you can click
+
+- 👆 **Click a bar or a value** and the whole dashboard follows — also lists of linked databases: click a country in _Authors_ and the _Books_ list shows their books.
+- 🔘 **Filter buttons** — the new \`[!filter]\` widget shows the values of a field as buttons, with a filter that is already on when you open the dashboard.
+- 📅 **Smarter conditions** — \`or\`, brackets and dates like _this month_ or _last 30 days_, birthdays with \`anniversary in next 7 days\`, and placeholders like \`{this month}\`.
+
+[Clickable filters](${GUIDE}/dashboards/clickable-filters.md) · [Widget reference](${GUIDE}/dashboards/widgets.md)
+
+## 🔗 Keep every value in one place
+
+- 🧩 **Lookup fields** show a value of the linked record — the author's country right on the book — without copying it. Filter, group and count by them too.
+- 🌍 **Relations across folders** — link to a database anywhere in your vault. Set it up once in **Configure fields**.
+- ➕ **New linked record from the form** — create the brand or author right where you need it, without leaving the record.
+- 👁️ **Sections that appear when they apply** — show the _Loan_ section only when a book is _Lent out_.
+- 🎂 **Dates without a year** — enter \`--12-24\` for a birthday when you don't know the year.
+
+[Relations and lookups](${GUIDE}/fields/relations.md) · [Form layout](${GUIDE}/views/form-layout.md)
+
+## ✨ CSV Dashboard at a glance
+
+Every CSV file opens as a small database — as **cards**, a **table** or a **form**, with field types, validation and links between databases. A note with \`csv-dashboard: true\` becomes a **dashboard** of tiles, numbers, charts and lists. Your data stays a plain CSV, on desktop and mobile.
+
+New here? Try the sample vault in the [User Guide](${GUIDE_URL}), or open the overview of your databases with the button below.`;
+
+/**
+ * Whether to show the note for the running version: whenever it differs
+ * from the last version the user has seen — after a fresh install (nothing
+ * seen yet) and after an update, but never twice for the same version.
+ */
+export function shouldShowWhatsNew(currentVersion: string, lastSeenVersion: string): boolean {
+  return currentVersion !== "" && currentVersion !== lastSeenVersion;
+}
