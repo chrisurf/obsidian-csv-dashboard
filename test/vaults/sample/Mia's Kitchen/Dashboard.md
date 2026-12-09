@@ -17,6 +17,11 @@ Brand deals, packages and messages of a (made-up) food creator — all in one pl
 
 ## This year
 
+> [!filter] Brand category
+>
+> - source: [[Brands.csv]]
+> - field: Category
+
 > [!metric] Earned in 2026
 >
 > - source: [[Collaborations.csv]]

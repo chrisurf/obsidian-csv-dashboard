@@ -134,12 +134,18 @@ stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
 ### Dashboards (`src/dashboard/`)
 
 - `parse.ts` — **pure**: frontmatter, database table → tiles, callouts →
-  widgets (`metric`, `chart`, `list`, `progress`), Markdown in between.
+  widgets (`metric`, `chart`, `list`, `progress`, `filter`), Markdown in between.
 - `aggregate.ts` — **pure**: values (`count`, `sum/avg/min/max/unique(F)`),
   `where` filters (parsed by `data/filter.ts`: `and`/`or`, brackets, lists,
   dynamic dates), grouping, top records, goals.
 - `crossFilter.ts` — **pure**: clickable filters on a dashboard (click a
   chart bar or chip; same field OR, different fields AND).
+- `linkedFilter.ts` — **pure**: clickable filters along relations, one hop
+  (forward: the widget's relation points to the filtered database; backward:
+  the filtered database points to the widget's; forward wins). The view
+  passes relation targets resolved by the store, so other folders work.
+- `filterWidget.ts` — **pure**: the `[!filter]` widget — values with
+  counts, `default:` start filters (set once per opening), `multiple: no`.
 - `template.ts` — **pure**: the starter dashboard Markdown.
 - `DashboardView.ts` — renders blocks, updates on store events; header
   action "Open as note".
@@ -178,7 +184,7 @@ src/
 ├── views/                  # DatabaseView + card/table/form renderers
 ├── ui/                     # inputs, display, media, pickers, search, navigator, modals
 ├── schemaEditor/           # field configurator (pure draft/apply + modal panes)
-├── dashboard/              # parse/aggregate/template/crossFilter (pure) + view, switch, modal
+├── dashboard/              # parse/aggregate/template/crossFilter/linkedFilter/filterWidget (pure) + view, switch, modal
 ├── browser/                # databases and dashboards overviews (catalog.ts pure)
 ├── settings/               # settings model and tab
 └── styles/                 # *.css joined into styles.css

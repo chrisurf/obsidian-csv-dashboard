@@ -177,3 +177,69 @@
     padding: var(--size-4-2);
   }
 }
+
+/* --- Filter widget ([!filter]) --------------------------------------------- */
+
+.csvd-widgets > .csvd-widget-filter {
+  grid-column: 1 / -1;
+}
+
+.csvd-filter-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-2-3);
+}
+
+.csvd-filter-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-2-3);
+  max-width: 100%;
+  height: auto;
+  padding: var(--size-2-2) var(--size-4-3);
+  border-radius: var(--radius-l);
+  font-size: var(--font-ui-small);
+  cursor: var(--cursor);
+}
+
+.csvd-filter-button.is-active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.csvd-filter-button.is-active:hover {
+  background: var(--interactive-accent-hover);
+}
+
+.csvd-filter-button.is-empty {
+  color: var(--text-faint);
+}
+
+.csvd-filter-button:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+.csvd-filter-button-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-filter-button-count {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
+
+.csvd-filter-button.is-active .csvd-filter-button-count {
+  color: var(--text-on-accent);
+}
+
+.csvd-filter-more {
+  color: var(--text-muted);
+}
+
+.is-mobile .csvd-filter-button {
+  min-height: 36px;
+}

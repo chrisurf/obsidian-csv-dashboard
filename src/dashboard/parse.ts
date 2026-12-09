@@ -15,7 +15,7 @@
 
 import { ViewMode } from "../schema/types";
 
-export const WIDGET_TYPES = ["metric", "chart", "list", "progress"] as const;
+export const WIDGET_TYPES = ["metric", "chart", "list", "progress", "filter"] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
 export interface DatabaseEntry {
