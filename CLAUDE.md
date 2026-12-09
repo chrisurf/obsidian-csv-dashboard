@@ -311,6 +311,15 @@ use-case-led entry that links into the guide.
   from them.
 - Style: short sentences, sentence-case headings, second person, bold UI
   names, italic command names, made-up examples.
+- **The guide is written in English** — every page, heading and example.
+- **GitHub wiki:** `.github/workflows/wiki.yml` publishes the guide to the
+  repository's wiki after every merge into `main` that touches `docs/`.
+  `scripts/wiki.ts` (`npm run docs:wiki -- <folder>`) turns each page into a
+  flat wiki page named after its title (`docs/README.md` → `Home`), points
+  links between guide pages at the wiki, drops the header menu and writes
+  `_Sidebar.md` and `_Footer.md`. `docs/` stays the only source — never edit
+  the wiki by hand. The wiki repository must exist once (create any page in
+  the Wiki tab) before the workflow can push.
 
 ### Testing conventions
 
@@ -354,8 +363,9 @@ manifest version) and creates the GitHub release with `main.js`,
   `. , ! ? ' " -`; versions in step; `README.md` and `LICENSE` present.
 - PR checks: `feature.yml` (format, lint with the scanner's rule set incl.
   `ui/sentence-case`, CSS lint, unit tests, guide check, release check, audit,
-  build), `lockfiles.yml` (npm lockfile in sync, no yarn/pnpm lockfile),
+  build, wiki pages), `lockfiles.yml` (npm lockfile in sync, no yarn/pnpm lockfile),
   `e2e.yml` (sandboxed Obsidian).
 - Submitting to the community directory is a one-time manual step at
   community.obsidian.md (sign in, link GitHub, "Add your plugin") after the
   first release exists.
+- `wiki.yml` publishes the User Guide to the GitHub wiki on pushes to `main`.

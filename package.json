@@ -15,6 +15,7 @@
     "docs:screenshots": "npm run build && wdio run ./wdio.guide.conf.mts",
     "docs:build": "tsx scripts/guide.ts && prettier --write docs README.md --log-level warn",
     "docs:check": "tsx scripts/guide.ts --check",
+    "docs:wiki": "tsx scripts/wiki.ts",
     "format": "prettier --write \"**/*.{ts,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,js,json,md}\"",
     "lint": "eslint src --fix",
