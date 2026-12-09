@@ -103,7 +103,8 @@ glue** (views, modals, settings, the store).
 `fieldInput.ts` (one input per type), `display.ts` (values as chips, links,
 stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
 `suggest.ts` (record and file pickers), `SearchBar.ts`, `RecordNavigator.ts`,
-`ConfirmModal.ts`, `NewDatabaseModal.ts` (templates).
+`ConfirmModal.ts`, `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
+("Show only when…" for a form section; the pure rules live in `schema/conditions.ts`).
 
 ### Field configurator (`src/schemaEditor/`)
 

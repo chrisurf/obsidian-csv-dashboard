@@ -6,6 +6,7 @@
 
 import { parseDate, STORAGE_DATE_FORMATS, STORAGE_DATETIME_FORMATS } from "./dates";
 import { mediaKind, linkTarget, parseNumber, splitList } from "./format";
+import { cleanRule } from "./conditions";
 import { EMAIL_RE } from "./validate";
 import {
   ALL_VISIBLE,
@@ -404,7 +405,7 @@ export function reconcileSchema(
 /**
  * Makes sure every field appears exactly once in the layout and nothing else
  * does. Missing fields are appended to the last section with their type's
- * default width.
+ * default width. Section conditions on fields that no longer exist are dropped.
  */
 export function normalizeLayout(schema: DatabaseSchema): {
   layout: DatabaseSchema["layout"];
@@ -413,15 +414,23 @@ export function normalizeLayout(schema: DatabaseSchema): {
   const keys = new Set(schema.fields.map((f) => f.key));
   const seen = new Set<string>();
   let changed = false;
-  const sections: LayoutSection[] = (schema.layout?.sections ?? []).map((s) => ({
-    ...s,
-    items: s.items.filter((it) => {
-      const ok = keys.has(it.key) && !seen.has(it.key);
-      if (ok) seen.add(it.key);
-      else changed = true;
-      return ok;
-    }),
-  }));
+  const sections: LayoutSection[] = (schema.layout?.sections ?? []).map((s) => {
+    const section: LayoutSection = {
+      ...s,
+      items: s.items.filter((it) => {
+        const ok = keys.has(it.key) && !seen.has(it.key);
+        if (ok) seen.add(it.key);
+        else changed = true;
+        return ok;
+      }),
+    };
+    // Conditions on fields that are gone are dropped; the section then shows.
+    const rule = cleanRule(s.showWhen, keys);
+    if (rule.changed) changed = true;
+    if (rule.rule) section.showWhen = rule.rule;
+    else delete section.showWhen;
+    return section;
+  });
   const missing = schema.fields.filter((f) => !seen.has(f.key));
   if (missing.length > 0) {
     changed = true;
