@@ -923,7 +923,7 @@ export class DatabaseView extends TextFileView {
         if (!target) return null;
         let map = this.titleMaps.get(target);
         if (!map) {
-          const rel = this.related.get(target);
+          const rel = this.relatedFor(target);
           if (!rel) return null;
           const fmt = this.plugin.formatContext();
           map = new Map();
