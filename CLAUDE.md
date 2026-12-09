@@ -57,15 +57,17 @@ glue** (views, modals, settings, the store).
 
 ### CSV and schema (`src/csv/`, `src/schema/`) — pure
 
-| File                 | Responsibility                                                                                                                                                                               |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `csv/csv.ts`         | RFC 4180 parse/serialize: quoting, multi-line cells, delimiter detection (`,` `;` tab `\|`), BOM and line endings kept.                                                                      |
-| `schema/types.ts`    | `FieldType`, `FieldSchema`, `DatabaseSchema`, layout types, `TYPE_INFO` (label, icon, default width), widths.                                                                                |
-| `schema/header.ts`   | Reads/writes the `#csv-dashboard:v1:` line (base64url JSON — no comma, semicolon or quote).                                                                                                  |
-| `schema/detect.ts`   | `detectSchema` (types from names + values, ID/title/subtitle/image, relations to sibling CSVs), `reconcileSchema` (keep a stored schema in step with the file's columns), `normalizeLayout`. |
-| `schema/dates.ts`    | Date/time parsing and formatting with storage and display formats.                                                                                                                           |
-| `schema/format.ts`   | Display values per type, number/currency/percent formatting, yes/no values, media kinds, sort values.                                                                                        |
-| `schema/validate.ts` | Per-type rules plus required, unique, min/max, pattern — plain-language messages.                                                                                                            |
+| File                   | Responsibility                                                                                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `csv/csv.ts`           | RFC 4180 parse/serialize: quoting, multi-line cells, delimiter detection (`,` `;` tab `\|`), BOM and line endings kept.                                                                      |
+| `schema/types.ts`      | `FieldType`, `FieldSchema`, `DatabaseSchema`, layout types, `TYPE_INFO` (label, icon, default width), widths.                                                                                |
+| `schema/header.ts`     | Reads/writes the `#csv-dashboard:v1:` line (base64url JSON — no comma, semicolon or quote).                                                                                                  |
+| `schema/detect.ts`     | `detectSchema` (types from names + values, ID/title/subtitle/image, relations to sibling CSVs), `reconcileSchema` (keep a stored schema in step with the file's columns), `normalizeLayout`. |
+| `schema/dates.ts`      | Date/time parsing and formatting with storage and display formats.                                                                                                                           |
+| `schema/format.ts`     | Display values per type, number/currency/percent formatting, yes/no values, media kinds, sort values.                                                                                        |
+| `schema/validate.ts`   | Per-type rules plus required, unique, min/max, pattern — plain-language messages.                                                                                                            |
+| `schema/conditions.ts` | Conditional form sections (`showWhen`): whether a section shows for a record, hidden fields, rule text, renames.                                                                             |
+| `schema/relations.ts`  | Relation targets: file name for the same folder, vault path across folders; rewriting them on renames.                                                                                       |
 
 ### Data (`src/data/`)
 
@@ -73,9 +75,17 @@ glue** (views, modals, settings, the store).
   `addRow/duplicateRow/deleteRow`, `nextId` (numbers, prefixed numbers, short
   random keys), `validateRecord`, search (accent-insensitive, every word must
   match), `serialize(withSchema)`.
+- `filter.ts` — **pure** record filter engine shared by the table and the
+  dashboards: conditions and AND/OR groups, typed comparisons, dynamic dates
+  (`this month`, `last N days`, `anniversary in …`) and the `where` parser.
+  `filterLabels.ts` — operators per field type and chip texts.
+- `lookup.ts` — **pure** lookup fields (values from the linked record; virtual,
+  never a CSV column). `newRecord.ts` — **pure** fields and prefill of the
+  "new linked record" form.
 - `store.ts` — Obsidian glue: loads and caches databases, saves them,
   finds CSV files, detects relations against sibling files in the same
-  folder, and emits change events so open views and dashboards update live.
+  folder, resolves cross-folder relations (and updates their targets on
+  renames) and emits change events so open views and dashboards update live.
 
 ### Views (`src/views/`)
 
@@ -96,7 +106,10 @@ glue** (views, modals, settings, the store).
   hidden tray, add/rename/reorder/remove sections). Container queries make it
   pair up / stack on narrow panes.
 - `context.ts` — `ViewContext` shared by the renderers (db, file, format
-  context, related lookups).
+  context, related lookups); `standaloneContext.ts` for forms outside a view.
+- `FilterPopover.ts` / `FilterBar.ts` — the column filter of the table and the
+  bar of active filters. A filter applies to every mode of the open database;
+  a pinned filter is stored as `schema.filter`.
 
 ### UI building blocks (`src/ui/`)
 
@@ -123,9 +136,10 @@ stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
 - `parse.ts` — **pure**: frontmatter, database table → tiles, callouts →
   widgets (`metric`, `chart`, `list`, `progress`), Markdown in between.
 - `aggregate.ts` — **pure**: values (`count`, `sum/avg/min/max/unique(F)`),
-  `where` filters (`= != > < >= <= contains`, `not contains`, `is empty`,
-  `is not empty`, joined by `and`; dates with `today ± N`), grouping, top
-  records, goals.
+  `where` filters (parsed by `data/filter.ts`: `and`/`or`, brackets, lists,
+  dynamic dates), grouping, top records, goals.
+- `crossFilter.ts` — **pure**: clickable filters on a dashboard (click a
+  chart bar or chip; same field OR, different fields AND).
 - `template.ts` — **pure**: the starter dashboard Markdown.
 - `DashboardView.ts` — renders blocks, updates on store events; header
   action "Open as note".
@@ -133,6 +147,17 @@ stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
   monkey-around patch of `setViewState`, remembers when the user chose the
   note; `index.ts` registers the view, the "Open as dashboard" action and the
   toggle command; `CreateDashboardModal.ts`.
+
+### Overviews (`src/browser/`)
+
+- `catalog.ts` — **pure**: search, suggestions, folder/favorites filters,
+  sorting, favorites-first grouping, favorites following renames, dashboard
+  summaries.
+- `CatalogView.ts` — shared `ItemView` (tiles / table, header tools);
+  `DatabasesView.ts` and `DashboardsView.ts` fill it; `index.ts` registers the
+  views, the ribbon icons, the commands and the rename tracking. Favorites
+  are paths in the plugin settings (a personal preference, not database
+  configuration).
 
 ### Settings (`src/settings/`)
 
@@ -153,7 +178,8 @@ src/
 ├── views/                  # DatabaseView + card/table/form renderers
 ├── ui/                     # inputs, display, media, pickers, search, navigator, modals
 ├── schemaEditor/           # field configurator (pure draft/apply + modal panes)
-├── dashboard/              # parse/aggregate/template (pure) + view, switch, modal
+├── dashboard/              # parse/aggregate/template/crossFilter (pure) + view, switch, modal
+├── browser/                # databases and dashboards overviews (catalog.ts pure)
 ├── settings/               # settings model and tab
 └── styles/                 # *.css joined into styles.css
 tests/                      # Jest unit tests, mocks/obsidian.ts
