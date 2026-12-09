@@ -638,3 +638,29 @@
 .is-mobile .csvd-dashboard-view {
   padding-bottom: 120px;
 }
+
+/* --- Saved views on widgets and tiles -------------------------------------- */
+
+.csvd-widget-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-1);
+  margin-left: auto;
+}
+
+.csvd-widget-head-actions .csvd-widget-head-action.clickable-icon {
+  margin: 0;
+}
+
+.csvd-widget-head-action.clickable-icon:hover {
+  color: var(--text-accent);
+}
+
+.is-mobile .csvd-widget-head-actions .csvd-widget-head-action.clickable-icon {
+  padding: var(--size-2-3);
+}
+
+.csvd-view-missing {
+  color: var(--text-faint);
+  font-style: italic;
+}

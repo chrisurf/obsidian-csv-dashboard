@@ -22,13 +22,13 @@ The examples on this page use the databases of the [sample vault](https://github
 
 ## Writing a widget
 
-- **The type** is `metric`, `chart`, `list`, `progress` or `filter`. Upper and lower case don't matter. A `+` or `-` after the brackets (`> [!list]-`) is allowed and ignored.
+- **The type** is `metric`, `chart`, `list`, `progress`, `filter`, `segment` or `segments`. Upper and lower case don't matter. A `+` or `-` after the brackets (`> [!list]-`) is allowed and ignored.
 - **The title** follows the brackets. Leave it out and the widget shows the database's name.
 - **Settings** are written as `name: value`, one per line. The dash in front is optional. Setting names don't care about upper and lower case.
 - **Settings you don't need** can be left out. Every setting has a sensible default.
 - **Unknown settings** are ignored.
 
-Every widget needs a **source**: a link to the CSV file it reads.
+Every widget needs a **source**: a link to the CSV file it reads. Only `[!segments]` can do without one.
 
 | How you write it                       | Works                                           |
 | -------------------------------------- | ----------------------------------------------- |
@@ -41,12 +41,35 @@ A link is looked up next to the dashboard first, then from the root of the vault
 
 These settings work on every widget:
 
-| Setting  | What it does                                                                                                                                          |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source` | The CSV file to read. Needed.                                                                                                                         |
-| `where`  | Which records to include (see [Filters](#filters)).                                                                                                   |
-| `icon`   | A [Lucide](https://lucide.dev/icons/) icon next to the title, such as `wallet` or `mail`.                                                             |
-| `filter` | `off` keeps the widget out of [clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md). |
+| Setting   | What it does                                                                                                                                                                                                                |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`  | The CSV file to read. Needed.                                                                                                                                                                                               |
+| `where`   | Which records to include (see [Filters](#filters)).                                                                                                                                                                         |
+| `icon`    | A [Lucide](https://lucide.dev/icons/) icon next to the title, such as `wallet` or `mail`.                                                                                                                                   |
+| `filter`  | `off` keeps the widget out of [clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md).                                                                       |
+| `segment` | A [segment](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) of the source to open, such as `Open deals` (see [Open a segment](#open-a-segment)). The older name `view` still works. |
+
+### Open a segment
+
+A `metric`, `chart`, `list` or `progress` widget can name a [segment](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) of its database — a saved part of it, with its own filter, columns and sort. Clicking the widget then opens the database **with that segment** instead of all records. To show the segment itself as a tile, use [`[!segment]`](#segment--one-segment).
+
+```markdown
+> [!metric] Open deals
+>
+> - source: [[Collaborations.csv]]
+> - value: count
+> - where: Status is any of Requested, Confirmed, In production
+> - segment: Open deals
+```
+
+- **Four buttons** appear next to the widget's title: **Open as cards**, **Open as table**, **Open in the group form** and **+** for a new record. Their tooltips name the segment, such as _Open “Open deals” as cards_.
+- **In the cards and the form** the segment's filter stays on: the navigator and the arrow keys step only through its records, such as _1 of 7_ with a small funnel.
+- **The form and + open the group form.** The form keeps to the segment's records, and **+** starts a record that already belongs to the group — _Status_ is _Requested_ for _Open deals_. See [Add records in a group](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md#add-records-in-a-group) for what is filled in and how.
+- **The name** is the segment's name as you saved it; upper and lower case don't matter. The segment's id works too.
+- **`view:`** is the older name of the setting and still works: `view: Open deals` is the same as `segment: Open deals`.
+- **An unknown segment** — misspelled, renamed or deleted — shows _Unknown segment “…”_ under the widget. The widget still shows its value and opens all records.
+- **`where` and `segment` are separate.** `where` decides what the widget counts, `segment` what opens. Give them the same conditions when the number should match the records you see — or use [`[!segment]`](#segment--one-segment), which counts the segment's own records.
+- [Clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) don't change which segment opens.
 
 ## metric — one number
 
@@ -338,6 +361,70 @@ Start with a filter already on:
 ```
 
 The defaults are set each time you open the dashboard. **Clear all** in the filter bar removes them too, until you open the dashboard again. A default can name a linked record by its name, such as `default: Bloom Oat Drinks` on a _Brand_ field.
+
+## segment — one segment
+
+Shows one [segment](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) as a tile: how many records are in it, out of how many, with the segment's icon and color. Click the tile to open the database as a table with the segment selected. Put a segment on a dashboard in one step with **Add to dashboard…** in the [Segments overview](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/segments.md).
+
+```markdown
+> [!segment] Open deals
+>
+> - source: [[Collaborations.csv]]
+> - segment: Open deals
+```
+
+This shows a big _7_ with _of 16 records_ below — seven of Mia's sixteen collaborations are still open.
+
+| Setting       | What it does                                                                                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `segment`     | The segment's name (or id). Needed. `view` works too.                                                                                                |
+| `icon`        | A Lucide icon next to the title. Default: the segment's icon, else a funnel.                                                                         |
+| `color`       | An accent on the tile's edge and icon: `blue`, `green`, `orange`, `purple`, `red`, `yellow`, `cyan`, `pink` or `gray`. Default: the segment's color. |
+| `description` | `hide` leaves out the segment's description. Default: shown when the segment has one.                                                                |
+| `filter`      | `off` keeps the count out of [clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md). |
+
+- **The title** is the callout's title; without one, the segment's name.
+- **The filter is the segment's.** The count is exactly what the segment shows in the table. A `where` on this widget is ignored — change the segment's filter in the table instead, and the tile follows.
+- **Four buttons** next to the title open the segment as **cards**, as a **table**, in its **group form**, or start a new record in it with **+** — the same as on [any widget with a segment](#open-a-segment).
+- **Clickable filters** narrow the count like they narrow a number: click _Drinks_ in a brand chart and the tile counts only the open deals with a drinks brand. The buttons still open the whole segment.
+- **Lookups** work in the segment's filter, such as _Brand category is Drinks_.
+- **An unknown segment** — or no `segment:` at all — shows an error in place of the tile, such as _Unknown segment “Old deals” in Collaborations_.
+
+## segments — all segments
+
+Shows the segments of a database as a grid of small tiles, each with its icon, its name, _7 of 16 records_ and the buttons to open it. The widget spans the full width of the dashboard. It is the dashboard's counterpart of the [Segments overview](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/segments.md).
+
+```markdown
+> [!segments] Deals
+>
+> - source: [[Collaborations.csv]]
+```
+
+| Setting       | What it does                                                                                             |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| `source`      | The database whose segments to show. Without it: the **pinned** segments of every database in the vault. |
+| `only`        | Only these segments, separated by commas, in this order.                                                 |
+| `exclude`     | Leave these segments out, separated by commas.                                                           |
+| `limit`       | At most this many tiles.                                                                                 |
+| `sort`        | `name` (default) or `count`, the biggest first. Pinned segments always come first.                       |
+| `description` | `show` adds each segment's description to its tile. Default: hidden, to keep the tiles small.            |
+| `icon`        | A Lucide icon next to the title. Default: a funnel.                                                      |
+| `filter`      | `off` keeps the counts out of clickable filters.                                                         |
+
+- **The title** is the callout's title; without one, the database's name — or _Pinned segments_ without a source.
+- **Without a source**, each tile names its database: _Collaborations · 7 of 16 records_. With `only`, the named segments come from all segments, pinned or not.
+- **A new segment shows up at once.** Save one in the table with **Save as new segment…** and every open dashboard with a `[!segments]` widget shows it, without editing the note.
+- **Hover a tile** to see the segment's filter in words, such as _Status is Requested_.
+- **No segments yet?** The widget says so, and how to save one.
+
+Pinned segments of every database, the biggest first:
+
+```markdown
+> [!segments] My segments
+>
+> - sort: count
+> - limit: 6
+```
 
 ## Values
 

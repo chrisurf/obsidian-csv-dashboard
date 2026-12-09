@@ -27,6 +27,11 @@
           "file": "overviews.md",
           "title": "Databases and dashboards overviews",
           "description": "Find every database and dashboard of your vault, star favorites and open them in one click."
+        },
+        {
+          "file": "segments.md",
+          "title": "Segments",
+          "description": "Saved parts of your databases, like Open deals, with their counts: open, add to and share them in one click."
         }
       ]
     },
@@ -48,7 +53,7 @@
         {
           "file": "table-views.md",
           "title": "Table views",
-          "description": "Save named views of the table, each with its own columns, filter and sort."
+          "description": "Make segments in the table: named parts of a database with their own columns, filter and sort."
         },
         {
           "file": "filters.md",

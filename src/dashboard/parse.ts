@@ -15,7 +15,15 @@
 
 import { ViewMode } from "../schema/types";
 
-export const WIDGET_TYPES = ["metric", "chart", "list", "progress", "filter"] as const;
+export const WIDGET_TYPES = [
+  "metric",
+  "chart",
+  "list",
+  "progress",
+  "filter",
+  "segment",
+  "segments",
+] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
 export interface DatabaseEntry {
@@ -26,6 +34,8 @@ export interface DatabaseEntry {
   openAs?: ViewMode;
   /** Lucide icon name. */
   icon?: string;
+  /** Name (or id) of a segment (saved view) the tile opens and counts ("Saved view" or "Segment" column). */
+  view?: string;
 }
 
 export interface DatabasesBlock {
@@ -228,9 +238,11 @@ export function baseName(target: string): string {
   return name.replace(/\.csv$/i, "");
 }
 
-function headerRole(cell: string): "name" | "file" | "open" | "icon" | null {
+function headerRole(cell: string): "name" | "file" | "open" | "icon" | "view" | null {
   const h = cell.toLowerCase().replace(/[*_`]/g, "").trim();
   if (/icon|symbol/.test(h)) return "icon";
+  // Before "open": "Saved view" would otherwise read as "Open as".
+  if (/saved\s*view|gespeicherte\s*ansicht|segment/.test(h)) return "view";
   if (/open|view|ansicht|mode/.test(h)) return "open";
   if (/file|source|csv|link|path|datei|quelle/.test(h)) return "file";
   if (/database|name|title|table|datenbank|titel/.test(h)) return "name";
@@ -264,6 +276,7 @@ function parseDatabaseTable(lines: string[]): DatabaseEntry[] | null {
   const nameCol = col("name");
   const openCol = col("open");
   const iconCol = col("icon");
+  const viewCol = col("view");
 
   const anyCsv = body.some((cells) => cells.some((c) => isCsvTarget(cellLink(c)?.target ?? "")));
   // A table counts when it links a CSV file, or when its header says it lists
@@ -292,6 +305,8 @@ function parseDatabaseTable(lines: string[]): DatabaseEntry[] | null {
     if (openAs) entry.openAs = openAs;
     const icon = iconCol >= 0 ? cleanIcon(cells[iconCol] ?? "") : undefined;
     if (icon) entry.icon = icon;
+    const view = viewCol >= 0 ? (cells[viewCol] ?? "").replace(/[*_`]/g, "").trim() : "";
+    if (view) entry.view = view;
     rows.push(entry);
   }
   return rows.length > 0 ? rows : null;

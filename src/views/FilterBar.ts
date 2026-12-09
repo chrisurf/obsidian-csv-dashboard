@@ -53,7 +53,7 @@ export function renderFilterBar(parent: HTMLElement, o: FilterBarOptions): void 
     tag.toggleClass("is-modified", !o.pinned);
     tag.setAttr(
       "aria-label",
-      o.pinned ? `Filter of the view “${o.view}”` : `Changed from the view “${o.view}”`,
+      o.pinned ? `Filter of the segment “${o.view}”` : `Changed from the segment “${o.view}”`,
     );
   } else if (o.pinned) lead.createSpan({ cls: "csvd-filterbar-pinned", text: "Pinned" });
 

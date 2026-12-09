@@ -160,6 +160,9 @@ table columns), `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
   passes relation targets resolved by the store, so other folders work.
 - `filterWidget.ts` — **pure**: the `[!filter]` widget — values with
   counts, `default:` start filters (set once per opening), `multiple: no`.
+- `segmentWidget.ts` — **pure**: the `[!segment]` / `[!segments]` widgets —
+  which segments show (pinned of all databases without `source`), icon,
+  color, description, texts and errors.
 - `template.ts` — **pure**: the starter dashboard Markdown.
 - `DashboardView.ts` — renders blocks, updates on store events; header
   action "Open as note".
@@ -178,6 +181,18 @@ table columns), `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
   views, the ribbon icons, the commands and the rename tracking. Favorites
   are paths in the plugin settings (a personal preference, not database
   configuration).
+- **Segments overview** (third ribbon icon, `layers`): `SegmentsView.ts`
+  fills the same `CatalogView` with every segment (`schema.views`) of every
+  database — grouped by database (custom `groupOf`) or folder, narrowed to
+  one database via the view state `only` (the "3 segments" link of a
+  database tile). `segmentCatalog.ts` — **pure**: favorite keys
+  `path#segmentId` (`favoriteSegments`, following renames/deletes), the
+  "Open segment…" switcher items, duplicate names. `segmentSource.ts`
+  counts segments with lookups and linked titles (`summarizeSegments`);
+  `segmentActions.ts` opens, renames, restyles, duplicates, pins, deletes
+  segments (through the store) and adds `[!segment]` snippets to
+  dashboards; `segmentModals.ts` (icon/color modal, pickers). Entries that
+  share a file carry a unique `key` and a `context` (database name).
 
 ### What's new (`src/whatsNew/`)
 

@@ -26,6 +26,7 @@ import {
   filterKeys,
   filterRecords,
   FilterOptions,
+  matchesDraft,
   sameFilter,
   setColumnCondition,
 } from "../data/filter";
@@ -38,7 +39,9 @@ import {
   deleteView,
   findView,
   isModified,
+  GroupPrefill,
   newViewId,
+  prefillFromView,
   saveView,
   TableViewState,
   viewNameProblem,
@@ -46,8 +49,9 @@ import {
 } from "../data/tableViews";
 import { folderOf } from "../schema/relations";
 import { createRecordInModal } from "../ui/NewRecordModal";
+import { askViewDefaults } from "../ui/ViewDefaultsModal";
 import type CsvDashboardPlugin from "../plugin";
-import { FormatContext } from "../schema/format";
+import { displayValue, FormatContext } from "../schema/format";
 import {
   FieldSchema,
   fieldLabel,
@@ -78,6 +82,13 @@ interface DatabaseViewState {
   prefill?: Record<string, string>;
   /** Id of the selected table view; "" for “All fields”. */
   view?: string;
+  /**
+   * Set when the view is asked for (from a dashboard), not restored: it is
+   * applied afresh, with its own filter, even when the tab already shows it.
+   */
+  resetView?: boolean;
+  /** The form is the selected view's group form. */
+  group?: boolean;
 }
 
 const MODES: { mode: ViewMode; icon: string; label: string }[] = [
@@ -108,6 +119,13 @@ export class DatabaseView extends TextFileView {
   private filter: RecordFilter | null = null;
   /** The selected saved table view; null for “All fields”. */
   private viewId: string | null = null;
+  /**
+   * Group form: the form keeps to the selected view's records, and new
+   * records start with the group's values (`prefillFromView`).
+   */
+  private group = false;
+  /** Fields of the group the user unlocked in the form. */
+  private unlocked = new Set<string>();
   /** Columns chosen since the view was selected; null = the view's own. */
   private columns: string[] | null = null;
   /** Rows matching the filter, computed on render; null without a filter. */
@@ -378,6 +396,7 @@ export class DatabaseView extends TextFileView {
     const state = super.getState();
     state.mode = this.mode;
     state.view = this.viewId ?? "";
+    state.group = this.group && !!this.viewId;
     if (this.db && this.db.size > 0) state.record = this.db.idOf(this.row);
     return state;
   }
@@ -390,6 +409,8 @@ export class DatabaseView extends TextFileView {
       newRecord: s.newRecord,
       prefill: s.prefill,
       view: typeof s.view === "string" ? s.view : undefined,
+      resetView: s.resetView === true,
+      group: s.group === true,
     };
     await super.setState(state, result);
     if (this.db) {
@@ -404,11 +425,17 @@ export class DatabaseView extends TextFileView {
     this.pending = null;
     if (p.mode) this.mode = p.mode;
     // The view this tab showed last time (only when it still exists).
-    if (p.view !== undefined && (p.view || null) !== this.viewId) {
+    if (p.view !== undefined && (p.resetView || (p.view || null) !== this.viewId)) {
       if (!p.view || findView(this.db.schema, p.view)) {
         this.applyView(p.view || null);
         this.keep.clear();
       }
+    }
+    // The group form belongs to the view it came with (or the one restored).
+    if (p.view !== undefined) {
+      const group = !!p.group && !!this.viewId;
+      if (group !== this.group) this.unlocked.clear();
+      this.group = group;
     }
     if (p.record) {
       const r = this.db.rowById(p.record);
@@ -418,7 +445,10 @@ export class DatabaseView extends TextFileView {
       this.draftIsNew = false;
       this.errors = {};
     }
-    if (p.newRecord) this.startNewRecord(p.prefill);
+    if (p.newRecord) {
+      if (this.group && !p.prefill) this.startGroupRecord();
+      else this.startNewRecord(p.prefill);
+    }
   }
 
   private clampRow(): void {
@@ -632,6 +662,7 @@ export class DatabaseView extends TextFileView {
       return;
     }
     const wrap = this.bodyEl.createDiv({ cls: "csvd-page" });
+    this.renderGroupBar(wrap);
     if (this.draftIsNew && this.draft && !this.layoutMode) {
       const banner = wrap.createDiv({ cls: "csvd-banner" });
       setIcon(banner.createSpan(), "sparkles");
@@ -655,6 +686,11 @@ export class DatabaseView extends TextFileView {
       },
       edit: (key, value) => this.editValue(key, value),
       check: (key, value) => this.checkValue(key, value),
+      locked: (key) => this.isLocked(key),
+      unlock: (key) => {
+        this.unlocked.add(key);
+        this.render();
+      },
       layoutChanged: () => {
         this.changed();
         this.render();
@@ -916,9 +952,107 @@ export class DatabaseView extends TextFileView {
   newRecord(): void {
     void (async () => {
       if (!(await this.leaveDraft())) return;
-      this.startNewRecord();
+      if (this.groupView()) this.startGroupRecord();
+      else this.startNewRecord();
       this.render();
     })();
+  }
+
+  // --- Group form ------------------------------------------------------------------
+
+  /** The view whose group form this is; null when the form is the normal one. */
+  private groupView(): TableView | null {
+    return this.group ? this.activeView() : null;
+  }
+
+  /** What a new record of the group starts with, and which fields make the group. */
+  private groupPrefill(): GroupPrefill | null {
+    const db = this.db;
+    const view = this.groupView();
+    if (!db || !view) return null;
+    const fmt = this.plugin.formatContext();
+    return prefillFromView(db.schema, view, {
+      // A linked record named by its title in the filter: its ID.
+      relationId: (field, value) => {
+        const target = field.relation?.target;
+        const rel = target ? this.relatedFor(target) : null;
+        if (!rel) return null;
+        if (rel.db.rowById(value) >= 0) return value;
+        const wanted = value.trim().toLowerCase();
+        for (let r = 0; r < rel.db.size; r++)
+          if (rel.db.title(r, fmt, field.relation?.displayField).trim().toLowerCase() === wanted)
+            return rel.db.idOf(r);
+        return null;
+      },
+    });
+  }
+
+  /** A new record of the group, filled in from it (a hint when nothing can be). */
+  private startGroupRecord(): void {
+    const prefill = this.groupPrefill();
+    this.startNewRecord(prefill?.values);
+    if (prefill && Object.keys(prefill.values).length === 0)
+      new Notice(
+        `“${this.groupView()?.name ?? ""}” doesn't say what a new record holds — it starts empty.`,
+      );
+  }
+
+  /** True when a field of the group is locked in the form. */
+  private isLocked(key: string): boolean {
+    if (!this.groupView() || this.unlocked.has(key)) return false;
+    return this.groupPrefill()?.locked.includes(key) ?? false;
+  }
+
+  /** Back to the normal form over all records. */
+  private leaveGroup(): void {
+    this.group = false;
+    this.unlocked.clear();
+    this.selectView(null);
+  }
+
+  /** The bar above the group form: its name, what it sets, a warning, ✕. */
+  private renderGroupBar(parent: HTMLElement): void {
+    const db = this.db;
+    const view = this.groupView();
+    if (!db || !view || this.layoutMode) return;
+    const prefill = this.groupPrefill();
+    const bar = parent.createDiv({ cls: "csvd-groupbar" });
+    const head = bar.createDiv({ cls: "csvd-groupbar-head" });
+    setIcon(head.createSpan({ cls: "csvd-groupbar-icon" }), "layers");
+    head.createSpan({ cls: "csvd-groupbar-label", text: "Group:" });
+    head.createSpan({ cls: "csvd-groupbar-name", text: view.name });
+    const leave = head.createEl("button", {
+      cls: "clickable-icon csvd-groupbar-leave",
+      attr: { type: "button", "aria-label": "Leave the group" },
+    });
+    setIcon(leave, "x");
+    leave.addEventListener("click", () => this.leaveGroup());
+
+    const set = Object.entries(prefill?.values ?? {});
+    if (set.length > 0) {
+      const chips = bar.createDiv({ cls: "csvd-groupbar-values" });
+      chips.createSpan({ cls: "csvd-groupbar-hint", text: "New records get" });
+      const fmt = this.plugin.formatContext();
+      for (const [key, value] of set) {
+        const f = db.field(key);
+        const shown = f ? displayValue(value, f, fmt) || value : value;
+        chips.createSpan({
+          cls: "csvd-groupbar-chip",
+          text: `${f ? fieldLabel(f) : key}: ${shown}`,
+        });
+      }
+    }
+    // A record that no longer fits the group's filter: say so (it is saved anyway).
+    const values = this.currentValues();
+    if (
+      view.filter &&
+      values.length &&
+      !matchesDraft(db, values, view.filter, this.filterOptions())
+    )
+      bar.createDiv({
+        cls: "csvd-groupbar-warning",
+        text: `This record no longer belongs to the group “${view.name}”.`,
+      });
   }
 
   private startNewRecord(prefill?: Record<string, string>): void {
@@ -1070,7 +1204,7 @@ export class DatabaseView extends TextFileView {
     if (pinned && !sameFilter(pinned, this.filter)) {
       menu.addItem((i) =>
         i
-          .setTitle(view ? "Restore the view's filter" : "Restore pinned filter")
+          .setTitle(view ? "Restore the segment's filter" : "Restore pinned filter")
           .setIcon(view ? "layers" : "pin")
           .onClick(() => this.setFilter(cleanFilter(pinned, filterKeys(db)))),
       );
@@ -1178,6 +1312,11 @@ export class DatabaseView extends TextFileView {
 
   private selectView(id: string | null): void {
     this.popover?.close();
+    // Another view ends the group form.
+    if (id !== this.viewId) {
+      this.group = false;
+      this.unlocked.clear();
+    }
     this.applyView(id);
     this.setFilter(this.filter);
     this.app.workspace.requestSaveLayout();
@@ -1204,6 +1343,7 @@ export class DatabaseView extends TextFileView {
       rename: () => void this.renameView(),
       remove: () => void this.removeView(),
       setDefault: (id) => this.setDefaultView(id),
+      editDefaults: () => void this.editViewDefaults(),
     });
   }
 
@@ -1225,10 +1365,10 @@ export class DatabaseView extends TextFileView {
     const db = this.db;
     if (!db) return;
     const name = await askName(this.app, {
-      title: "Save as new view",
-      label: "Name of the view",
+      title: "Save as new segment",
+      label: "Name of the segment",
       placeholder: "Open deals",
-      submit: "Save view",
+      submit: "Save segment",
       check: (n) => viewNameProblem(db.schema, n),
     });
     if (!name || this.db !== db) return;
@@ -1236,16 +1376,38 @@ export class DatabaseView extends TextFileView {
     saveView(db.schema, view);
     this.viewId = view.id;
     this.columns = null;
-    this.viewsChanged(`View “${view.name}” saved.`);
+    this.viewsChanged(`Segment “${view.name}” saved.`);
   }
 
   private updateView(): void {
     const db = this.db;
     const view = this.activeView();
     if (!db || !view) return;
-    saveView(db.schema, captureView(db.schema, view.id, view.name, this.tableState()));
+    const updated = captureView(db.schema, view.id, view.name, this.tableState());
+    // Updating keeps the segment's looks, pin and defaults.
+    const { defaults, icon, color, description, pinned } = view;
+    Object.assign(updated, {
+      ...(defaults ? { defaults: { ...defaults } } : {}),
+      ...(icon ? { icon } : {}),
+      ...(color ? { color } : {}),
+      ...(description ? { description } : {}),
+      ...(pinned ? { pinned } : {}),
+    });
+    saveView(db.schema, updated);
     this.columns = null;
-    this.viewsChanged(`View “${view.name}” updated.`);
+    this.viewsChanged(`Segment “${view.name}” updated.`);
+  }
+
+  /** The values new records of the selected view (its group) start with. */
+  private async editViewDefaults(): Promise<void> {
+    const db = this.db;
+    const view = this.activeView();
+    if (!db || !view) return;
+    const next = await askViewDefaults(this.app, db.schema, view.name, view.defaults ?? {});
+    if (!next || this.db !== db) return;
+    if (Object.keys(next).length) view.defaults = next;
+    else delete view.defaults;
+    this.viewsChanged(`Defaults of “${view.name}” saved.`);
   }
 
   private async renameView(): Promise<void> {
@@ -1253,15 +1415,15 @@ export class DatabaseView extends TextFileView {
     const view = this.activeView();
     if (!db || !view) return;
     const name = await askName(this.app, {
-      title: "Rename view",
-      label: "Name of the view",
+      title: "Rename segment",
+      label: "Name of the segment",
       value: view.name,
       submit: "Rename",
       check: (n) => viewNameProblem(db.schema, n, view.id),
     });
     if (!name || name === view.name || this.db !== db) return;
     view.name = name;
-    this.viewsChanged(`View renamed to “${name}”.`);
+    this.viewsChanged(`Segment renamed to “${name}”.`);
   }
 
   private async removeView(): Promise<void> {
@@ -1270,7 +1432,7 @@ export class DatabaseView extends TextFileView {
     if (!db || !view) return;
     const ok = await confirm(
       this.app,
-      `Delete the view “${view.name}”?`,
+      `Delete the segment “${view.name}”?`,
       "Its columns, filter and sort are forgotten. The records stay as they are.",
       [
         { id: "cancel", label: "Cancel" },
@@ -1281,7 +1443,7 @@ export class DatabaseView extends TextFileView {
     deleteView(db.schema, view.id);
     this.applyView(null);
     this.keep.clear();
-    this.viewsChanged(`View “${view.name}” deleted.`);
+    this.viewsChanged(`Segment “${view.name}” deleted.`);
   }
 
   private setDefaultView(id: string | null): void {

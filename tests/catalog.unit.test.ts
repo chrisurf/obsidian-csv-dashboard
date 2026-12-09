@@ -100,7 +100,12 @@ describe("Unit: catalog sorting and grouping", () => {
 describe("Unit: catalog suggestions", () => {
   test("names that start with the text come first, then folders", () => {
     const s = searchSuggestions(ENTRIES, "re");
-    expect(s[0]).toEqual({ kind: "entry", value: "Recipes", path: "Kitchen/Recipes.csv" });
+    expect(s[0]).toEqual({
+      kind: "entry",
+      value: "Recipes",
+      path: "Kitchen/Recipes.csv",
+      key: "Kitchen/Recipes.csv",
+    });
     expect(searchSuggestions(ENTRIES, "kitch")).toEqual([{ kind: "folder", value: "Kitchen" }]);
   });
 
@@ -174,5 +179,22 @@ describe("Unit: dashboard summary", () => {
       widgets: 0,
       sources: [],
     });
+  });
+});
+
+describe("Unit: pinned entries", () => {
+  test("come first whatever the sort and direction", () => {
+    const list = [
+      { path: "a.csv", name: "Alpha", mtime: 1, size: 9, favorite: false },
+      { path: "b.csv", name: "Beta", mtime: 2, size: 1, favorite: false, pinned: true },
+      { path: "c.csv", name: "Gamma", mtime: 3, size: 5, favorite: false },
+    ];
+    expect(sortEntries(list, "name").map((e) => e.name)).toEqual(["Beta", "Alpha", "Gamma"]);
+    expect(sortEntries(list, "name", "desc").map((e) => e.name)).toEqual([
+      "Beta",
+      "Gamma",
+      "Alpha",
+    ]);
+    expect(sortEntries(list, "size").map((e) => e.name)).toEqual(["Beta", "Alpha", "Gamma"]);
   });
 });

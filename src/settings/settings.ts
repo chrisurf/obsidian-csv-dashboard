@@ -21,6 +21,8 @@ export interface CsvDashboardSettings {
   favoriteDatabases: string[];
   /** Paths of dashboard notes marked as favorites. */
   favoriteDashboards: string[];
+  /** Segments marked as favorites, as `path#segmentId` (see `segmentKey`). */
+  favoriteSegments: string[];
   /** Last version whose "What's new" note was shown. */
   lastWhatsNewVersion: string;
 }
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: CsvDashboardSettings = {
   dateDisplay: "D MMM YYYY",
   favoriteDatabases: [],
   favoriteDashboards: [],
+  favoriteSegments: [],
   lastWhatsNewVersion: "",
 };
 
@@ -53,3 +56,5 @@ export const VIEW_TYPE_DASHBOARD = "csv-dashboard-note";
 export const VIEW_TYPE_DATABASES = "csv-dashboard-databases";
 /** Overview of all dashboard notes in the vault (ribbon "Dashboards"). */
 export const VIEW_TYPE_DASHBOARDS = "csv-dashboard-dashboards";
+/** Overview of all segments of all databases (ribbon "Segments"). */
+export const VIEW_TYPE_SEGMENTS = "csv-dashboard-segments";

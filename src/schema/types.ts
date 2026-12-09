@@ -191,6 +191,19 @@ export interface TableView {
   /** The active filter while the view is selected. */
   filter?: RecordFilter;
   sort?: TableSort;
+  /**
+   * Values a new record of this view starts with, by column key — on top of
+   * what the filter says (see `prefillFromView`).
+   */
+  defaults?: Record<string, string>;
+  /** Lucide icon of the segment (tiles, overview). */
+  icon?: string;
+  /** One of `CHOICE_COLORS`, for the segment's tile. */
+  color?: string;
+  /** One sentence about the segment. */
+  description?: string;
+  /** Shown first in the overview and on dashboards. */
+  pinned?: boolean;
 }
 
 export interface DatabaseSchema {

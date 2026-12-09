@@ -27,6 +27,8 @@ export interface TableViewBarHost {
   rename(): void;
   remove(): void;
   setDefault(id: string | null): void;
+  /** Edits the values new records of the selected view start with. */
+  editDefaults(): void;
 }
 
 export function renderTableViewBar(parent: HTMLElement, h: TableViewBarHost): void {
@@ -36,7 +38,7 @@ export function renderTableViewBar(parent: HTMLElement, h: TableViewBarHost): vo
     cls: "csvd-viewbar-picker",
     attr: {
       type: "button",
-      "aria-label": `Table view: ${name}${h.modified ? " (changed)" : ""}`,
+      "aria-label": `Segment: ${name}${h.modified ? " (changed)" : ""}`,
       "aria-haspopup": "menu",
     },
   });
@@ -49,7 +51,7 @@ export function renderTableViewBar(parent: HTMLElement, h: TableViewBarHost): vo
   if (h.modified) {
     const save = bar.createEl("button", {
       cls: "csvd-viewbar-save",
-      text: h.active ? "Update view" : "Save as view",
+      text: h.active ? "Update segment" : "Save as segment",
       attr: { type: "button" },
     });
     save.addEventListener("click", () => (h.active ? h.update() : h.saveAsNew()));
@@ -87,14 +89,14 @@ function viewMenu(anchor: HTMLElement, h: TableViewBarHost): void {
   menu.addSeparator();
   menu.addItem((i) =>
     i
-      .setTitle("Save as new view…")
+      .setTitle("Save as new segment…")
       .setIcon("plus")
       .onClick(() => h.saveAsNew()),
   );
   if (h.active && h.modified) {
     menu.addItem((i) =>
       i
-        .setTitle("Update this view")
+        .setTitle("Update this segment")
         .setIcon("save")
         .onClick(() => h.update()),
     );
@@ -117,7 +119,7 @@ function viewMenu(anchor: HTMLElement, h: TableViewBarHost): void {
   if (activeId !== h.defaultView) {
     menu.addItem((i) =>
       i
-        .setTitle("Open with this view")
+        .setTitle("Open with this segment")
         .setIcon("star")
         .onClick(() => h.setDefault(activeId ?? null)),
     );
@@ -126,12 +128,18 @@ function viewMenu(anchor: HTMLElement, h: TableViewBarHost): void {
     menu.addSeparator();
     menu.addItem((i) =>
       i
-        .setTitle("Rename view…")
+        .setTitle("Defaults for new records…")
+        .setIcon("list-plus")
+        .onClick(() => h.editDefaults()),
+    );
+    menu.addItem((i) =>
+      i
+        .setTitle("Rename segment…")
         .setIcon("pencil")
         .onClick(() => h.rename()),
     );
     menu.addItem((i) => {
-      i.setTitle("Delete view…")
+      i.setTitle("Delete segment…")
         .setIcon("trash-2")
         .onClick(() => h.remove());
       i.setWarning(true);

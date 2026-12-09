@@ -6,8 +6,25 @@
  * Pure — the database view keeps the current state and calls these helpers.
  */
 
-import { cleanFilter, cloneFilter, renameFilterKey, sameFilter } from "./filter";
-import { DatabaseSchema, FieldSchema, RecordFilter, TableSort, TableView } from "../schema/types";
+import {
+  cleanFilter,
+  cloneFilter,
+  conditions,
+  isGroup,
+  renameFilterKey,
+  sameFilter,
+} from "./filter";
+import { joinList, normalizeText, splitList } from "../schema/format";
+import {
+  DatabaseSchema,
+  FieldSchema,
+  FilterCondition,
+  FilterNode,
+  isVirtualField,
+  RecordFilter,
+  TableSort,
+  TableView,
+} from "../schema/types";
 
 /** What the table shows right now: columns in order, the active filter, the sort. */
 export interface TableViewState {
@@ -17,7 +34,7 @@ export interface TableViewState {
 }
 
 /** Name of the built-in view. */
-export const ALL_FIELDS = "All fields";
+export const ALL_FIELDS = "All records";
 
 /** Columns of the “All fields” view: fields shown in the table, in field order. */
 export function defaultColumns(schema: DatabaseSchema): string[] {
@@ -28,6 +45,130 @@ export function defaultColumns(schema: DatabaseSchema): string[] {
 export function findView(schema: DatabaseSchema, id: string | null | undefined): TableView | null {
   if (!id) return null;
   return schema.views?.find((v) => v.id === id) ?? null;
+}
+
+/**
+ * A saved view by its name (case and accents ignored) or its id — how a
+ * dashboard widget names one (`view: Open orders`). Null when there is none.
+ */
+export function findViewByName(
+  schema: DatabaseSchema,
+  name: string | null | undefined,
+): TableView | null {
+  const wanted = normalizeText((name ?? "").trim());
+  if (!wanted) return null;
+  const views = schema.views ?? [];
+  return (
+    views.find((v) => normalizeText(v.name.trim()) === wanted) ??
+    views.find((v) => v.id === (name ?? "").trim()) ??
+    null
+  );
+}
+
+/** What a new record of a group (a saved view) starts with. */
+export interface GroupPrefill {
+  /** Values by column key: the view's own defaults over what its filter says. */
+  values: Record<string, string>;
+  /** Keys set by the filter — the fields that make the group; locked in the form. */
+  locked: string[];
+  /** Conditions that can't fill in a value (comparisons, periods, lookups …). */
+  skipped: FilterCondition[];
+}
+
+export interface PrefillOptions {
+  /** The ID of a linked record named in a filter (by title or ID); null when unknown. */
+  relationId?: (field: FieldSchema, value: string) => string | null;
+}
+
+/**
+ * The values a new record of a group starts with, read from the view's
+ * filter as "a record like this", then the view's own `defaults` on top:
+ *
+ * - `=` on a column sets that value; `any of` and `contains` on a choice
+ *   the first value — added to what a multiple choice holds already;
+ * - a relation gets the linked record's ID (`relationId` maps a title);
+ * - of an `or` group, the first alternative that fills in anything counts;
+ * - comparisons, periods, `is empty` / `is not empty`, `!=`, placeholders,
+ *   lookups, IDs and read-only fields set nothing (`skipped`).
+ *
+ * Pure: the form and the dashboard both use it.
+ */
+export function prefillFromView(
+  schema: DatabaseSchema,
+  view: Pick<TableView, "filter" | "defaults"> | null | undefined,
+  opts: PrefillOptions = {},
+): GroupPrefill {
+  const values: Record<string, string> = {};
+  const skipped: FilterCondition[] = [];
+  const byKey = new Map(schema.fields.map((f) => [f.key, f]));
+
+  /** The value one condition sets, or null when it sets none. */
+  const valueOf = (c: FilterCondition): { field: FieldSchema; value: string } | null => {
+    const field = byKey.get(c.key);
+    if (!field || isVirtualField(field) || field.readonly || field.type === "id") return null;
+    const choice = field.type === "select" || field.type === "multiselect";
+    const relation = field.type === "relation";
+    const first = (c.values ?? []).find((v) => v.trim() !== "");
+    let raw: string | undefined;
+    if (c.op === "=") raw = c.value;
+    else if (c.op === "any of") raw = first;
+    else if (c.op === "contains" && (choice || relation)) raw = c.value ?? first;
+    let v = (raw ?? "").trim();
+    if (!v || /\{[^}]+\}/.test(v)) return null;
+    if (relation) v = opts.relationId?.(field, v) ?? v;
+    return { field, value: v };
+  };
+
+  /** Fills in `node` into `into`; true when it set anything. */
+  const fill = (
+    node: FilterNode,
+    into: Record<string, string>,
+    skip: FilterCondition[],
+  ): boolean => {
+    if (!isGroup(node)) {
+      const hit = valueOf(node);
+      if (!hit) {
+        skip.push(node);
+        return false;
+      }
+      const { field, value } = hit;
+      const several =
+        field.type === "multiselect" || (field.type === "relation" && !!field.relation?.multiple);
+      const before = into[field.key];
+      if (several && before) {
+        const list = splitList(before);
+        if (!list.some((x) => normalizeText(x) === normalizeText(value)))
+          into[field.key] = joinList([...list, value]);
+      } else if (before === undefined) into[field.key] = value;
+      return true;
+    }
+    if (node.join === "and") {
+      let any = false;
+      for (const item of node.items) any = fill(item, into, skip) || any;
+      return any;
+    }
+    // or: the first alternative that fills in something.
+    for (const item of node.items) {
+      const tryInto = { ...into };
+      const trySkip: FilterCondition[] = [];
+      if (fill(item, tryInto, trySkip)) {
+        Object.assign(into, tryInto);
+        skip.push(...trySkip);
+        return true;
+      }
+    }
+    skip.push(...conditions(node));
+    return false;
+  };
+
+  if (view?.filter) fill(view.filter, values, skipped);
+  const locked = Object.keys(values);
+  for (const [key, value] of Object.entries(view?.defaults ?? {})) {
+    const field = byKey.get(key);
+    if (!field || isVirtualField(field) || field.type === "id" || field.readonly) continue;
+    if (value.trim() !== "") values[key] = value;
+  }
+  return { values, locked, skipped };
 }
 
 /** The fields of a list of column keys, in that order (unknown keys skipped). */
@@ -135,7 +276,7 @@ export function viewNameProblem(
   const taken = (schema.views ?? []).some(
     (v) => v.id !== exceptId && v.name.trim().toLowerCase() === lower,
   );
-  return taken ? "A view with this name exists already." : null;
+  return taken ? "A segment with this name exists already." : null;
 }
 
 /** Adds (or replaces, by id) a view. */
@@ -160,6 +301,11 @@ export function renameInViews(schema: DatabaseSchema, from: string, to: string):
     v.columns = v.columns.map((k) => (k === from ? to : k));
     renameFilterKey(v.filter, from, to);
     if (v.sort?.key === from) v.sort.key = to;
+    if (v.defaults && from in v.defaults) {
+      const next: Record<string, string> = {};
+      for (const [k, val] of Object.entries(v.defaults)) next[k === from ? to : k] = val;
+      v.defaults = next;
+    }
   }
 }
 
@@ -195,6 +341,14 @@ export function cleanViews(schema: DatabaseSchema): {
     if (filter) view.filter = filter;
     if (v.sort && keys.includes(v.sort.key) && (v.sort.dir === "asc" || v.sort.dir === "desc"))
       view.sort = { key: v.sort.key, dir: v.sort.dir };
+    const defaults = cleanDefaults(schema, v.defaults);
+    if (defaults) view.defaults = defaults;
+    // What makes a saved view a segment: optional looks and a pin.
+    if (typeof v.icon === "string" && v.icon.trim()) view.icon = v.icon.trim();
+    if (typeof v.color === "string" && v.color.trim()) view.color = v.color.trim();
+    if (typeof v.description === "string" && v.description.trim())
+      view.description = v.description.trim();
+    if (v.pinned === true) view.pinned = true;
     views.push(view);
   }
   const defaultView =
@@ -215,4 +369,16 @@ export function normalizeViews(schema: DatabaseSchema): boolean {
   if (defaultView) schema.defaultView = defaultView;
   else delete schema.defaultView;
   return true;
+}
+
+/** Defaults on fields that can take a value (no lookups, IDs or unknown fields). */
+function cleanDefaults(schema: DatabaseSchema, raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    const f = schema.fields.find((x) => x.key === key);
+    if (!f || isVirtualField(f) || f.type === "id" || typeof value !== "string") continue;
+    if (value.trim() !== "") out[key] = value;
+  }
+  return Object.keys(out).length ? out : undefined;
 }

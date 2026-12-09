@@ -318,7 +318,7 @@ describe("CSV Dashboard smoke test", () => {
       );
 
     await open("Collaborations.csv", "table");
-    await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("All fields");
+    await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("All records");
     const all = (await columns()).length;
     expect(all).toBeGreaterThan(5);
 
@@ -360,7 +360,7 @@ describe("CSV Dashboard smoke test", () => {
     expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(2);
 
     // Save as “Open deals”.
-    await menuItem("Save as new view…");
+    await menuItem("Save as new segment…");
     await browser.$(".csvd-name-modal input").waitForExist();
     await browser.$(".csvd-name-modal input").setValue("Open deals");
     await browser.$(".csvd-name-modal .mod-cta").click();
@@ -371,7 +371,7 @@ describe("CSV Dashboard smoke test", () => {
     await shot("table-views");
 
     // All fields: every column, no filter.
-    await menuItem("All fields");
+    await menuItem("All records");
     expect((await columns()).length).toBe(all);
     await expect(browser.$(`${DB} .csvd-filterbar`)).not.toExist();
 
@@ -381,7 +381,7 @@ describe("CSV Dashboard smoke test", () => {
     expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(2);
 
     // The default view applies when the database opens again, and is in the file.
-    await menuItem("Open with this view");
+    await menuItem("Open with this segment");
     await obsidian(`await app.workspace.activeLeaf.view.save(); return true;`);
     await browser.pause(300);
     const line: string = await obsidian(
@@ -578,6 +578,429 @@ describe("CSV Dashboard smoke test", () => {
     `);
     expect(state.type).toBe("markdown");
     expect(state.mode).toBe("source");
+  });
+
+  it("opens a saved view from a dashboard widget", async () => {
+    // A saved view on the collaborations, and a dashboard whose widget names it.
+    const total: { confirmed: number; all: number } = await obsidian(
+      `
+      const f = app.vault.getAbstractFileByPath(args[0]);
+      const db = await plugin.store.load(f);
+      db.schema.views = [{
+        id: "vconfirmed",
+        name: "Confirmed deals",
+        columns: db.schema.fields.filter((x) => x.visible.table).map((x) => x.key),
+        filter: { join: "and", items: [{ key: "Status", op: "=", value: "Confirmed" }] },
+      }];
+      db.schemaStored = true;
+      await plugin.store.save(f, db);
+      await app.vault.create(args[1], [
+        "---", "csv-dashboard: true", "---",
+        "> [!metric] Confirmed",
+        "> - source: [[Collaborations.csv]]",
+        "> - value: count",
+        "> - where: Status = Confirmed",
+        "> - view: confirmed DEALS",
+        "",
+        "> [!metric] Lost view",
+        "> - source: [[Collaborations.csv]]",
+        "> - value: count",
+        "> - view: Nothing like this",
+        "",
+      ].join("\\n"));
+      const rows = db.column("Status");
+      return { confirmed: rows.filter((s) => s === "Confirmed").length, all: rows.length };
+    `,
+      `${FOLDER}/Collaborations.csv`,
+      `${FOLDER}/View dashboard.md`,
+    );
+    expect(total.confirmed).toBeGreaterThan(1);
+    await obsidian(
+      `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+      `${FOLDER}/View dashboard.md`,
+    );
+    await browser.$(".csvd-dashboard .csvd-widget-head-actions").waitForExist({ timeout: 10000 });
+    await expect(browser.$(".csvd-dashboard .csvd-view-missing")).toHaveText(
+      "Unknown segment “Nothing like this”",
+    );
+    const labels: string[] = await obsidian(
+      `return [...document.querySelectorAll(".csvd-dashboard .csvd-widget-head-actions button")].map((b) => b.getAttribute("aria-label"));`,
+    );
+    expect(labels).toEqual([
+      "Open “Confirmed deals” as cards",
+      "Open “Confirmed deals” as table",
+      "Open “Confirmed deals” in the group form",
+      "New record in “Confirmed deals”",
+    ]);
+    await shot("dashboard-widget-view");
+
+    // Cards: the navigator steps through the view's records only.
+    await obsidian(
+      `document.querySelector('.csvd-dashboard [aria-label="Open “Confirmed deals” as cards"]').click(); return true;`,
+    );
+    await browser.$(`${DB}[data-mode="card"]`).waitForExist();
+    await browser.pause(500);
+    await expect(browser.$(`${DB} .csvd-nav-of`)).toHaveText(`of ${total.confirmed}`);
+    expect(await browser.$(`${DB} .csvd-nav-filtered`).isExisting()).toBe(true);
+    await expect(browser.$(`${DB} .csvd-nav-current`)).toHaveText("1");
+
+    // "+": a draft in the form, prefilled from the view's filter.
+    await obsidian(
+      `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+      `${FOLDER}/View dashboard.md`,
+    );
+    await browser.$(".csvd-dashboard .csvd-widget-head-actions").waitForExist({ timeout: 10000 });
+    await obsidian(
+      `document.querySelector('.csvd-dashboard [aria-label="New record in “Confirmed deals”"]').click(); return true;`,
+    );
+    await browser.$(`${DB}[data-mode="form"]`).waitForExist();
+    await browser.pause(500);
+    const draft: { isNew: boolean; status: string; label: string } = await obsidian(`
+      const v = plugin.activeDatabaseView();
+      const i = v.db.header.indexOf("Status");
+      return {
+        isNew: v.draftIsNew,
+        status: v.draft ? v.draft[i] : "",
+        label: document.querySelector(".workspace-leaf.mod-active .csvd-nav-label")?.textContent ?? "",
+      };
+    `);
+    expect(draft.isNew).toBe(true);
+    expect(draft.status).toBe("Confirmed");
+    expect(draft.label).toContain("New");
+    await shot("form-new-from-view");
+  });
+
+  it("adds records in a group form", async () => {
+    const G = ".workspace-leaf.mod-active .csvd-groupbar";
+    const count = async () => {
+      await obsidian(
+        `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+        `${FOLDER}/View dashboard.md`,
+      );
+      await browser.$(".csvd-dashboard .csvd-widget-head-actions").waitForExist({ timeout: 10000 });
+      await browser.pause(400);
+      return Number(await browser.$(".csvd-dashboard .csvd-metric-value").getText());
+    };
+    const before = await count();
+
+    // "+" in the widget: the group form with a prefilled draft and a locked status.
+    await obsidian(
+      `document.querySelector('.csvd-dashboard [aria-label="New record in “Confirmed deals”"]').click(); return true;`,
+    );
+    await browser.$(G).waitForExist();
+    await expect(browser.$(`${G} .csvd-groupbar-name`)).toHaveText("Confirmed deals");
+    await expect(browser.$(`${G} .csvd-groupbar-chip`)).toHaveText("Status: Confirmed");
+    expect(
+      await browser.$(`${DB} .csvd-form-field.is-group-locked[data-key="Status"]`).isExisting(),
+    ).toBe(true);
+    await shot("form-group");
+
+    // Fill in a title and save: the widget counts one more.
+    const save = async (title: string) => {
+      const input = browser.$(`${DB} .csvd-form-field[data-key="Title"] input`);
+      await input.setValue(title);
+      await browser.keys("Tab");
+      await browser.pause(300);
+      const button = browser.$(`${DB} .csvd-savebar button.mod-cta`);
+      if (await button.isExisting()) await button.click();
+      await browser.pause(600);
+    };
+    await save("Winter soup series");
+
+    // "+" in the group form: another prefilled record of the group.
+    await obsidian(`plugin.activeDatabaseView().newRecord(); return true;`);
+    await browser.pause(500);
+    const again: { isNew: boolean; status: string; group: boolean } = await obsidian(`
+      const v = plugin.activeDatabaseView();
+      return {
+        isNew: v.draftIsNew,
+        status: v.draft ? v.draft[v.db.header.indexOf("Status")] : "",
+        group: !!document.querySelector(${JSON.stringify(G)}),
+      };
+    `);
+    expect(again).toEqual({ isNew: true, status: "Confirmed", group: true });
+    await save("Spring salad week");
+
+    // The lock opens on request.
+    await obsidian(`plugin.activeDatabaseView().newRecord(); return true;`);
+    await browser.pause(400);
+    await browser.$(`${DB} .csvd-form-field[data-key="Status"] .csvd-group-lock`).click();
+    await browser.pause(300);
+    expect(
+      await browser.$(`${DB} .csvd-form-field.is-group-locked[data-key="Status"]`).isExisting(),
+    ).toBe(false);
+
+    // ✕ leaves the group: the normal form over all records.
+    await obsidian(`plugin.activeDatabaseView().discardDraft?.(); return true;`);
+    await browser.$(`${G} .csvd-groupbar-leave`).click();
+    await browser.pause(400);
+    expect(await browser.$(G).isExisting()).toBe(false);
+    expect(await browser.$(`${DB} .csvd-nav-filtered`).isExisting()).toBe(false);
+
+    expect(await count()).toBe(before + 2);
+  });
+
+  it("shows segments as dashboard tiles", async () => {
+    const NOTE = `${FOLDER}/Segment dashboard.md`;
+    const CSV = `${FOLDER}/Collaborations.csv`;
+    const statusCount = (status: string) =>
+      obsidian<number>(
+        `const db = await plugin.store.load(app.vault.getAbstractFileByPath(args[0]));
+         return db.column("Status").filter((s) => s === args[1]).length;`,
+        CSV,
+        status,
+      );
+    // Not in the main leaf, so the dashboard keeps its tab while the database opens.
+    await obsidian(`app.workspace.getLeaf("tab"); return true;`);
+    await obsidian(
+      `await app.vault.create(args[0], [
+        "---", "csv-dashboard: true", "---",
+        "> [!segment] Confirmed",
+        "> - source: [[Collaborations.csv]]",
+        "> - segment: Confirmed deals",
+        "> - color: green",
+        "",
+        "> [!segments] Deals",
+        "> - source: [[Collaborations.csv]]",
+        "",
+        "> [!segment] Lost",
+        "> - source: [[Collaborations.csv]]",
+        "> - view: Nothing like this",
+        "",
+      ].join("\\n"));
+      return true;`,
+      NOTE,
+    );
+    // Opens as a dashboard once Obsidian has read the frontmatter.
+    await browser.waitUntil(
+      () =>
+        obsidian<boolean>(
+          `return !!app.metadataCache.getFileCache(app.vault.getAbstractFileByPath(args[0]))?.frontmatter;`,
+          NOTE,
+        ),
+      { timeout: 10000 },
+    );
+    await obsidian(
+      `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+      NOTE,
+    );
+    await browser.$(".csvd-dashboard .csvd-segment-tile").waitForExist({ timeout: 10000 });
+    const confirmed = await statusCount("Confirmed");
+    await expect(browser.$(".csvd-dashboard .csvd-segment-count")).toHaveText(String(confirmed));
+    await expect(browser.$(".csvd-dashboard .csvd-segment-tile")).toHaveElementClass(
+      "csvd-color-green",
+    );
+    await expect(browser.$(".csvd-dashboard .csvd-widget-error-text")).toHaveText(
+      "Unknown segment “Nothing like this” in Collaborations",
+    );
+    const names = () =>
+      browser.execute(() =>
+        [...document.querySelectorAll(".csvd-dashboard .csvd-segment-mini-name")].map(
+          (el) => el.textContent,
+        ),
+      );
+    expect(await names()).toEqual(["Confirmed deals"]);
+
+    // A new, pinned segment shows up without touching the dashboard.
+    await obsidian(
+      `const f = app.vault.getAbstractFileByPath(args[0]);
+       const db = await plugin.store.load(f);
+       db.schema.views = [...db.schema.views, {
+         id: "vrequested",
+         name: "Requested deals",
+         columns: ["Title", "Status"],
+         filter: { join: "and", items: [{ key: "Status", op: "=", value: "Requested" }] },
+         icon: "inbox",
+         color: "orange",
+         pinned: true,
+       }];
+       db.schemaStored = true;
+       await plugin.store.save(f, db);
+       return true;`,
+      CSV,
+    );
+    await browser.waitUntil(async () => (await names()).length === 2, { timeout: 10000 });
+    expect(await names()).toEqual(["Requested deals", "Confirmed deals"]);
+    const requested = await statusCount("Requested");
+    await expect(browser.$(".csvd-dashboard .csvd-segment-mini-count")).toHaveText(
+      `${requested} of ${await obsidian<number>(
+        `return (await plugin.store.load(app.vault.getAbstractFileByPath(args[0]))).size;`,
+        CSV,
+      )} records`,
+    );
+    await shot("dashboard-segments");
+
+    // The cards icon: the segment's records only.
+    await obsidian(
+      `document.querySelector('.csvd-segment-mini [aria-label="Open “Requested deals” as cards"]').click(); return true;`,
+    );
+    await browser.$(`${DB}[data-mode="card"]`).waitForExist();
+    await browser.pause(500);
+    await expect(browser.$(`${DB} .csvd-nav-of`)).toHaveText(`of ${requested}`);
+    expect(await browser.$(`${DB} .csvd-nav-filtered`).isExisting()).toBe(true);
+
+    // "+": the group form with a prefilled draft.
+    await obsidian(
+      `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+      NOTE,
+    );
+    await browser.$(".csvd-dashboard .csvd-segment-mini").waitForExist({ timeout: 10000 });
+    await obsidian(
+      `document.querySelector('.csvd-segment-mini [aria-label="New record in “Requested deals”"]').click(); return true;`,
+    );
+    await browser.$(".workspace-leaf.mod-active .csvd-groupbar").waitForExist();
+    await expect(browser.$(".workspace-leaf.mod-active .csvd-groupbar-name")).toHaveText(
+      "Requested deals",
+    );
+    const draft: { isNew: boolean; status: string } = await obsidian(`
+      const v = plugin.activeDatabaseView();
+      return { isNew: v.draftIsNew, status: v.draft ? v.draft[v.db.header.indexOf("Status")] : "" };
+    `);
+    expect(draft).toEqual({ isNew: true, status: "Requested" });
+    await obsidian(`plugin.activeDatabaseView().discardDraft?.(); return true;`);
+  });
+
+  it("lists segments in the segments overview and opens them", async () => {
+    // A segment of its own: open requests, pinned, with an icon and a color.
+    const total: { requested: number; all: number } = await obsidian(
+      `
+      const f = app.vault.getAbstractFileByPath(args[0]);
+      const db = await plugin.store.load(f);
+      db.schema.views = (db.schema.views ?? []).filter((v) => v.id !== "vrequests");
+      db.schema.views.push({
+        id: "vrequests",
+        name: "Open requests",
+        columns: db.schema.fields.filter((x) => x.visible.table).map((x) => x.key),
+        filter: { join: "and", items: [{ key: "Status", op: "=", value: "Requested" }] },
+        icon: "hourglass",
+        color: "orange",
+        description: "Brands waiting for an answer.",
+        pinned: true,
+      });
+      db.schemaStored = true;
+      await plugin.store.save(f, db);
+      const rows = db.column("Status");
+      return { requested: rows.filter((s) => s === "Requested").length, all: rows.length };
+    `,
+      `${FOLDER}/Collaborations.csv`,
+    );
+    expect(total.requested).toBeGreaterThan(0);
+
+    const card = `[...document.querySelectorAll(".csvd-segment-card")].filter((c) => c.offsetParent)
+        .find((c) => c.querySelector(".csvd-catalog-card-name").textContent === "Open requests")`;
+    const openOverview = async () => {
+      await obsidian(
+        `app.commands.executeCommandById("csv-dashboard:open-segments"); return true;`,
+      );
+      await browser.waitUntil(() => obsidian<boolean>(`return !!(${card});`), { timeout: 10000 });
+      await browser.pause(300);
+    };
+    await openOverview();
+    const tile: { count: string; filter: string; color: string | null; pinned: boolean } =
+      await obsidian(`
+      const c = ${card};
+      return {
+        count: c.querySelector(".csvd-segment-count").textContent,
+        filter: c.querySelector(".csvd-segment-filter").textContent,
+        color: c.getAttribute("data-color"),
+        pinned: !!c.querySelector(".csvd-segment-pin"),
+      };
+    `);
+    expect(tile.count).toBe(`${total.requested} of ${total.all} records`);
+    expect(tile.filter).toContain("Requested");
+    expect(tile.color).toBe("orange");
+    expect(tile.pinned).toBe(true);
+    await shot("overview-segments");
+
+    // ⋯ → Icon and color…: the modal shows the segment's looks.
+    await obsidian(`${card}.querySelector('[aria-label="More options"]').click(); return true;`);
+    await browser.pause(300);
+    await obsidian(`
+      [...document.querySelectorAll(".menu .menu-item")]
+        .find((i) => i.textContent.includes("Icon and color")).click();
+      return true;
+    `);
+    await browser.$(".csvd-segment-looks").waitForExist();
+    const looks: { icon: string; active: string | null } = await obsidian(`
+      const m = document.querySelector(".csvd-segment-looks");
+      return {
+        icon: m.querySelector('input[aria-label="Icon name"]').value,
+        active: m.querySelector(".csvd-segment-swatch.is-active")?.getAttribute("data-color") ?? null,
+      };
+    `);
+    expect(looks).toEqual({ icon: "hourglass", active: "orange" });
+    await shot("segment-looks");
+    await browser.keys("Escape");
+    await browser.pause(300);
+
+    // Cards: the navigator steps through the segment only.
+    await obsidian(
+      `${card}.querySelector('[aria-label="Open “Open requests” as cards"]').click(); return true;`,
+    );
+    await browser.$(`${DB}[data-mode="card"]`).waitForExist();
+    await browser.pause(500);
+    await expect(browser.$(`${DB} .csvd-nav-of`)).toHaveText(`of ${total.requested}`);
+    expect(await browser.$(`${DB} .csvd-nav-filtered`).isExisting()).toBe(true);
+
+    // "+": a new record in the segment's group form, prefilled.
+    await openOverview();
+    await obsidian(
+      `${card}.querySelector('[aria-label$="in “Open requests”"]').click(); return true;`,
+    );
+    const G = ".workspace-leaf.mod-active .csvd-groupbar";
+    await browser.$(G).waitForExist();
+    await expect(browser.$(`${G} .csvd-groupbar-name`)).toHaveText("Open requests");
+    const draft: { isNew: boolean; status: string } = await obsidian(`
+      const v = plugin.activeDatabaseView();
+      return { isNew: v.draftIsNew, status: v.draft ? v.draft[v.db.header.indexOf("Status")] : "" };
+    `);
+    expect(draft).toEqual({ isNew: true, status: "Requested" });
+    await obsidian(`plugin.activeDatabaseView().discardDraft?.(); return true;`);
+
+    // The databases overview counts the segments; the link narrows the segments overview.
+    await obsidian(`app.commands.executeCommandById("csv-dashboard:open-databases"); return true;`);
+    await browser.pause(800);
+    const link: string = await obsidian(`
+      const search = [...document.querySelectorAll(".csvd-catalog-search input")].find((x) => x.offsetParent);
+      search.value = "";
+      search.dispatchEvent(new Event("input"));
+      const c = [...document.querySelectorAll(".csvd-catalog-card")].filter((x) => x.offsetParent)
+        .find((x) => x.querySelector(".csvd-catalog-card-name").textContent === "Collaborations");
+      const l = c.querySelector(".csvd-catalog-segments-link");
+      const text = l.textContent;
+      l.click();
+      return text;
+    `);
+    expect(link).toMatch(/^\d+ segments?$/);
+    await browser.pause(800);
+    const scoped: { chip: string; databases: string[] } = await obsidian(`
+      const chip = [...document.querySelectorAll(".csvd-catalog-scope-chip")].find((x) => x.offsetParent);
+      const names = [...document.querySelectorAll(".csvd-segment-card .csvd-catalog-card-context")]
+        .filter((x) => x.offsetParent).map((x) => x.textContent);
+      return { chip: chip ? chip.textContent : "", databases: [...new Set(names)] };
+    `);
+    expect(scoped.chip).toBe("Collaborations");
+    expect(scoped.databases).toEqual(["Collaborations"]);
+    const button = (label: string) =>
+      `[...document.querySelectorAll('.csvd-catalog-layout [aria-label="${label}"]')].find((b) => b.offsetParent).click();`;
+    await obsidian(`${button("Show as table")} return true;`);
+    await browser.pause(300);
+    await shot("overview-segments-table");
+    await obsidian(`
+      ${button("Show as tiles")}
+      [...document.querySelectorAll(".csvd-catalog-scope-chip")].find((x) => x.offsetParent).click();
+      return true;
+    `);
+
+    // "Open segment…": the quick switcher opens the segment as a table.
+    await obsidian(`app.commands.executeCommandById("csv-dashboard:open-segment"); return true;`);
+    await browser.$(".prompt-input").waitForExist({ timeout: 10000 });
+    await browser.$(".prompt-input").setValue("open requests");
+    await browser.pause(300);
+    await browser.keys("Enter");
+    await browser.$(`${DB}[data-mode="table"]`).waitForExist();
+    await browser.pause(500);
+    await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("Open requests");
   });
 
   it("has no errors in the console", async () => {

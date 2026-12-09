@@ -26,10 +26,12 @@ import {
   CatalogSort,
   CatalogSuggestion,
   defaultDirection,
+  entryKey,
   filterEntries,
   folderOf,
   foldersOf,
   groupEntries,
+  GroupBy,
   searchSuggestions,
   SortDirection,
 } from "./catalog";
@@ -37,6 +39,10 @@ import {
 interface CatalogState {
   layout?: CatalogLayout;
   groupByFolder?: boolean;
+  /** A grouping id, or "none" (overviews with several groupings). */
+  groupBy?: string;
+  /** Only the entries of this file (see `CatalogFilter.path`); "" = all. */
+  only?: string;
   sort?: CatalogSort;
   direction?: SortDirection;
 }
@@ -53,7 +59,25 @@ export interface CatalogTexts {
   emptyText: string;
   /** Label of the size column and sort ("Records", "Widgets"). */
   sizeLabel: string;
+  /** Header of the name column ("Name" when unset). */
+  nameLabel?: string;
 }
+
+/** A way to group the entries, besides none. */
+export interface CatalogGrouping {
+  id: string;
+  /** Label of the toggle or the option ("Group by folder"). */
+  label: string;
+  /** Icon of the toggle and of the group headings. */
+  icon: string;
+}
+
+const FOLDER_GROUPING: CatalogGrouping = {
+  id: "folder",
+  label: "Group by folder",
+  icon: "folder-tree",
+};
+const NO_GROUPING = "none";
 
 /** A column of the table between name/folder and the changed date. */
 export interface CatalogColumn<T> {
@@ -72,7 +96,8 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
   private favoritesOnly = false;
   private layout: CatalogLayout = "tiles";
   private sort: CatalogSort = this.groupsByFolder() ? "folder" : "name";
-  private grouped = this.groupsByFolder();
+  private grouping: string | null = this.defaultGrouping();
+  private onlyPath: string | undefined = undefined;
   private direction: SortDirection = "asc";
   private loadId = 0;
   private entries: T[] = [];
@@ -85,6 +110,8 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
   private directionEl: HTMLElement | null = null;
   private favoritesEl: HTMLElement | null = null;
   private groupEl: HTMLElement | null = null;
+  private groupSelectEl: HTMLSelectElement | null = null;
+  private onlyEl: HTMLElement | null = null;
   private layoutEls = new Map<CatalogLayout, HTMLElement>();
 
   /** Lists the files again after vault changes, batched. */
@@ -124,6 +151,53 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
     return false;
   }
 
+  /** The ways entries can be grouped; one shows as a toggle, several as a menu. */
+  protected groupings(): CatalogGrouping[] {
+    return [FOLDER_GROUPING];
+  }
+
+  /** The grouping a new overview starts with (null = none). */
+  protected defaultGrouping(): string | null {
+    return this.groupsByFolder() ? "folder" : null;
+  }
+
+  /** Key and heading of an entry's group for a custom grouping (not "folder"). */
+  protected groupOf(entry: T, grouping: string): { key: string; label: string } {
+    void grouping;
+    const folder = folderOf(entry.path);
+    return { key: folder, label: folder || this.app.vault.getName() };
+  }
+
+  /** Name of the file the overview is narrowed to (see `setOnlyPath`). */
+  protected onlyLabel(path: string): string {
+    const entry = this.entries.find((e) => e.path === path);
+    return (
+      entry?.context ??
+      path
+        .split("/")
+        .pop()
+        ?.replace(/\.csv$/i, "") ??
+      path
+    );
+  }
+
+  /** Adds to a tile after it is drawn (accent color, markers). */
+  protected decorateTile(card: HTMLElement, entry: T): void {
+    void card;
+    void entry;
+  }
+
+  /** Whether the table has a folder column (else an extra column says where). */
+  protected showsFolderColumn(): boolean {
+    return true;
+  }
+
+  /** Narrows the overview to the entries of one file (undefined = all). */
+  protected setOnlyPath(path: string | undefined): void {
+    this.onlyPath = path || undefined;
+    this.renderList();
+    this.saveState();
+  }
   getIcon(): string {
     return this.texts().icon;
   }
@@ -138,7 +212,9 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
     return {
       ...super.getState(),
       layout: this.layout,
-      groupByFolder: this.grouped,
+      groupByFolder: this.grouping === "folder",
+      groupBy: this.grouping ?? NO_GROUPING,
+      only: this.onlyPath ?? "",
       sort: this.sort,
       direction: this.direction,
     };
@@ -147,7 +223,12 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
   async setState(state: unknown, result: ViewStateResult): Promise<void> {
     const s = (state ?? {}) as CatalogState;
     if (s.layout === "tiles" || s.layout === "table") this.layout = s.layout;
-    if (typeof s.groupByFolder === "boolean") this.grouped = s.groupByFolder;
+    const ids = this.groupings().map((g) => g.id);
+    if (typeof s.groupBy === "string" && (s.groupBy === NO_GROUPING || ids.includes(s.groupBy)))
+      this.grouping = s.groupBy === NO_GROUPING ? null : s.groupBy;
+    else if (typeof s.groupByFolder === "boolean")
+      this.grouping = s.groupByFolder && ids.includes("folder") ? "folder" : null;
+    if (typeof s.only === "string") this.onlyPath = s.only || undefined;
     if (s.sort && CATALOG_SORTS.includes(s.sort)) this.sort = s.sort;
     if (s.direction === "asc" || s.direction === "desc") this.direction = s.direction;
     this.syncControls();
@@ -208,7 +289,7 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
           this.syncControls();
           return;
         }
-        const entry = this.entries.find((e) => e.path === item.path);
+        const entry = this.entries.find((e) => entryKey(e) === (item.key ?? item.path));
         if (!entry) return;
         this.setQuery("");
         this.openEntry(entry, Keymap.isModEvent(evt) !== false);
@@ -235,13 +316,31 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
       this.renderList();
     });
 
-    // Group by folder.
-    this.groupEl = this.toolButton(filters, "folder-tree", "Group by folder", () => {
-      this.grouped = !this.grouped;
-      this.syncControls();
-      this.renderList();
-      this.saveState();
-    });
+    // Grouping: a toggle for one way, a menu for several.
+    const groupings = this.groupings();
+    if (groupings.length === 1) {
+      const only = groupings[0];
+      this.groupEl = this.toolButton(filters, only.icon, only.label, () => {
+        this.grouping = this.grouping ? null : only.id;
+        this.syncControls();
+        this.renderList();
+        this.saveState();
+      });
+    } else {
+      this.groupSelectEl = filters.createEl("select", {
+        cls: "dropdown csvd-catalog-group-by",
+        attr: { "aria-label": "Group by" },
+      });
+      this.groupSelectEl.createEl("option", { value: NO_GROUPING, text: "No groups" });
+      for (const g of groupings)
+        this.groupSelectEl.createEl("option", { value: g.id, text: g.label });
+      this.registerDomEvent(this.groupSelectEl, "change", () => {
+        const v = this.groupSelectEl?.value ?? NO_GROUPING;
+        this.grouping = v === NO_GROUPING ? null : v;
+        this.renderList();
+        this.saveState();
+      });
+    }
 
     // Sort and direction.
     this.sortEl = filters.createEl("select", {
@@ -280,6 +379,7 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
       this.layoutEls.set(layout, b);
     }
 
+    this.onlyEl = root.createDiv({ cls: "csvd-catalog-scope csvd-hidden" });
     this.listEl = root.createDiv({ cls: "csvd-catalog-list" });
     this.syncControls();
     await this.reload();
@@ -335,8 +435,9 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
     }
     this.favoritesEl?.toggleClass("is-active", this.favoritesOnly);
     this.favoritesEl?.setAttr("aria-pressed", String(this.favoritesOnly));
-    this.groupEl?.toggleClass("is-active", this.grouped);
-    this.groupEl?.setAttr("aria-pressed", String(this.grouped));
+    this.groupEl?.toggleClass("is-active", this.grouping !== null);
+    this.groupEl?.setAttr("aria-pressed", String(this.grouping !== null));
+    if (this.groupSelectEl) this.groupSelectEl.value = this.grouping ?? NO_GROUPING;
     for (const [layout, el] of this.layoutEls) {
       el.toggleClass("is-active", layout === this.layout);
       el.setAttr("aria-pressed", String(layout === this.layout));
@@ -377,10 +478,12 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
     list.empty();
     list.toggleClass("is-table", this.layout === "table");
 
+    this.renderOnly();
     const shown = filterEntries(this.entries, {
       text: this.query,
       folder: this.folder,
       favoritesOnly: this.favoritesOnly,
+      path: this.onlyPath,
     });
     const total = this.entries.length;
     this.countEl?.setText(shown.length === total ? `${total}` : `${shown.length} / ${total}`);
@@ -401,34 +504,66 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
       b.addEventListener("click", () => {
         this.folder = undefined;
         this.favoritesOnly = false;
+        this.onlyPath = undefined;
         this.syncControls();
         this.setQuery("");
       });
       return;
     }
 
-    const byFolder = this.grouped;
-    const groups = groupEntries(shown, this.sort, this.direction, byFolder);
+    const grouping = this.grouping;
+    const by: boolean | GroupBy<T> =
+      grouping === null ? false : grouping === "folder" ? true : (e) => this.groupOf(e, grouping);
+    const groups = groupEntries(shown, this.sort, this.direction, by);
     if (this.layout === "table") this.renderTable(list, groups);
     else
       for (const g of groups) {
         const section = list.createDiv({ cls: "csvd-catalog-group" });
         // Without folders, headings only tell favorites from the rest.
-        if (groups.length > 1) this.groupHead(section, g.key, g.folder, g.entries.length);
+        if (groups.length > 1) this.groupHead(section, g.key, g.folder, g.entries.length, g.label);
         const grid = section.createDiv({ cls: "csvd-catalog-grid" });
         for (const entry of g.entries) this.renderTile(grid, entry);
       }
     this.contentEl.scrollTop = scroll;
   }
 
-  private groupTitle(key: string, folder: string | undefined): [string, string] {
+  /** The chip "Only <database> ✕" above the list while the overview is narrowed. */
+  private renderOnly(): void {
+    const el = this.onlyEl;
+    if (!el) return;
+    el.empty();
+    el.toggleClass("csvd-hidden", this.onlyPath === undefined);
+    const only = this.onlyPath;
+    if (only === undefined) return;
+    el.createSpan({ cls: "csvd-muted", text: "Only" });
+    const label = this.onlyLabel(only);
+    const chip = el.createEl("button", {
+      cls: "csvd-catalog-scope-chip",
+      attr: { "aria-label": `Show all, not only ${label}` },
+    });
+    chip.createSpan({ text: label });
+    setIcon(chip.createSpan({ cls: "csvd-catalog-scope-remove" }), "x");
+    chip.addEventListener("click", () => this.setOnlyPath(undefined));
+  }
+
+  private groupTitle(key: string, folder: string | undefined, label?: string): [string, string] {
     if (key === "favorites") return ["star", "Favorites"];
     if (key === "all") return [this.texts().icon, this.texts().title];
+    if (key.startsWith("group:")) {
+      const g = this.groupings().find((x) => x.id === this.grouping);
+      return [g?.icon ?? "folder", label ?? key.slice(6)];
+    }
     return ["folder", folder || this.app.vault.getName()];
   }
 
-  private groupHead(parent: HTMLElement, key: string, folder: string | undefined, n: number): void {
-    const [icon, text] = this.groupTitle(key, folder);
+  private groupHead(
+    parent: HTMLElement,
+    key: string,
+    folder: string | undefined,
+    n: number,
+    label?: string,
+  ): void {
+    const [icon, text] = this.groupTitle(key, folder, label);
     const h = parent.createDiv({
       cls: `csvd-catalog-group-head csvd-catalog-group-${key.split(":")[0]}`,
     });
@@ -451,7 +586,11 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
     const text = top.createDiv({ cls: "csvd-catalog-card-text" });
     text.createDiv({ cls: "csvd-catalog-card-name", text: entry.name });
     const where = text.createDiv({ cls: "csvd-catalog-card-path" });
-    setIcon(where.createSpan({ cls: "csvd-catalog-card-path-icon" }), "folder");
+    if (entry.context) {
+      setIcon(where.createSpan({ cls: "csvd-catalog-card-path-icon" }), "database");
+      where.createSpan({ cls: "csvd-catalog-card-context", text: entry.context });
+      where.createSpan({ cls: "csvd-catalog-card-sep", text: "·" });
+    } else setIcon(where.createSpan({ cls: "csvd-catalog-card-path-icon" }), "folder");
     where.createSpan({ text: folderOf(entry.path) || this.app.vault.getName() });
     setTooltip(where, entry.path);
     this.starButton(top, entry);
@@ -462,6 +601,7 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
     const foot = card.createDiv({ cls: "csvd-catalog-card-foot" });
     foot.createSpan({ cls: "csvd-catalog-card-changed", text: this.changed(entry.mtime) });
     this.renderActions(foot.createDiv({ cls: "csvd-catalog-actions" }), entry, false);
+    this.decorateTile(card, entry);
   }
 
   // --- Table ------------------------------------------------------------------
@@ -493,20 +633,21 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
         else this.setSort(sort);
       });
     };
-    header("Name", "name", "csvd-catalog-col-name");
-    header("Folder", "folder", "csvd-catalog-col-folder");
+    const folderColumn = this.showsFolderColumn();
+    header(this.texts().nameLabel ?? "Name", "name", "csvd-catalog-col-name");
+    if (folderColumn) header("Folder", "folder", "csvd-catalog-col-folder");
     for (const c of extra) header(c.label, c.sort, `csvd-catalog-col-extra ${c.cls ?? ""}`);
     header("Changed", "modified", "csvd-catalog-col-changed");
     headRow.createEl("th", { cls: "csvd-catalog-col-actions", attr: { "aria-label": "Actions" } });
 
-    const span = 5 + extra.length;
+    const span = (folderColumn ? 5 : 4) + extra.length;
     for (const g of groups) {
       const body = table.createEl("tbody");
       if (groups.length > 1) {
         const td = body.createEl("tr", { cls: "csvd-catalog-table-group" }).createEl("td", {
           attr: { colspan: String(span) },
         });
-        const [icon, text] = this.groupTitle(g.key, g.folder);
+        const [icon, text] = this.groupTitle(g.key, g.folder, g.label);
         setIcon(td.createSpan({ cls: "csvd-catalog-group-icon" }), icon);
         td.createSpan({ text });
         td.createSpan({ cls: "csvd-count", text: String(g.entries.length) });
@@ -520,11 +661,13 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
         const name = tr.createEl("td", { cls: "csvd-catalog-col-name" });
         setIcon(name.createSpan({ cls: "csvd-catalog-row-icon" }), this.iconOf(entry));
         name.createSpan({ cls: "csvd-catalog-row-name", text: entry.name });
-        const folder = tr.createEl("td", {
-          cls: "csvd-catalog-col-folder",
-          text: folderOf(entry.path) || this.app.vault.getName(),
-        });
-        setTooltip(folder, entry.path);
+        if (folderColumn) {
+          const folder = tr.createEl("td", {
+            cls: "csvd-catalog-col-folder",
+            text: folderOf(entry.path) || this.app.vault.getName(),
+          });
+          setTooltip(folder, entry.path);
+        }
         for (const c of extra)
           c.render(tr.createEl("td", { cls: `csvd-catalog-col-extra ${c.cls ?? ""}` }), entry);
         tr.createEl("td", {
@@ -586,15 +729,17 @@ export abstract class CatalogView<T extends CatalogEntry> extends ItemView {
     icon: string,
     label: string,
     run: (evt: MouseEvent) => void,
-    opts: { primary?: boolean; iconOnly?: boolean } = {},
+    opts: { primary?: boolean; iconOnly?: boolean; text?: string } = {},
   ): HTMLButtonElement {
     const cls = ["csvd-catalog-action"];
     if (opts.primary) cls.push("is-primary");
     if (opts.iconOnly) cls.push("is-icon", "clickable-icon");
     const b = parent.createEl("button", { cls: cls.join(" "), attr: { "aria-label": label } });
     setIcon(b.createSpan({ cls: "csvd-catalog-action-icon" }), icon);
-    if (!opts.iconOnly) b.createSpan({ cls: "csvd-catalog-action-label", text: label });
-    else setTooltip(b, label);
+    if (!opts.iconOnly) {
+      b.createSpan({ cls: "csvd-catalog-action-label", text: opts.text ?? label });
+      if (opts.text && opts.text !== label) setTooltip(b, label);
+    } else setTooltip(b, label);
     b.addEventListener("click", (evt) => {
       evt.stopPropagation();
       run(evt);
@@ -645,7 +790,10 @@ class CatalogSuggest extends AbstractInputSuggest<CatalogSuggestion> {
     const text = el.createDiv({ cls: "csvd-catalog-suggestion-text" });
     text.createDiv({ text: item.value });
     if (item.kind === "entry" && item.path)
-      text.createDiv({ cls: "csvd-muted", text: folderOf(item.path) || "/" });
+      text.createDiv({
+        cls: "csvd-muted",
+        text: [item.context, folderOf(item.path) || "/"].filter(Boolean).join(" · "),
+      });
     else text.createDiv({ cls: "csvd-muted", text: "Show this folder" });
   }
 

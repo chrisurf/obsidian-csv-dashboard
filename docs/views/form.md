@@ -76,6 +76,31 @@ A new record started from a card's **+** comes with the link already filled in: 
 
 New records get the next ID automatically (see [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#ids)).
 
+## Add records in a group
+
+A [segment](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) describes a group, such as _Open deals_. Open it from a dashboard widget with [`segment:`](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#open-a-segment) — its **form** button or its **+** — and the form becomes the **group form**:
+
+- **The group bar** at the top says _Group: Open deals_ and lists what new records get, such as _Status: Requested_. Select **✕** to leave the group: the form is back to all records.
+- **Only the group's records.** The navigator and the arrow keys step through the group, such as _3 of 12_.
+- **+ adds another record of the group**, filled in again. Enter one after another without setting the same fields each time.
+- **Locked fields.** The fields the group sets show a **lock** and _Set by the group_, so a record doesn't leave the group by accident. Select the lock to change the value.
+- **Leaving the group.** Change a field so the record no longer fits, and the bar warns: _This record no longer belongs to the group “Open deals”_. It is saved anyway and stays in view until you move on.
+- **Sections that apply** show right away: when the group sets a field that turns on a [section](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form-layout.md), the new record shows it.
+- **The tab remembers** the group form, also after a restart.
+
+### What is filled in
+
+New records start with what the view's filter says a record of the group **is**:
+
+| In the filter                                  | What a new record gets                                   |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| `Status = Requested` (also _is_)               | That value.                                              |
+| `is any of` or `contains` on a choice          | The first value. A multiple choice gets the value added. |
+| A relation, such as `Brand = Nonna Rosa Pasta` | The linked record (its ID).                              |
+| Conditions joined by `or`                      | The first alternative that fills in something.           |
+
+Comparisons (`>`, `<`), periods (_this month_), _is empty_ / _is not empty_, placeholders like `{today}` and [lookups](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md) set nothing — fill them in yourself. When a view's filter sets nothing at all, **+** says so and the record starts empty. [Defaults for new records](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md#defaults-for-new-records) of the view add more values and come first. The values are checked like anything you type.
+
 ## Move between records
 
 The navigator at the bottom works like in the card view: first, previous, _4 of 10_, next, last. Select the number to type the record you want to go to. The **←** and **→** keys step through the records too, as long as you aren't typing in a field.

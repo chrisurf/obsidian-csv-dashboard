@@ -180,3 +180,112 @@
   color: var(--text-error);
   font-size: var(--font-ui-smaller);
 }
+
+/* --- Group form ------------------------------------------------------------ */
+
+.csvd-groupbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  margin-bottom: var(--size-4-3);
+  padding: var(--size-4-2) var(--size-4-3);
+  border: 1px solid hsla(var(--interactive-accent-hsl), 0.35);
+  border-radius: var(--radius-m);
+  background: hsla(var(--interactive-accent-hsl), 0.08);
+}
+
+.csvd-groupbar-head {
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-3);
+  min-width: 0;
+}
+
+.csvd-groupbar-icon {
+  display: flex;
+  color: var(--text-accent);
+  --icon-size: 18px;
+}
+
+.csvd-groupbar-label {
+  color: var(--text-muted);
+}
+
+.csvd-groupbar-name {
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-groupbar-leave.clickable-icon {
+  margin-left: auto;
+}
+
+.is-mobile .csvd-groupbar-leave.clickable-icon,
+.is-mobile .csvd-group-lock.clickable-icon {
+  padding: var(--size-2-3);
+}
+
+.csvd-groupbar-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-2-2);
+}
+
+.csvd-groupbar-hint {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-groupbar-chip {
+  padding: 1px var(--size-2-3);
+  border-radius: 999px;
+  background: hsla(var(--interactive-accent-hsl), 0.15);
+  color: var(--text-accent);
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-groupbar-warning {
+  color: var(--text-warning);
+  font-size: var(--font-ui-small);
+}
+
+.csvd-group-lock.clickable-icon {
+  margin-left: auto;
+  padding: var(--size-2-1);
+  color: var(--text-accent);
+  --icon-size: 14px;
+}
+
+.csvd-form-field.is-group-locked .csvd-input {
+  opacity: 0.85;
+}
+
+.csvd-group-note {
+  color: var(--text-accent);
+}
+
+/* --- Defaults of a view ---------------------------------------------------- */
+
+.csvd-defaults-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-3);
+  margin: var(--size-4-3) 0;
+}
+
+.csvd-defaults-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-2-3);
+}
+
+.csvd-defaults-row > select,
+.csvd-defaults-row > input {
+  flex: 1 1 140px;
+  min-width: 0;
+}

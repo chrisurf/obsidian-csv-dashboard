@@ -36,6 +36,10 @@ export interface FormHost {
   layoutMode: boolean;
   /** The layout or visibility changed (save the schema). */
   layoutChanged(): void;
+  /** A field set by the group form: shown read-only with a lock until unlocked. */
+  locked?(key: string): boolean;
+  /** Unlocks a field of the group form. */
+  unlock?(key: string): void;
 }
 
 export class FormRenderer {
@@ -221,6 +225,31 @@ export class FormRenderer {
       this.paintLookup(field, box);
       if (field.description && !this.host.layoutMode)
         cell.createDiv({ cls: "csvd-description", text: field.description });
+      return;
+    }
+
+    // Set by the group form: read-only until the lock is opened, so a record
+    // doesn't leave its group by accident.
+    const locked = !this.host.layoutMode && !!this.host.locked?.(field.key);
+    if (locked) {
+      cell.addClass("is-group-locked");
+      const lock = labelRow.createEl("button", {
+        cls: "clickable-icon csvd-group-lock",
+        attr: {
+          type: "button",
+          "aria-label": "Set by the group — select to change",
+        },
+      });
+      setIcon(lock, "lock");
+      lock.addEventListener("click", () => this.host.unlock?.(field.key));
+      createFieldInput(cell, {
+        ctx: this.ctx,
+        field: { ...field, readonly: true },
+        value,
+        row: this.host.row,
+        onCommit: () => undefined,
+      });
+      cell.createDiv({ cls: "csvd-description csvd-group-note", text: "Set by the group" });
       return;
     }
 

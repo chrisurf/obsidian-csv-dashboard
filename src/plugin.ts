@@ -31,6 +31,7 @@ import {
   VIEW_TYPE_DASHBOARDS,
   VIEW_TYPE_DATABASE,
   VIEW_TYPE_DATABASES,
+  VIEW_TYPE_SEGMENTS,
   CsvDashboardSettings,
 } from "./settings/settings";
 import { CsvDashboardSettingTab } from "./settings/SettingTab";
@@ -48,6 +49,16 @@ export interface OpenOptions {
   prefill?: Record<string, string>;
   /** Open in a new tab. */
   newLeaf?: boolean;
+  /**
+   * Id of a saved table view to show, with its filter (also in the card and
+   * form). It wins over the view the tab showed before.
+   */
+  view?: string;
+  /**
+   * With `view`: open the form as the view's group form — it steps through
+   * the group's records, and new records start with the group's values.
+   */
+  group?: boolean;
 }
 
 export default class CsvDashboardPlugin extends Plugin {
@@ -85,7 +96,7 @@ export default class CsvDashboardPlugin extends Plugin {
   async loadSettings(): Promise<void> {
     const saved = ((await this.loadData()) ?? {}) as Partial<CsvDashboardSettings>;
     this.settings = { ...DEFAULT_SETTINGS, ...saved };
-    for (const key of ["favoriteDatabases", "favoriteDashboards"] as const) {
+    for (const key of ["favoriteDatabases", "favoriteDashboards", "favoriteSegments"] as const) {
       const list: unknown = this.settings[key];
       this.settings[key] = Array.isArray(list)
         ? list.filter((p): p is string => typeof p === "string")
@@ -93,17 +104,25 @@ export default class CsvDashboardPlugin extends Plugin {
     }
   }
 
-  /** Marks a database or dashboard as favorite (or not) and updates the overviews. */
+  /**
+   * Marks a database, dashboard or segment as favorite (or not) and updates
+   * the overviews. `path` is a vault path, for a segment `path#segmentId`.
+   */
   async setFavorite(kind: CatalogKind, path: string, on: boolean): Promise<void> {
-    const key = kind === "database" ? "favoriteDatabases" : "favoriteDashboards";
+    const key =
+      kind === "database"
+        ? "favoriteDatabases"
+        : kind === "dashboard"
+          ? "favoriteDashboards"
+          : "favoriteSegments";
     this.settings[key] = toggleInList(this.settings[key], path, on);
     await this.saveData(this.settings);
     this.refreshCatalogs();
   }
 
-  /** Re-lists the open "Databases" and "Dashboards" overviews. */
+  /** Re-lists the open "Databases", "Dashboards" and "Segments" overviews. */
   refreshCatalogs(): void {
-    for (const type of [VIEW_TYPE_DATABASES, VIEW_TYPE_DASHBOARDS])
+    for (const type of [VIEW_TYPE_DATABASES, VIEW_TYPE_DASHBOARDS, VIEW_TYPE_SEGMENTS])
       this.app.workspace.getLeavesOfType(type).forEach((l) => {
         const view = l.view as { reload?: () => Promise<void> };
         if (typeof view.reload === "function") void view.reload();
@@ -173,6 +192,9 @@ export default class CsvDashboardPlugin extends Plugin {
         record: opts.record,
         newRecord: opts.newRecord,
         prefill: opts.prefill,
+        ...(opts.view !== undefined
+          ? { view: opts.view, resetView: true, group: !!opts.group }
+          : {}),
       },
     });
     await this.app.workspace.revealLeaf(leaf);
