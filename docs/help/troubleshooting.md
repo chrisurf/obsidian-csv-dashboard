@@ -66,7 +66,7 @@ The message says what's wrong:
 | _Cannot read the filter “…”_                  | A condition in `where` has no operator. Write it like `Status = Posted`. See [Filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#filters).      |
 | _A chart needs “group: Field”_                | Add the field to group by, such as `group: Status`.                                                                                                                                           |
 | _Charts support count, sum, avg, min and max_ | A chart can't show `unique(…)`. Use a metric for that.                                                                                                                                        |
-| _Unknown widget type “…”_                     | Use `metric`, `chart`, `list` or `progress` in the brackets.                                                                                                                                  |
+| _Unknown widget type “…”_                     | Use `metric`, `chart`, `list`, `progress` or `filter` in the brackets.                                                                                                                        |
 
 ## A dashboard number looks too low or too high
 

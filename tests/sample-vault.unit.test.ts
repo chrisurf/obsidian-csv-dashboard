@@ -12,6 +12,9 @@ import { aggregate, filterRows, groupBy, topRecords } from "../src/dashboard/agg
 import { detectField } from "../src/schema/detect";
 import { FieldSchema } from "../src/schema/types";
 import { parseDashboard } from "../src/dashboard/parse";
+import { toggleFilter } from "../src/dashboard/crossFilter";
+import { filterChoices } from "../src/dashboard/filterWidget";
+import { LinkedDatabase, narrowRows } from "../src/dashboard/linkedFilter";
 
 const DIR = join(__dirname, "../test/vaults/sample/Mia's Kitchen");
 const FILES = ["Brands.csv", "Packages.csv", "Collaborations.csv", "Messages.csv"];
@@ -96,8 +99,9 @@ describe("Unit: sample vault", () => {
       "[[Collaborations.csv]]": collabs,
       "[[Messages.csv]]": messages,
     };
-    const widgets = blocks.flatMap((b) => (b.kind === "widget" ? [b] : []));
-    expect(widgets.map((w) => w.type)).toEqual([
+    const all = blocks.flatMap((b) => (b.kind === "widget" ? [b] : []));
+    expect(all.map((w) => w.type)).toEqual([
+      "filter",
       "metric",
       "metric",
       "metric",
@@ -107,6 +111,7 @@ describe("Unit: sample vault", () => {
       "list",
       "list",
     ]);
+    const widgets = all.slice(1);
     const db = (i: number) => dbs[widgets[i].props.source];
     const value = (i: number) =>
       aggregate(db(i), widgets[i].props.value, widgets[i].props.where, { today }).value;
@@ -136,6 +141,55 @@ describe("Unit: sample vault", () => {
       "Spice rack makeover",
     ]);
     expect(filterRows(messages, "Status = Waiting for reply").length).toBe(2);
+  });
+
+  it("filters the dashboard by brand category, through the Brand relations", () => {
+    const filter = parseDashboard(text("Dashboard.md")).find(
+      (b) => b.kind === "widget" && b.type === "filter",
+    );
+    expect(filter).toMatchObject({ props: { source: "[[Brands.csv]]", field: "Category" } });
+    const category = brands.field("Category")!;
+    // As the widget reference describes it.
+    expect(filterChoices(brands, category).map((c) => [c.label, c.count])).toEqual([
+      ["Bakery & pasta", 2],
+      ["Coffee", 1],
+      ["Drinks", 2],
+      ["Grocery", 3],
+      ["Kitchenware", 2],
+    ]);
+    const linked = (path: string, name: string, db: Database): LinkedDatabase => ({
+      path: `Mia's Kitchen/${path}`,
+      name,
+      db,
+      links: db.schema.fields.flatMap((f) =>
+        f.relation
+          ? [{ key: f.key, label: f.key, target: `Mia's Kitchen/${f.relation.target}` }]
+          : [],
+      ),
+    });
+    const all = [
+      linked("Brands.csv", "Brands", brands),
+      linked("Collaborations.csv", "Collaborations", collabs),
+      linked("Messages.csv", "Messages", messages),
+    ];
+    const state = toggleFilter(
+      [],
+      { path: all[0].path, database: "Brands", key: "Category", field: "Category" },
+      { value: "Drinks", label: "Drinks" },
+      category,
+    );
+    const only = (i: number) =>
+      narrowRows(state, all[i], (p) => all.find((d) => d.path === p)).only;
+    const titles = [...(only(1) ?? [])].map((r) => collabs.get(r, "Title"));
+    expect(titles).toEqual([
+      "Oat latte pancakes",
+      "Iced oat matcha",
+      "Overnight oats week",
+      "Cosy chai latte",
+    ]);
+    expect([...(only(2) ?? [])].every((r) => ["1", "10"].includes(messages.get(r, "Brand")))).toBe(
+      true,
+    );
   });
 
   it("finds and filters linked records by their name", () => {

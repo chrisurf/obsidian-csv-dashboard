@@ -22,7 +22,7 @@ The examples on this page use the databases of the [sample vault](https://github
 
 ## Writing a widget
 
-- **The type** is `metric`, `chart`, `list` or `progress`. Upper and lower case don't matter. A `+` or `-` after the brackets (`> [!list]-`) is allowed and ignored.
+- **The type** is `metric`, `chart`, `list`, `progress` or `filter`. Upper and lower case don't matter. A `+` or `-` after the brackets (`> [!list]-`) is allowed and ignored.
 - **The title** follows the brackets. Leave it out and the widget shows the database's name.
 - **Settings** are written as `name: value`, one per line. The dash in front is optional. Setting names don't care about upper and lower case.
 - **Settings you don't need** can be left out. Every setting has a sensible default.
@@ -289,6 +289,55 @@ A goal written as a value is computed over all records, too. This one shows how 
 > - goal: sum(Fee)
 > - caption: Everything that went live is paid within a month.
 ```
+
+## filter — buttons to filter by
+
+Shows the values of one field as buttons. Click one and the whole dashboard shows only the matching records — the same [clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) a click on a chart sets, so they work together. The widget spans the full width of the dashboard.
+
+```markdown
+> [!filter] Brand category
+>
+> - source: [[Brands.csv]]
+> - field: Category
+```
+
+This shows **All**, then _Bakery & pasta 2_, _Coffee 1_, _Drinks 2_, _Grocery 3_ and _Kitchenware 2_. Click _Drinks_ and the collaborations and messages of Bloom Oat Drinks and Fizz & Leaf Tea remain — through their _Brand_ relation.
+
+| Setting    | What it does                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
+| `field`    | The field whose values become buttons. Needed.                                                       |
+| `default`  | One or more values, separated by commas, chosen whenever the dashboard opens. Default: none.         |
+| `multiple` | `no` allows one value at a time: a click replaces the chosen value. Default: several values.         |
+| `limit`    | How many values show before **More**. Default: 12. A chosen value always shows.                      |
+| `where`    | Which records the numbers on the buttons count. The buttons still filter every widget the usual way. |
+| `icon`     | A Lucide icon next to the title.                                                                     |
+
+What the buttons show:
+
+| Field type                 | Buttons                                                       |
+| -------------------------- | ------------------------------------------------------------- |
+| Choice and multiple choice | The choices in their order and colors, then any other values. |
+| Yes/no                     | _Yes_ and _No_.                                               |
+| Relation                   | The linked records by their name, sorted.                     |
+| Any other field            | The values in the file, sorted.                               |
+
+- **The number** on a button is how many records have that value, with the other filters applied. A value without records fades but can still be chosen.
+- **All** removes the filter on this field. It is highlighted when no value is chosen.
+- **Several values** of the field add up (**or**), filters on different fields narrow down (**and**), just like clicks on charts.
+- **Records without a value** have no button.
+- **A lookup field** can't be used: it isn't stored in the file.
+
+Start with a filter already on:
+
+```markdown
+> [!filter] Status
+>
+> - source: [[Collaborations.csv]]
+> - field: Status
+> - default: Confirmed, In production
+```
+
+The defaults are set each time you open the dashboard. **Clear all** in the filter bar removes them too, until you open the dashboard again. A default can name a linked record by its name, such as `default: Bloom Oat Drinks` on a _Brand_ field.
 
 ## Values
 

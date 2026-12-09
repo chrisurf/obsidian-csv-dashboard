@@ -577,11 +577,17 @@
   --callout-icon: lucide-target;
 }
 
+.callout[data-callout="filter"] {
+  --callout-color: var(--color-orange-rgb);
+  --callout-icon: lucide-filter;
+}
+
 .callout:is(
     [data-callout="metric"],
     [data-callout="chart"],
     [data-callout="list"],
-    [data-callout="progress"]
+    [data-callout="progress"],
+    [data-callout="filter"]
   )
   .callout-content
   ul {

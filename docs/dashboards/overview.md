@@ -135,12 +135,12 @@ Hold **Ctrl** (**Cmd** on a Mac) while you click a tile, a button, a number, a p
 
 ## Widgets
 
-Widgets are written as **callouts**: `> [!metric]`, `> [!chart]`, `> [!list]` and `> [!progress]`, followed by a title and a list of settings. Widgets that follow each other sit side by side in a grid; a heading or text between them starts a new group. The [widget reference](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) lists every widget and setting.
+Widgets are written as **callouts**: `> [!metric]`, `> [!chart]`, `> [!list]`, `> [!progress]` and `> [!filter]`, followed by a title and a list of settings. Widgets that follow each other sit side by side in a grid; a heading or text between them starts a new group. The [widget reference](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) lists every widget and setting.
 
 ![The Earnings by brand bar chart, the Next posts list and the Latest messages list of Mia's Kitchen](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-widgets.png)
 
 - Click a **number or progress bar** to open its database as a table.
-- Click a **bar or a slice of a chart**, or a **choice in a list**, to filter the dashboard by that value — see [Clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md). The **table icon** at the top of a chart opens its database.
+- Click a **bar or a slice of a chart**, or a **choice in a list**, to filter the dashboard by that value; a `[!filter]` widget gives you buttons for it — see [Clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md). The **table icon** at the top of a chart opens its database.
 - Click a **row in a list** to open that record as a card. The **table icon** at the top of a list opens the whole database.
 - **Links** in the Markdown of the dashboard open as usual, and show a page preview when you hover them.
 
