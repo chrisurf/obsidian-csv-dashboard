@@ -34,6 +34,7 @@ Install CSV Dashboard, open your first database and try the sample vault, Mia's 
 - [Your first database](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/first-database.md) — Open a CSV or start from a template, add records and set up fields.
 - [The sample vault: Mia's Kitchen](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md) — A made-up food creator's brands, packages, collaborations and messages — linked, with a dashboard.
 - [Databases and dashboards overviews](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/overviews.md) — Find every database and dashboard of your vault, star favorites and open them in one click.
+- [Segments](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/segments.md) — Saved parts of your databases, like Open deals, with their counts: open, add to and share them in one click.
 
 ### [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md)
 
@@ -41,7 +42,7 @@ Browse, edit and find records as cards, in a table or in a form.
 
 - [Card view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md) — One record as a clean profile, with images, media and linked records.
 - [Table view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table.md) — All records at a glance: sort, edit cells in place and manage rows.
-- [Table views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) — Save named views of the table, each with its own columns, filter and sort.
+- [Table views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) — Make segments in the table: named parts of a database with their own columns, filter and sort.
 - [Filter records](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md) — Show only the records you need, in every view, and pin a filter to keep it.
 - [Form view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md) — Enter and edit one record, with validation and automatic saving.
 - [Form layout](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form-layout.md) — Arrange fields in sections, set widths and hide what you don't need.

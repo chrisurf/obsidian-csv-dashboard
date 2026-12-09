@@ -364,7 +364,7 @@ The defaults are set each time you open the dashboard. **Clear all** in the filt
 
 ## segment — one segment
 
-Shows one [segment](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) as a tile: how many records are in it, out of how many, with the segment's icon and color. Click the tile to open the database as a table with the segment selected.
+Shows one [segment](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) as a tile: how many records are in it, out of how many, with the segment's icon and color. Click the tile to open the database as a table with the segment selected. Put a segment on a dashboard in one step with **Add to dashboard…** in the [Segments overview](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/segments.md).
 
 ```markdown
 > [!segment] Open deals
@@ -392,7 +392,7 @@ This shows a big _7_ with _of 16 records_ below — seven of Mia's sixteen colla
 
 ## segments — all segments
 
-Shows the segments of a database as a grid of small tiles, each with its icon, its name, _7 of 16 records_ and the buttons to open it. The widget spans the full width of the dashboard.
+Shows the segments of a database as a grid of small tiles, each with its icon, its name, _7 of 16 records_ and the buttons to open it. The widget spans the full width of the dashboard. It is the dashboard's counterpart of the [Segments overview](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/segments.md).
 
 ```markdown
 > [!segments] Deals

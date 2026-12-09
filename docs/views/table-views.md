@@ -10,7 +10,7 @@
 
 When everything about a kind of thing lives in one database, the table gets wide. Mia's collaborations have a title, brand, package, status, two dates, a fee, a paid box, views, likes, a link, a preview, a discount code and notes — fifteen columns. Most of the time she only needs a few of them, and only some of the records.
 
-A **segment** is a named part of a database: its own filter, its own columns in their own order and its own sort. Segments used to be called _saved table views_ — same thing, new name. Mia keeps two:
+A **segment** is a named part of a database: its own filter, its own columns in their own order and its own sort. Segments used to be called _saved table views_ — same thing, new name. This page shows how to make and use them in the table; the [Segments overview](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/segments.md) lists the segments of all your databases. Mia keeps two:
 
 - **Open deals** — _Title_, _Brand_, _Status_ and _Shoot date_, only the collaborations that are _Requested_, _Confirmed_ or _In production_, sorted by _Shoot date_.
 - **Payments** — _Title_, _Brand_, _Fee_ and _Paid_, only the unpaid ones, the biggest fee first.

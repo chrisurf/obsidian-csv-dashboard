@@ -34,6 +34,7 @@ A widget or tile on a dashboard can now name a **saved table view** — \`view: 
 - 🧷 **Defaults per view** — set extra values new records of a view start with.
 - 🧮 **Tiles per view** — add a _Saved view_ column to the database table and the tile counts only its records: _7 of 16 records_.
 - 🏷️ **Segment tiles** — \`[!segment]\` shows one segment with its count, icon and color; \`[!segments]\` shows all segments of a database, or the pinned ones of every database. A segment you save in the table appears right away.
+- 🧱 **A segments overview** — a third icon in the ribbon (layers) lists every saved view of every database with its count, such as _3 of 18 records_. Open one as cards, table or form, add a record to it, pin it, give it an icon and a color, or put it on a dashboard. The command _Open segment…_ jumps to any of them. [Segments](${GUIDE}/getting-started/segments.md)
 
 [Segment widgets](${GUIDE}/dashboards/widgets.md#segment--one-segment) · [Open a segment](${GUIDE}/dashboards/widgets.md#open-a-segment) · [Add records in a group](${GUIDE}/views/form.md#add-records-in-a-group)
 

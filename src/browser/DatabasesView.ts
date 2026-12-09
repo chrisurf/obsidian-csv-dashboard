@@ -5,16 +5,21 @@
 
 import { Keymap, Menu, TFile } from "obsidian";
 import { guessIcon } from "../dashboard/template";
+import { segmentsOf } from "../data/segments";
 import { ViewMode } from "../schema/types";
 import { VIEW_TYPE_DATABASES } from "../settings/settings";
 import { CatalogEntry } from "./catalog";
 import { CatalogColumn, CatalogTexts, CatalogView } from "./CatalogView";
+import { openCatalog } from "./index";
+import { segmentCountText } from "./segmentCatalog";
 
 export interface DatabaseEntry extends CatalogEntry {
   file: TFile;
   icon: string;
   fields: number;
   relations: number;
+  /** Saved segments of the database. */
+  segments: number;
   /** Set when the file could not be read. */
   error?: string;
 }
@@ -73,6 +78,7 @@ export class DatabasesView extends CatalogView<DatabaseEntry> {
           size: db.size,
           fields: db.schema.fields.length,
           relations: db.schema.fields.filter((f) => f.type === "relation").length,
+          segments: segmentsOf(db).length,
         });
       } catch (e) {
         entries.push({
@@ -82,6 +88,7 @@ export class DatabasesView extends CatalogView<DatabaseEntry> {
           size: 0,
           fields: 0,
           relations: 0,
+          segments: 0,
           error: e instanceof Error ? e.message : String(e),
         });
       }
@@ -103,6 +110,20 @@ export class DatabasesView extends CatalogView<DatabaseEntry> {
     stats.createSpan({ text: this.counted(entry.fields, "field", "fields") });
     if (entry.relations > 0)
       stats.createSpan({ text: this.counted(entry.relations, "relation", "relations") });
+    if (entry.segments > 0) this.segmentsLink(stats, entry);
+  }
+
+  /** "3 segments": opens the segments overview narrowed to this database. */
+  private segmentsLink(parent: HTMLElement, entry: DatabaseEntry): void {
+    const link = parent.createSpan({
+      cls: "csvd-catalog-segments-link",
+      text: segmentCountText(entry.segments),
+    });
+    this.clickable(link, `Show the segments of ${entry.name}`, (evt) => {
+      evt.stopPropagation();
+      void openCatalog(this.plugin, "segment", entry.path);
+    });
+    link.addEventListener("keydown", (evt) => evt.stopPropagation());
   }
 
   protected columns(): CatalogColumn<DatabaseEntry>[] {
@@ -117,6 +138,14 @@ export class DatabasesView extends CatalogView<DatabaseEntry> {
         label: "Fields",
         cls: "csvd-catalog-col-num csvd-catalog-col-optional",
         render: (td, e) => td.setText(e.error ? "—" : String(e.fields)),
+      },
+      {
+        label: "Segments",
+        cls: "csvd-catalog-col-num csvd-catalog-col-optional",
+        render: (td, e) => {
+          if (e.segments > 0) this.segmentsLink(td, e);
+          else td.setText("—");
+        },
       },
     ];
   }
