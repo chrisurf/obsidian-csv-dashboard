@@ -36,6 +36,10 @@
   color: var(--text-faint);
 }
 
+.csvd-input-action.is-active {
+  color: var(--interactive-accent);
+}
+
 .csvd-affix {
   flex: 0 0 auto;
   padding: 0 6px;

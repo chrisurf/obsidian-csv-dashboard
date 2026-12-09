@@ -3,7 +3,16 @@
  * Pure helpers shared by table, form, card and dashboard.
  */
 
-import { DateParts, formatDate, parseDate, today } from "./dates";
+import {
+  dateSortKey,
+  DateParts,
+  formatDate,
+  formatYearless,
+  parseDate,
+  parseYearless,
+  today,
+  withoutYear,
+} from "./dates";
 import { FieldSchema } from "./types";
 
 export interface FormatContext {
@@ -67,12 +76,18 @@ export function storageDateFormat(field: FieldSchema): string {
   return "YYYY-MM-DD";
 }
 
+/**
+ * The date of a stored value. Date fields also take a date without a year,
+ * `--MM-DD` (a birthday: `--12-24`), whatever their storage format.
+ */
 export function fieldDate(raw: string, field: FieldSchema): DateParts | null {
   if (!raw.trim()) return null;
+  if (field.type === "date" && raw.trim().startsWith("--")) return parseYearless(raw);
   return parseDate(raw, storageDateFormat(field));
 }
 
 export function storeDate(p: DateParts, field: FieldSchema): string {
+  if (p.noYear && field.type === "date") return formatYearless(p);
   return formatDate(p, storageDateFormat(field));
 }
 
@@ -188,7 +203,9 @@ export function displayValue(raw: string, field: FieldSchema, ctx: FormatContext
     case "datetime":
     case "time": {
       const p = fieldDate(v, field);
-      return p ? formatDate(p, displayDateFormat(field, ctx), locale) : v;
+      if (!p) return v;
+      const format = displayDateFormat(field, ctx);
+      return formatDate(p, p.noYear ? withoutYear(format) : format, locale);
     }
     case "rating": {
       const n = fieldNumber(v, field) ?? 0;
@@ -238,7 +255,7 @@ export function sortValue(raw: string, field: FieldSchema): number | string {
     case "datetime":
     case "time": {
       const p = fieldDate(raw, field);
-      return p ? Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) : raw;
+      return p ? dateSortKey(p) : raw;
     }
     case "boolean":
       return fieldBoolean(raw, field) ? 1 : 0;
