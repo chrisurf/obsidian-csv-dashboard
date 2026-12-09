@@ -15,6 +15,7 @@ import {
 } from "../schema/format";
 import { DatabaseSchema, FieldSchema, fieldLabel } from "../schema/types";
 import { validateValue } from "../schema/validate";
+import { cleanFilter, renameFilterKey } from "./filter";
 
 export interface SearchHit {
   row: number;
@@ -221,6 +222,7 @@ export class Database {
       if (this.schema[k] === from) this.schema[k] = to;
     }
     if (this.schema.table?.sort?.key === from) this.schema.table.sort.key = to;
+    renameFilterKey(this.schema.filter, from, to);
   }
 
   removeColumn(key: string): void {
@@ -232,6 +234,8 @@ export class Database {
     for (const k of ["idField", "titleField", "subtitleField", "imageField"] as const) {
       if (this.schema[k] === key) this.schema[k] = undefined;
     }
+    if (this.schema.filter)
+      this.schema.filter = cleanFilter(this.schema.filter, this.header) ?? undefined;
     this.schema.layout = normalizeLayout(this.schema).layout;
   }
 

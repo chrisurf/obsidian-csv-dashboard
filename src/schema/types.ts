@@ -134,7 +134,51 @@ export interface DatabaseSchema {
   fields: FieldSchema[];
   layout: { sections: LayoutSection[] };
   table?: TableSettings;
+  /** Filter kept with the database (“Pin filter”); see `RecordFilter`. */
+  filter?: RecordFilter;
 }
+
+// --- Record filters (see `data/filter.ts`) -----------------------------------
+
+/**
+ * `=` `!=` `>` `<` `>=` `<=` compare typed values; `any of` / `all of` /
+ * `none of` match against a list of values; `in` / `not in` / `anniversary in`
+ * take a period such as "this month" or "next 7 days".
+ */
+export type FilterOp =
+  | "="
+  | "!="
+  | ">"
+  | "<"
+  | ">="
+  | "<="
+  | "contains"
+  | "not contains"
+  | "empty"
+  | "not empty"
+  | "any of"
+  | "all of"
+  | "none of"
+  | "in"
+  | "not in"
+  | "anniversary in";
+
+/** One condition on one column. */
+export interface FilterCondition {
+  key: string;
+  op: FilterOp;
+  value?: string;
+  /** Values of `any of`, `all of` and `none of`; "" stands for an empty cell. */
+  values?: string[];
+}
+
+/** Conditions (or nested groups) joined by `and` or `or`. */
+export interface RecordFilter {
+  join: "and" | "or";
+  items: FilterNode[];
+}
+
+export type FilterNode = FilterCondition | RecordFilter;
 
 export const WIDTHS = [3, 4, 6, 8, 9, 12] as const;
 
