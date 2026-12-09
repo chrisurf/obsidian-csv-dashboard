@@ -22,8 +22,13 @@ export interface FilterBarOptions {
   title: (field: FieldSchema, id: string) => string | undefined;
   shown: number;
   total: number;
-  /** The active filter is the one kept with the database. */
+  /** The active filter is the one kept with the database (or with the view). */
   pinned: boolean;
+  /**
+   * Name of the selected table view: its filter is saved with the view
+   * instead of pinned, so the bar names the view and has no pin.
+   */
+  view?: string;
   edit(key: string, anchor: HTMLElement): void;
   remove(index: number): void;
   setJoin(join: "and" | "or"): void;
@@ -43,7 +48,14 @@ export function renderFilterBar(parent: HTMLElement, o: FilterBarOptions): void 
     cls: "csvd-filterbar-count",
     text: `${o.shown} of ${o.total} ${o.total === 1 ? "record" : "records"}`,
   });
-  if (o.pinned) lead.createSpan({ cls: "csvd-filterbar-pinned", text: "Pinned" });
+  if (o.view !== undefined) {
+    const tag = lead.createSpan({ cls: "csvd-filterbar-pinned csvd-filterbar-view", text: o.view });
+    tag.toggleClass("is-modified", !o.pinned);
+    tag.setAttr(
+      "aria-label",
+      o.pinned ? `Filter of the view “${o.view}”` : `Changed from the view “${o.view}”`,
+    );
+  } else if (o.pinned) lead.createSpan({ cls: "csvd-filterbar-pinned", text: "Pinned" });
 
   const chips = bar.createDiv({ cls: "csvd-filterbar-chips" });
   const field = o.field ?? ((key: string) => o.db.field(key));
@@ -80,18 +92,20 @@ export function renderFilterBar(parent: HTMLElement, o: FilterBarOptions): void 
     join.value = o.filter.join;
     join.addEventListener("change", () => o.setJoin(join.value === "or" ? "or" : "and"));
   }
-  const pin = actions.createEl("button", {
-    cls: "csvd-filterbar-btn clickable-icon",
-    attr: {
-      type: "button",
-      "aria-label": o.pinned
-        ? "Unpin filter (opens without it next time)"
-        : "Pin filter (keep it when the database opens again)",
-    },
-  });
-  setIcon(pin, o.pinned ? "pin-off" : "pin");
-  pin.toggleClass("is-active", o.pinned);
-  pin.addEventListener("click", () => (o.pinned ? o.unpin() : o.pin()));
+  if (o.view === undefined) {
+    const pin = actions.createEl("button", {
+      cls: "csvd-filterbar-btn clickable-icon",
+      attr: {
+        type: "button",
+        "aria-label": o.pinned
+          ? "Unpin filter (opens without it next time)"
+          : "Pin filter (keep it when the database opens again)",
+      },
+    });
+    setIcon(pin, o.pinned ? "pin-off" : "pin");
+    pin.toggleClass("is-active", o.pinned);
+    pin.addEventListener("click", () => (o.pinned ? o.unpin() : o.pin()));
+  }
   const clear = actions.createEl("button", {
     cls: "csvd-filterbar-clear",
     text: "Clear all",

@@ -5,6 +5,7 @@
 
 import type { Database } from "../data/database";
 import { normalizeLayout } from "../schema/detect";
+import { normalizeViews, renameInViews } from "../data/tableViews";
 import { isVirtualField } from "../schema/types";
 import { DraftField, SchemaDraft, cloneJson, settingKeys } from "./draft";
 
@@ -59,6 +60,7 @@ export function applyDraft(db: Database, draft: SchemaDraft): void {
     if (d.origKey !== null && d.origKey !== d.field.key) {
       for (const s of db.schema.layout.sections)
         for (const it of s.items) if (it.key === d.origKey) it.key = d.field.key;
+      renameInViews(db.schema, d.origKey, d.field.key);
     }
     const lookup = d.field.lookup;
     const to = lookup ? renamed.get(lookup.relation) : undefined;
@@ -96,5 +98,7 @@ export function applyDraft(db: Database, draft: SchemaDraft): void {
   }
 
   db.schema.layout = normalizeLayout(db.schema).layout;
+  // Views drop columns, filters and sorts on fields that are gone.
+  normalizeViews(db.schema);
   db.schemaStored = true;
 }

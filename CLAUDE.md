@@ -117,13 +117,20 @@ glue** (views, modals, settings, the store).
 - `FilterPopover.ts` / `FilterBar.ts` — the column filter of the table and the
   bar of active filters. A filter applies to every mode of the open database;
   a pinned filter is stored as `schema.filter`.
+- `TableViewBar.ts` — the saved table views picker above the table (select,
+  save as new, update, rename, delete, default, choose columns). The pure
+  model is `data/tableViews.ts` (`schema.views`, `schema.defaultView`): a
+  selected view's filter **is** the active filter; the pinned filter belongs
+  to the built-in "All fields" view. Renames/removals follow in
+  `renameColumn` / `removeColumn` / `applyDraft` / `reconcileSchema`.
 
 ### UI building blocks (`src/ui/`)
 
 `fieldInput.ts` (one input per type), `display.ts` (values as chips, links,
 stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
 `suggest.ts` (record and file pickers), `SearchBar.ts`, `RecordNavigator.ts`,
-`ConfirmModal.ts`, `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
+`ConfirmModal.ts`, `NameModal.ts`, `ColumnPickerModal.ts` (tick and drag
+table columns), `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
 ("Show only when…" for a form section; the pure rules live in `schema/conditions.ts`).
 
 ### Field configurator (`src/schemaEditor/`)

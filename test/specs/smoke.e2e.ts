@@ -267,6 +267,120 @@ describe("CSV Dashboard smoke test", () => {
     expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(14);
   });
 
+  it("saves a table view and switches between views", async () => {
+    // Menus as part of the page (not the system's native menus), to click them.
+    await obsidian(`app.vault.setConfig("nativeMenus", false); return true;`);
+    const menuItem = async (title: string) => {
+      await browser.$(`${DB} .csvd-viewbar-picker`).click();
+      await browser.$(".menu").waitForExist();
+      await browser.execute((t: string) => {
+        // The default view is marked “(default)”.
+        const item = [...document.querySelectorAll<HTMLElement>(".menu .menu-item")].find(
+          (el) => el.textContent?.trim().replace(/ \(default\)$/, "") === t,
+        );
+        item?.click();
+      }, title);
+      await browser.pause(300);
+    };
+    const columns = async () =>
+      browser.execute(
+        (sel: string) =>
+          [...document.querySelectorAll<HTMLElement>(`${sel} th.csvd-th .csvd-th-label`)].map(
+            (el) => el.textContent,
+          ),
+        DB,
+      );
+
+    await open("Collaborations.csv", "table");
+    await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("All fields");
+    const all = (await columns()).length;
+    expect(all).toBeGreaterThan(5);
+
+    // Columns: only Title, Status and Fee.
+    await browser.$(`${DB} .csvd-viewbar-columns`).click();
+    await browser.$(".csvd-colpick-modal").waitForExist();
+    await browser.execute(() => {
+      const modal = document.querySelector<HTMLElement>(".csvd-colpick-modal");
+      const buttons = [...(modal?.querySelectorAll<HTMLElement>("button") ?? [])];
+      buttons.find((b) => b.textContent === "Hide all")?.click();
+      for (const name of ["Title", "Status", "Fee"]) {
+        const row = [...(modal?.querySelectorAll<HTMLElement>(".csvd-colpick-row") ?? [])].find(
+          (r) => r.querySelector(".csvd-colpick-name")?.textContent === name,
+        );
+        row?.querySelector<HTMLInputElement>("input")?.click();
+      }
+    });
+    await browser.$(".csvd-colpick-modal .mod-cta").click();
+    await browser.pause(300);
+    expect(await columns()).toEqual(["Title", "Status", "Fee"]);
+    await expect(browser.$(`${DB} .csvd-viewbar-dot`)).toExist();
+
+    // Filter: Status is Confirmed.
+    await browser.execute((sel: string) => {
+      const th = [...document.querySelectorAll<HTMLElement>(`${sel} th.csvd-th`)].find((el) =>
+        el.textContent?.includes("Status"),
+      );
+      th?.querySelector<HTMLElement>(".csvd-th-filter")?.click();
+    }, DB);
+    await browser.$(`${DB} .csvd-filter-pop`).waitForExist();
+    await browser.execute((sel: string) => {
+      const option = [...document.querySelectorAll<HTMLElement>(`${sel} .csvd-filter-option`)].find(
+        (el) => el.textContent?.includes("Confirmed"),
+      );
+      option?.querySelector("input")?.click();
+    }, DB);
+    await browser.$(`${DB} .csvd-filter-pop .mod-cta`).click();
+    await browser.pause(300);
+    expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(2);
+
+    // Save as “Open deals”.
+    await menuItem("Save as new view…");
+    await browser.$(".csvd-name-modal input").waitForExist();
+    await browser.$(".csvd-name-modal input").setValue("Open deals");
+    await browser.$(".csvd-name-modal .mod-cta").click();
+    await browser.pause(300);
+    await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("Open deals");
+    await expect(browser.$(`${DB} .csvd-viewbar-dot`)).not.toExist();
+    await expect(browser.$(`${DB} .csvd-filterbar-view`)).toHaveText("Open deals");
+    await shot("table-views");
+
+    // All fields: every column, no filter.
+    await menuItem("All fields");
+    expect((await columns()).length).toBe(all);
+    await expect(browser.$(`${DB} .csvd-filterbar`)).not.toExist();
+
+    // Back to the view: its columns and its filter.
+    await menuItem("Open deals");
+    expect(await columns()).toEqual(["Title", "Status", "Fee"]);
+    expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(2);
+
+    // The default view applies when the database opens again, and is in the file.
+    await menuItem("Open with this view");
+    await obsidian(`await app.workspace.activeLeaf.view.save(); return true;`);
+    await browser.pause(300);
+    const line: string = await obsidian(
+      `const f = app.vault.getAbstractFileByPath(args[0]); return (await app.vault.read(f)).split("\\n")[0];`,
+      `${FOLDER}/Collaborations.csv`,
+    );
+    const schema = JSON.parse(
+      Buffer.from(line.replace(/^#csv-dashboard:v1:/, ""), "base64url").toString("utf8"),
+    );
+    expect(schema.views[0]).toMatchObject({
+      name: "Open deals",
+      columns: ["Title", "Status", "Fee"],
+    });
+    expect(schema.defaultView).toBe(schema.views[0].id);
+    await obsidian(`app.workspace.getLeaf(false).detach(); return true;`);
+    await open("Collaborations.csv", "table");
+    await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("Open deals");
+    expect(await browser.$$(`${DB} tr.csvd-tr`).length).toBe(2);
+
+    // Card follows the view's filter.
+    await browser.$(`${DB} .csvd-switch-btn[aria-label="Card view"]`).click();
+    await browser.pause(300);
+    await expect(browser.$(`${DB} .csvd-nav-of`)).toHaveText("of 2");
+  });
+
   it("reloads when the file changes outside", async () => {
     await open("Packages.csv", "card", "2");
     await obsidian(

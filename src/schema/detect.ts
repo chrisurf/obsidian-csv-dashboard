@@ -13,6 +13,7 @@ import {
 } from "./dates";
 import { mediaKind, linkTarget, parseNumber, splitList } from "./format";
 import { cleanRule } from "./conditions";
+import { normalizeViews } from "../data/tableViews";
 import { EMAIL_RE } from "./validate";
 import {
   ALL_VISIBLE,
@@ -421,6 +422,7 @@ export function reconcileSchema(
   const layout = normalizeLayout(next);
   if (layout.changed) changed = true;
   next.layout = layout.layout;
+  if (normalizeViews(next)) changed = true;
   return { schema: next, changed };
 }
 

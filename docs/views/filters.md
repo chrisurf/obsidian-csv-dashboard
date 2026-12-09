@@ -97,6 +97,8 @@ A filter is temporary: it lasts as long as the tab is open. To keep it, select t
 - **Clear all** hides a pinned filter for now. The toolbar's funnel offers _Restore pinned filter_ to bring it back.
 - Change a pinned filter, then pin again to keep the new one.
 
+A saved [table view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md#views-and-filters) keeps its own filter instead: while it's selected, the filter bar shows the view's name and has no pin. The pinned filter belongs to the _All fields_ view.
+
 Pinning writes the configuration line, like any change to the fields or the form layout. With **Store the configuration in the CSV** turned off in the [settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md), a database without that line keeps a pinned filter only until you close it.
 
 <!-- guide:footer -->
@@ -104,7 +106,7 @@ Pinning writes the configuration line, like any change to the fields or the form
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table.md"><b>Table view</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md"><b>Table views</b></a></td>
 <td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md"><b>Form view</b></a></td>
 </tr></table>
 

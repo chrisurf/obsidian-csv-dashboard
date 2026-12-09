@@ -17,6 +17,7 @@ import {
 import { DatabaseSchema, FieldSchema, fieldLabel } from "../schema/types";
 import { validateValue } from "../schema/validate";
 import { cleanFilter, filterKeys, renameFilterKey } from "./filter";
+import { normalizeViews, renameInViews } from "./tableViews";
 
 export interface SearchHit {
   row: number;
@@ -225,6 +226,7 @@ export class Database {
     }
     if (this.schema.table?.sort?.key === from) this.schema.table.sort.key = to;
     renameFilterKey(this.schema.filter, from, to);
+    renameInViews(this.schema, from, to);
     for (const lf of this.schema.fields) {
       if (lf.lookup?.relation === from) lf.lookup.relation = to;
     }
@@ -242,6 +244,7 @@ export class Database {
     if (this.schema.filter)
       this.schema.filter = cleanFilter(this.schema.filter, filterKeys(this)) ?? undefined;
     this.schema.layout = normalizeLayout(this.schema).layout;
+    normalizeViews(this.schema);
   }
 
   rowById(id: string): number {

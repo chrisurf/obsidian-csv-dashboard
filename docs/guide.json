@@ -46,6 +46,11 @@
           "description": "All records at a glance: sort, edit cells in place and manage rows."
         },
         {
+          "file": "table-views.md",
+          "title": "Table views",
+          "description": "Save named views of the table, each with its own columns, filter and sort."
+        },
+        {
           "file": "filters.md",
           "title": "Filter records",
           "description": "Show only the records you need, in every view, and pin a filter to keep it."
