@@ -95,6 +95,8 @@ body.is-mobile .csvd-th-filter.csvd-th-filter {
 }
 
 .csvd-filterbar {
+  /* One height for every control in the bar. */
+  --csvd-fbar-h: 28px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -108,8 +110,9 @@ body.is-mobile .csvd-th-filter.csvd-th-filter {
 .csvd-filterbar-lead {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: var(--text-accent);
+  gap: 8px;
+  min-height: var(--csvd-fbar-h);
+  color: var(--text-normal);
   font-weight: var(--font-medium);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -117,74 +120,123 @@ body.is-mobile .csvd-th-filter.csvd-th-filter {
 
 .csvd-filterbar-icon {
   display: inline-flex;
+  color: var(--text-accent);
   --icon-size: 14px;
 }
 
+/* "Pinned" or the segment's name: a pill with room around its text. */
 .csvd-filterbar-pinned {
-  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
   border-radius: 999px;
   background: var(--interactive-accent);
   color: var(--text-on-accent);
   font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  line-height: 1;
 }
 
 .csvd-filterbar-chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   flex: 1 1 auto;
   min-width: 0;
 }
 
 .csvd-filterbar-join {
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-size: var(--font-ui-smaller);
 }
 
-.csvd-filter-chip {
+/* A condition: readable text on the page's own background, in every theme. */
+.csvd-fbar-chip {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  border: 1px solid var(--csvd-border);
+  height: var(--csvd-fbar-h);
+  border: 1px solid hsla(var(--interactive-accent-hsl), 0.55);
   border-radius: 999px;
-  background: var(--csvd-surface);
+  background: var(--background-primary);
+  color: var(--text-normal);
 }
 
-.csvd-filter-chip-label.csvd-filter-chip-label {
-  height: auto;
-  min-height: 26px;
-  padding: 2px 4px 2px 10px;
+.csvd-fbar-chip-label.csvd-fbar-chip-label {
+  height: 100%;
+  padding: 0 4px 0 12px;
   border: none;
+  border-radius: 999px 0 0 999px;
   background: transparent;
   box-shadow: none;
   color: var(--text-normal);
   font-size: var(--font-ui-smaller);
+  font-weight: var(--font-medium);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.csvd-filter-chip-remove.csvd-filter-chip-remove {
-  width: 24px;
-  height: 24px;
+.csvd-fbar-chip-label.csvd-fbar-chip-label:hover {
+  color: var(--text-accent);
+}
+
+.csvd-fbar-chip-remove.csvd-fbar-chip-remove {
+  width: 22px;
+  height: 22px;
   padding: 4px;
-  margin-right: 2px;
-  --icon-size: 12px;
+  margin-right: 3px;
   border-radius: 999px;
+  color: var(--text-muted);
+  --icon-size: 12px;
+}
+
+.csvd-fbar-chip-remove.csvd-fbar-chip-remove:hover {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
 }
 
 .csvd-filterbar-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   margin-left: auto;
 }
 
-.csvd-filterbar-match.dropdown {
-  height: 26px;
+/*
+ * Match all / any, pin and Clear all are buttons, and look like Obsidian's
+ * buttons: square corners, the button background, a light shadow — unlike
+ * the round, outlined condition chips next to them.
+ */
+.csvd-filterbar-match.dropdown,
+.csvd-filterbar-clear,
+.csvd-filterbar-btn.clickable-icon {
+  height: var(--csvd-fbar-h);
+  border-radius: var(--radius-s);
+  background-color: var(--interactive-normal);
+  box-shadow: var(--input-shadow);
   font-size: var(--font-ui-smaller);
+}
+
+.csvd-filterbar-match.dropdown:hover,
+.csvd-filterbar-clear:hover,
+.csvd-filterbar-btn.clickable-icon:hover {
+  background-color: var(--interactive-hover);
+}
+
+.csvd-filterbar-match.dropdown {
+  padding-top: 0;
+  padding-bottom: 0;
+  color: var(--text-normal);
+}
+
+.csvd-filterbar-btn.clickable-icon {
+  width: var(--csvd-fbar-h);
+  padding: 0;
+  justify-content: center;
 }
 
 .csvd-filterbar-btn.is-active {
@@ -192,9 +244,12 @@ body.is-mobile .csvd-th-filter.csvd-th-filter {
 }
 
 .csvd-filterbar-clear {
-  height: 26px;
-  padding: 0 10px;
-  font-size: var(--font-ui-smaller);
+  padding: 0 12px;
+  color: var(--text-normal);
+}
+
+.is-mobile .csvd-filterbar {
+  --csvd-fbar-h: 32px;
 }
 
 /* --- Record navigator --- */

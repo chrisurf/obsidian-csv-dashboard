@@ -63,10 +63,10 @@ export function renderFilterBar(parent: HTMLElement, o: FilterBarOptions): void 
     if (i > 0) {
       chips.createSpan({ cls: "csvd-filterbar-join", text: o.filter.join === "or" ? "or" : "and" });
     }
-    const chip = chips.createDiv({ cls: "csvd-filter-chip" });
+    const chip = chips.createDiv({ cls: "csvd-fbar-chip" });
     const text = describeFilter(node, field, o.fmt, o.title);
     const label = chip.createEl("button", {
-      cls: "csvd-filter-chip-label",
+      cls: "csvd-fbar-chip-label",
       text: isGroup(node) && node.items.length > 1 ? `(${text})` : text,
       attr: { type: "button", "aria-label": `Change filter: ${text}` },
     });
@@ -74,7 +74,7 @@ export function renderFilterBar(parent: HTMLElement, o: FilterBarOptions): void 
       label.addEventListener("click", () => o.edit(node.key, chip));
     } else label.setAttr("disabled", "true");
     const x = chip.createEl("button", {
-      cls: "csvd-filter-chip-remove clickable-icon",
+      cls: "csvd-fbar-chip-remove clickable-icon",
       attr: { type: "button", "aria-label": `Remove filter: ${text}` },
     });
     setIcon(x, "x");
