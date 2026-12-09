@@ -78,7 +78,7 @@ New records get the next ID automatically (see [Relations](https://github.com/ch
 
 ## Add records in a group
 
-A [saved table view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) describes a group, such as _Open deals_. Open it from a dashboard widget with [`view:`](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#open-a-saved-view) — its **form** button or its **+** — and the form becomes the **group form**:
+A [segment](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) describes a group, such as _Open deals_. Open it from a dashboard widget with [`segment:`](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#open-a-segment) — its **form** button or its **+** — and the form becomes the **group form**:
 
 - **The group bar** at the top says _Group: Open deals_ and lists what new records get, such as _Status: Requested_. Select **✕** to leave the group: the form is back to all records.
 - **Only the group's records.** The navigator and the arrow keys step through the group, such as _3 of 12_.

@@ -15,7 +15,15 @@
 
 import { ViewMode } from "../schema/types";
 
-export const WIDGET_TYPES = ["metric", "chart", "list", "progress", "filter"] as const;
+export const WIDGET_TYPES = [
+  "metric",
+  "chart",
+  "list",
+  "progress",
+  "filter",
+  "segment",
+  "segments",
+] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
 export interface DatabaseEntry {
@@ -26,7 +34,7 @@ export interface DatabaseEntry {
   openAs?: ViewMode;
   /** Lucide icon name. */
   icon?: string;
-  /** Name (or id) of a saved table view the tile opens and counts. */
+  /** Name (or id) of a segment (saved view) the tile opens and counts ("Saved view" or "Segment" column). */
   view?: string;
 }
 
@@ -234,7 +242,7 @@ function headerRole(cell: string): "name" | "file" | "open" | "icon" | "view" | 
   const h = cell.toLowerCase().replace(/[*_`]/g, "").trim();
   if (/icon|symbol/.test(h)) return "icon";
   // Before "open": "Saved view" would otherwise read as "Open as".
-  if (/saved\s*view|gespeicherte\s*ansicht/.test(h)) return "view";
+  if (/saved\s*view|gespeicherte\s*ansicht|segment/.test(h)) return "view";
   if (/open|view|ansicht|mode/.test(h)) return "open";
   if (/file|source|csv|link|path|datei|quelle/.test(h)) return "file";
   if (/database|name|title|table|datenbank|titel/.test(h)) return "name";

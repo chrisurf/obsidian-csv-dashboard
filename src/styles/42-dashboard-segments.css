@@ -1,0 +1,161 @@
+/* Dashboards: the [!segment] and [!segments] widgets, segment counts on tiles. */
+
+/* --- [!segment] ------------------------------------------------------------ */
+
+.csvd-segment-tile.has-color,
+.csvd-segment-mini.has-color {
+  border-left: 3px solid var(--csvd-color);
+}
+
+.csvd-segment-tile.has-color .csvd-widget-icon,
+.csvd-segment-mini.has-color .csvd-segment-mini-icon {
+  color: var(--csvd-color);
+}
+
+.csvd-segment-count {
+  margin-top: var(--size-2-2);
+}
+
+.csvd-segment-description {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* --- [!segments] ----------------------------------------------------------- */
+
+.csvd-widgets > .csvd-widget-segments {
+  grid-column: 1 / -1;
+}
+
+.csvd-widget-segments {
+  container-type: inline-size;
+  container-name: csvd-segments;
+}
+
+.csvd-segment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--size-4-2);
+}
+
+@container csvd-segments (max-width: 440px) {
+  .csvd-segment-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.csvd-segment-mini {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-2-2);
+  min-width: 0;
+  padding: var(--size-4-2) var(--size-4-2) var(--size-2-2) var(--size-4-3);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-primary);
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.csvd-segment-mini.csvd-clickable:hover {
+  border-color: var(--interactive-accent);
+  background: var(--background-primary-alt);
+}
+
+.csvd-segment-mini.has-color.csvd-clickable:hover {
+  border-left-color: var(--csvd-color);
+}
+
+.csvd-segment-mini:focus-visible,
+.csvd-segment-mini-action:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+.csvd-segment-mini-top {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  min-width: 0;
+}
+
+.csvd-segment-mini-icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-s);
+  color: var(--text-accent);
+  background: var(--background-modifier-hover);
+  --icon-size: 16px;
+}
+
+.csvd-segment-mini-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.csvd-segment-mini-name {
+  font-weight: var(--font-semibold);
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-segment-mini-count {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-segment-mini-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.csvd-segment-mini-action.clickable-icon {
+  padding: var(--size-2-2);
+  color: var(--text-muted);
+}
+
+.csvd-segment-mini-action.clickable-icon:hover {
+  color: var(--text-accent);
+}
+
+.is-mobile .csvd-segment-mini-action.clickable-icon {
+  padding: var(--size-2-3);
+}
+
+/* --- Database tiles -------------------------------------------------------- */
+
+.csvd-db-tile-segments {
+  color: var(--text-faint);
+}
+
+/* --- Widget callouts in the note view -------------------------------------- */
+
+.callout[data-callout="segment"] {
+  --callout-color: var(--color-pink-rgb);
+  --callout-icon: lucide-filter;
+}
+
+.callout[data-callout="segments"] {
+  --callout-color: var(--color-pink-rgb);
+  --callout-icon: lucide-layout-grid;
+}
+
+.callout:is([data-callout="segment"], [data-callout="segments"]) .callout-content ul {
+  margin-block: var(--size-2-2);
+  padding-inline-start: var(--size-4-4);
+  font-size: var(--font-smaller);
+  color: var(--text-muted);
+}
