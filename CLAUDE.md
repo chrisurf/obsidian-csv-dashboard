@@ -160,6 +160,9 @@ table columns), `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
   passes relation targets resolved by the store, so other folders work.
 - `filterWidget.ts` — **pure**: the `[!filter]` widget — values with
   counts, `default:` start filters (set once per opening), `multiple: no`.
+- `segmentWidget.ts` — **pure**: the `[!segment]` / `[!segments]` widgets —
+  which segments show (pinned of all databases without `source`), icon,
+  color, description, texts and errors.
 - `template.ts` — **pure**: the starter dashboard Markdown.
 - `DashboardView.ts` — renders blocks, updates on store events; header
   action "Open as note".

@@ -115,19 +115,19 @@ Everything else in the note — the heading, the sentence under it, the _Databas
 
 ## Database tiles
 
-A Markdown table that links to CSV files becomes a row of tiles. Each tile shows the database's icon, its name and the number of records, and four buttons: open as **cards**, as **table**, as **form**, and **+** to add a record (_New brand_, _New message_ …).
+A Markdown table that links to CSV files becomes a row of tiles. Each tile shows the database's icon, its name and the number of records — plus, small and muted, how many [segments](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) it has, such as _16 records · 3 segments_ — and four buttons: open as **cards**, as **table**, as **form**, and **+** to add a record (_New brand_, _New message_ …).
 
-| Column         | What it does                                                                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Database**   | The name on the tile.                                                                                                                                         |
-| **File**       | A link to the CSV, such as `[[Brands.csv]]`.                                                                                                                  |
-| **Open as**    | What a click on the tile opens: `card`, `table` or `form`.                                                                                                    |
-| **Icon**       | A [Lucide](https://lucide.dev/icons/) icon name, such as `store`.                                                                                             |
-| **Saved view** | A [saved table view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) the tile opens and counts, such as `Open deals`. |
+| Column       | What it does                                                                                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Database** | The name on the tile.                                                                                                                                |
+| **File**     | A link to the CSV, such as `[[Brands.csv]]`.                                                                                                         |
+| **Open as**  | What a click on the tile opens: `card`, `table` or `form`.                                                                                           |
+| **Icon**     | A [Lucide](https://lucide.dev/icons/) icon name, such as `store`.                                                                                    |
+| **Segment**  | A [segment](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) the tile opens and counts, such as `Open deals`. |
 
 - **Only the File column is needed.** Without a name, the file name is used (or the alias of the link, as in `[[Brands.csv|Partners]]`). Without _Open as_, the view from the [settings](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#views). Without an icon, the database's own icon.
-- **A tile with a saved view** shows only that view's records — _7 of 16 records_ — and opens the database with the view, in the cards and the form too. Its buttons are **Open as cards**, **Open as table** and **+** for a record that fits the view. Add several tiles for the same file with different views, such as _Open deals_ and _Payments_ for _Collaborations.csv_. An unknown view shows _Unknown view “…”_ on the tile. See [Open a saved view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#open-a-saved-view).
-- **Other column titles work too.** _Name_ or _Title_ for the name, _Source_, _CSV_, _Link_ or _Path_ for the file, _View_ or _Mode_ for _Open as_, _Symbol_ for the icon, _Gespeicherte Ansicht_ for the saved view. The saved view's column needs the words _Saved view_ — a column called just _View_ means _Open as_.
+- **A tile with a segment** shows only that segment's records — _7 of 16 records_ — and opens the database with the segment, in the cards and the form too. Its buttons are **Open as cards**, **Open as table**, **Open in the group form** and **+** for a record that fits the segment. Add several tiles for the same file with different segments, such as _Open deals_ and _Payments_ for _Collaborations.csv_. An unknown segment shows _Unknown segment “…”_ on the tile. See [Open a segment](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#open-a-segment). For a tile per segment without a table, use the [`[!segment]` and `[!segments]` widgets](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#segment--one-segment).
+- **Other column titles work too.** _Name_ or _Title_ for the name, _Source_, _CSV_, _Link_ or _Path_ for the file, _View_ or _Mode_ for _Open as_, _Symbol_ for the icon, _Saved view_ (the older name) or _Gespeicherte Ansicht_ for the segment. A column called just _View_ means _Open as_ — the segment's column needs the word _Segment_ or _Saved view_.
 - **Plain Markdown links work** as well as wiki links: `[Brands](Brands.csv)`.
 - **Files in other folders:** write the path, such as `[[Mia's Kitchen/Brands.csv]]`. A link is looked up next to the dashboard first, then from the root of the vault, then like any Obsidian link.
 - **A missing file** shows a tile with a warning and _File not found_, so you see what to fix.
@@ -137,11 +137,11 @@ Hold **Ctrl** (**Cmd** on a Mac) while you click a tile, a button, a number, a p
 
 ## Widgets
 
-Widgets are written as **callouts**: `> [!metric]`, `> [!chart]`, `> [!list]`, `> [!progress]` and `> [!filter]`, followed by a title and a list of settings. Widgets that follow each other sit side by side in a grid; a heading or text between them starts a new group. The [widget reference](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) lists every widget and setting.
+Widgets are written as **callouts**: `> [!metric]`, `> [!chart]`, `> [!list]`, `> [!progress]`, `> [!filter]`, `> [!segment]` and `> [!segments]`, followed by a title and a list of settings. Widgets that follow each other sit side by side in a grid; a heading or text between them starts a new group. The [widget reference](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) lists every widget and setting.
 
 ![The Earnings by brand bar chart, the Next posts list and the Latest messages list of Mia's Kitchen](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-widgets.png)
 
-- Click a **number or progress bar** to open its database as a table.
+- Click a **number or progress bar** to open its database as a table, and a **segment tile** to open the table with that segment.
 - Click a **bar or a slice of a chart**, or a **choice in a list**, to filter the dashboard by that value; a `[!filter]` widget gives you buttons for it — see [Clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md). The **table icon** at the top of a chart opens its database.
 - Click a **row in a list** to open that record as a card. The **table icon** at the top of a list opens the whole database.
 - **Links** in the Markdown of the dashboard open as usual, and show a page preview when you hover them.

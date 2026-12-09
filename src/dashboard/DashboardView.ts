@@ -17,7 +17,16 @@ import { Database } from "../data/database";
 import { lookupFilterField, lookupRelation, lookupResolver } from "../data/lookup";
 import { filterRecords } from "../data/filter";
 import { isCsv } from "../data/store";
-import { segmentSetting } from "../data/segments";
+import {
+  countText,
+  findSegment,
+  nameList,
+  SegmentSummary,
+  segmentRows,
+  segmentSetting,
+  segmentsOf,
+  summarizeSegments,
+} from "../data/segments";
 import { findViewByName } from "../data/tableViews";
 import type CsvDashboardPlugin from "../plugin";
 import { displayValue, FormatContext, splitList } from "../schema/format";
@@ -73,6 +82,16 @@ import {
   stripFrontmatter,
   WidgetBlock,
 } from "./parse";
+import {
+  emptySegmentsText,
+  ofTotalText,
+  pickSegments,
+  segmentColor,
+  segmentCountText,
+  segmentError,
+  segmentIcon,
+  showDescription,
+} from "./segmentWidget";
 import { showAsNote } from "./switch";
 
 const PALETTE = CHOICE_COLORS.filter((c) => c !== "gray");
@@ -484,7 +503,9 @@ export class DashboardView extends TextFileView {
         : db.size;
       count = `${nf.format(shown)} of ${nf.format(db.size)} ${records(db.size)}`;
     }
-    text.createDiv({ cls: "csvd-db-tile-count", text: count });
+    const countEl = text.createDiv({ cls: "csvd-db-tile-count", text: count });
+    const segments = segmentCountText(segmentsOf(db).length, this.ctx().locale);
+    if (segments) countEl.createSpan({ cls: "csvd-db-tile-segments", text: ` · ${segments}` });
     if (viewed.missing)
       text.createDiv({
         cls: "csvd-db-tile-count csvd-view-missing",
@@ -525,6 +546,14 @@ export class DashboardView extends TextFileView {
     }
     const card = grid.createDiv({ cls: `csvd-widget csvd-widget-${w.type}` });
     try {
+      if (w.type === "segment") {
+        await this.renderSegment(card, w, from);
+        return;
+      }
+      if (w.type === "segments") {
+        await this.renderSegments(card, w, from);
+        return;
+      }
       const viewed = this.withView(
         await this.source(w.props.source, from),
         segmentSetting(w.props),
@@ -566,6 +595,145 @@ export class DashboardView extends TextFileView {
       card.remove();
       this.errorCard(grid, e, w.title);
     }
+  }
+
+  // --- Segment widgets -------------------------------------------------------
+
+  /**
+   * `[!segment]`: one segment as a tile — its count under the clickable
+   * filters, "of 16 records", its description and the actions. The filter
+   * is the segment's own; a `where:` of the widget is not read.
+   */
+  private async renderSegment(card: HTMLElement, w: WidgetBlock, from: TFile): Promise<void> {
+    const base = await this.source(w.props.source, from);
+    const name = segmentSetting(w.props);
+    const view = name ? findSegment(base.db, name) : null;
+    if (!view) throw new WidgetError(segmentError(name, base.name));
+    const src: Source = { ...base, view };
+    const opts = await this.filterOptions(src);
+    const narrowing = await this.narrowing(w, src);
+    const only = narrowing.only;
+    const rows = segmentRows(src.db, view, opts).filter((r) => !only || only.has(r));
+    const locale = this.ctx().locale;
+
+    card.addClass("csvd-segment-tile");
+    this.segmentAccent(card, w.props.color, view);
+    const head = this.header(card, w.title || view.name, segmentIcon(w.props.icon, view.icon));
+    const actions = head.createDiv({ cls: "csvd-widget-head-actions" });
+    this.viewActions(actions, src, "csvd-widget-head-action");
+    card.createDiv({
+      cls: "csvd-metric-value csvd-segment-count",
+      text: new Intl.NumberFormat(locale).format(rows.length),
+    });
+    card.createDiv({ cls: "csvd-widget-caption", text: ofTotalText(src.db.size, locale) });
+    if (showDescription(w.props.description, false, view.description))
+      card.createDiv({ cls: "csvd-segment-description", text: view.description });
+    clickable(card, this.tableLabel(src), (evt) => this.openSource(src, "table", evt));
+    if (only) this.filteredMark(card, narrowing);
+  }
+
+  /** The color of a segment tile: the widget's `color:`, else the segment's. */
+  private segmentAccent(el: HTMLElement, setting: string | undefined, view: TableView): void {
+    const color = segmentColor(setting, view.color);
+    if (color) el.addClasses(["has-color", `csvd-color-${color}`]);
+  }
+
+  /**
+   * `[!segments]`: the segments of a database as compact tiles — or, without
+   * a source, the pinned segments of every database in the vault.
+   */
+  private async renderSegments(card: HTMLElement, w: WidgetBlock, from: TFile): Promise<void> {
+    const withSource = !!linkText(w.props.source ?? "");
+    const wantsAll = withSource || nameList(w.props.only).length > 0;
+    const sources: Source[] = [];
+    if (withSource) sources.push(await this.source(w.props.source, from));
+    else {
+      for (const file of this.plugin.store.allCsvFiles()) {
+        try {
+          const src = await this.loadSource(file);
+          const views = segmentsOf(src.db);
+          if (wantsAll ? views.length > 0 : views.some((v) => v.pinned)) sources.push(src);
+        } catch {
+          // A file that can't be read has no segments to show.
+        }
+      }
+    }
+
+    const items: (SegmentSummary & { src: Source })[] = [];
+    let filtered: Narrowing | null = null;
+    const ctx = this.ctx();
+    for (const base of sources) {
+      const opts = await this.filterOptions(base);
+      const narrowing = await this.narrowing(w, base);
+      const only = narrowing.only;
+      if (only && !filtered) filtered = narrowing;
+      const title = (key: string, id: string) => {
+        const f = base.db.field(key);
+        return f ? (opts.relationTitles?.(f)?.get(id) ?? undefined) : undefined;
+      };
+      const summaries = summarizeSegments(base.db, base.file.path, base.name, {
+        filter: opts,
+        fmt: ctx,
+        title,
+      });
+      for (const s of summaries) {
+        const view = findSegment(base.db, s.id);
+        if (!view) continue;
+        let count = s.count;
+        if (only) {
+          try {
+            count = segmentRows(base.db, view, opts).filter((r) => only.has(r)).length;
+          } catch {
+            // Keep the count without the clickable filters.
+          }
+        }
+        items.push({ ...s, count, src: { ...base, view } });
+      }
+    }
+
+    const head = this.header(
+      card,
+      w.title || (withSource ? sources[0].name : "Pinned segments"),
+      w.props.icon || "filter",
+    );
+    if (withSource) this.tableAction(head, sources[0]);
+    const shown = pickSegments(items, w.props, withSource);
+    if (shown.length === 0) {
+      card.createDiv({ cls: "csvd-widget-caption", text: emptySegmentsText(withSource) });
+      return;
+    }
+    const grid = card.createDiv({ cls: "csvd-segment-grid" });
+    for (const s of shown) this.segmentMini(grid, w, s, s.src, !withSource);
+    if (filtered) this.filteredMark(card, filtered);
+  }
+
+  /** One compact tile of a `[!segments]` widget. */
+  private segmentMini(
+    grid: HTMLElement,
+    w: WidgetBlock,
+    s: SegmentSummary,
+    src: Source,
+    withDatabase: boolean,
+  ): void {
+    const view = src.view;
+    if (!view) return;
+    const tile = grid.createDiv({ cls: "csvd-segment-mini" });
+    this.segmentAccent(tile, undefined, view);
+    clickable(tile, this.tableLabel(src), (evt) => this.openSource(src, "table", evt));
+    if (s.filterText) tile.setAttr("title", s.filterText);
+    const top = tile.createDiv({ cls: "csvd-segment-mini-top" });
+    setIcon(top.createDiv({ cls: "csvd-segment-mini-icon" }), segmentIcon(undefined, view.icon));
+    const text = top.createDiv({ cls: "csvd-segment-mini-text" });
+    text.createDiv({ cls: "csvd-segment-mini-name", text: s.name });
+    const count = countText(s.count, s.total, this.ctx().locale);
+    text.createDiv({
+      cls: "csvd-segment-mini-count",
+      text: withDatabase ? `${s.database} · ${count}` : count,
+    });
+    if (showDescription(w.props.description, true, view.description))
+      tile.createDiv({ cls: "csvd-segment-description", text: view.description });
+    const actions = tile.createDiv({ cls: "csvd-segment-mini-actions" });
+    this.viewActions(actions, src, "csvd-segment-mini-action");
   }
 
   private header(card: HTMLElement, title: string, icon?: string): HTMLElement {
