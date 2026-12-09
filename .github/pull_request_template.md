@@ -55,7 +55,7 @@ Closes #
 - [ ] `npm run build` passes (tsc + esbuild)
 - [ ] `npm run lint:check` passes
 - [ ] `npm test` passes
-- [ ] `npm run test:e2e` passes (for changes to views, dashboards or saving)
+- [ ] `npm run test:e2e` passes locally (for changes to views, dashboards or saving; not run in CI)
 - [ ] Added/updated tests where it makes sense
 - [ ] Updated the User Guide (`docs/`, `npm run docs:build`, `npm run docs:check`) if behaviour or settings changed
 - [ ] PR title follows Conventional Commits (e.g. `fix(table): …`)

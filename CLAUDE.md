@@ -304,7 +304,7 @@ change.
 | Lint              | `npm run lint:check` (or `npm run lint` to autofix), `npm run lint:css`                                             |
 | Format            | `npm run format:check` (or `npm run format` to write)                                                               |
 | Test (unit)       | `npm test` / `npm run test:unit`                                                                                    |
-| Test (e2e)        | `npm run test:e2e` (sandboxed Obsidian, sample vault)                                                               |
+| Test (e2e)        | `npm run test:e2e` (sandboxed Obsidian, sample vault; local only, not in CI)                                        |
 | User Guide        | `npm run docs:build` / `docs:check` / `docs:screenshots`                                                            |
 | README hero       | `python3 scripts/hero.py` (needs Pillow)                                                                            |
 | Try it by hand    | `make demo` (sandboxed Obsidian, temp copy of the sample vault), `make dev`, `make sandbox`, `make install VAULT=…` |
@@ -393,8 +393,11 @@ manifest version) and creates the GitHub release with `main.js`,
   `. , ! ? ' " -`; versions in step; `README.md` and `LICENSE` present.
 - PR checks: `feature.yml` (format, lint with the scanner's rule set incl.
   `ui/sentence-case`, CSS lint, unit tests, guide check, release check, audit,
-  build, wiki pages), `lockfiles.yml` (npm lockfile in sync, no yarn/pnpm lockfile),
-  `e2e.yml` (sandboxed Obsidian).
+  build, wiki pages) and `lockfiles.yml` (npm lockfile in sync, no yarn/pnpm
+  lockfile).
+- **End-to-end tests run locally only, never in CI.** A desktop Obsidian in
+  GitHub Actions costs too many minutes. Run `npm run test:e2e` before pushing
+  changes to views, dashboards or saving, and note the result in the PR.
 - Submitting to the community directory is a one-time manual step at
   community.obsidian.md (sign in, link GitHub, "Add your plugin") after the
   first release exists.
