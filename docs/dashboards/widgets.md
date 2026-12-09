@@ -325,7 +325,7 @@ What the buttons show:
 - **All** removes the filter on this field. It is highlighted when no value is chosen.
 - **Several values** of the field add up (**or**), filters on different fields narrow down (**and**), just like clicks on charts.
 - **Records without a value** have no button.
-- **A lookup field** can't be used: it isn't stored in the file.
+- **A lookup field** works too: the buttons show the values of the linked records, such as the countries of the authors for a `[!filter]` on _Books_ with `field: Author country`.
 
 Start with a filter already on:
 
@@ -514,7 +514,7 @@ A [lookup](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fie
 - **Typed like the linked field.** A lookup of a number compares and sums as a number, of a date as a date, of a choice with that choice's colors in a chart.
 - **Several linked records** give several values: the lookup then behaves like a multiple choice. `=` matches when one value fits, `!=` when none does, and a chart counts the record once for each different value.
 - **No linked record**, or a link to a record that is gone: the lookup is empty. In a chart such records are grouped under _None_.
-- A chart grouped by a lookup opens its database when clicked; its groups are not [clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md).
+- A chart grouped by a lookup is a [clickable filter](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) like any other: click _Italy_ in _Books by author country_ and the widgets on _Books_ show the books by Italian authors.
 
 ## Field names
 

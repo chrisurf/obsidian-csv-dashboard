@@ -71,13 +71,17 @@ export function filterChoices(
     rows?: ReadonlySet<number>;
     titles?: Map<string, string> | null;
     ctx?: FormatContext;
+    /** The values of a record when they don't come from its column (lookup fields). */
+    cells?: (row: number) => string[];
   } = {},
 ): FilterChoice[] {
   const counts = new Map<string, { value: string; count: number }>();
   for (let row = 0; row < db.size; row++) {
-    const raw = db.get(row, field.key).trim();
-    if (!raw) continue;
-    const values = isMulti(field) ? splitList(raw) : [raw];
+    const raws = (opts.cells ? opts.cells(row) : [db.get(row, field.key)])
+      .map((r) => r.trim())
+      .filter(Boolean);
+    if (raws.length === 0) continue;
+    const values = raws.flatMap((raw) => (isMulti(field) ? splitList(raw) : [raw]));
     const seen = new Set<string>();
     for (const v of values) {
       if (field.type === "boolean" && fieldBoolean(v, field) === null) continue;

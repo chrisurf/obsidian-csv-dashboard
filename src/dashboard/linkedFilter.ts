@@ -16,6 +16,7 @@
  * linked records matches when any of them does.
  */
 
+import type { LookupResolver } from "../data/lookup";
 import { Database } from "../data/database";
 import { splitList } from "../schema/format";
 import { CrossFilter, FieldFilter, filteredRowSet, filtersFor } from "./crossFilter";
@@ -39,6 +40,8 @@ export interface LinkedDatabase {
   name: string;
   db: Database;
   links: RelationLink[];
+  /** Reads lookup fields, so filters on them apply too. */
+  lookups?: LookupResolver;
 }
 
 /** Filters on another database that narrow a widget through a relation. */
@@ -92,7 +95,7 @@ export function narrowRows(
   exceptKey?: string,
 ): Narrowing {
   const direct = filtersFor(state, target.path, exceptKey).filter((f) => f.values.length > 0);
-  let only = filteredRowSet(target.db, direct);
+  let only = filteredRowSet(target.db, direct, target.lookups);
   const indirect: IndirectFilter[] = [];
 
   for (const path of filteredPaths(state)) {
@@ -100,7 +103,7 @@ export function narrowRows(
     const other = sources(path);
     if (!other) continue;
     const filters = filtersFor(state, path).filter((f) => f.values.length > 0);
-    const matched = filteredRowSet(other.db, filters);
+    const matched = filteredRowSet(other.db, filters, other.lookups);
     if (!matched) continue;
 
     let pass: (row: number) => boolean;

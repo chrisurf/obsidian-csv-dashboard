@@ -9,6 +9,7 @@
  */
 
 import { Database } from "../data/database";
+import type { LookupResolver } from "../data/lookup";
 import { fieldBoolean, normalizeText, splitList } from "../schema/format";
 import { FieldSchema } from "../schema/types";
 
@@ -107,10 +108,36 @@ export function filtersFor(state: CrossFilter, path: string, exceptKey?: string)
   return state.filter((f) => f.path === path && f.key !== exceptKey);
 }
 
-/** True when the record matches every filter (fields the database lacks are ignored). */
-export function matchesFilters(db: Database, row: number, filters: FieldFilter[]): boolean {
+/** True when the filter can apply to the database: a column, or a lookup field (with `lookups`). */
+function applies(db: Database, f: FieldFilter, lookups?: LookupResolver): boolean {
+  if (db.header.includes(f.key)) return true;
+  return !!lookups && db.field(f.key)?.type === "lookup";
+}
+
+/**
+ * True when the record matches every filter. Fields the database lacks are
+ * ignored; lookup fields are read through `lookups` (values of the linked
+ * records, typed like the linked field).
+ */
+export function matchesFilters(
+  db: Database,
+  row: number,
+  filters: FieldFilter[],
+  lookups?: LookupResolver,
+): boolean {
   return filters.every((f) => {
-    if (!db.header.includes(f.key)) return true;
+    if (!applies(db, f, lookups)) return true;
+    const own = db.field(f.key);
+    if (own?.type === "lookup" && lookups) {
+      const cells = lookups(own, row);
+      const typed = cells?.field ?? own;
+      const values = (cells?.values ?? []).flatMap((v) =>
+        isMulti(typed) ? splitList(v) : [v.trim()],
+      );
+      const ids = (values.length ? values : [""]).map((v) => valueId(v, typed));
+      const wanted = new Set(f.values.map((v) => valueId(v.value, typed)));
+      return ids.some((id) => wanted.has(id));
+    }
     const field = db.field(f.key) ?? {
       key: f.key,
       type: "text",
@@ -128,11 +155,16 @@ export function matchesFilters(db: Database, row: number, filters: FieldFilter[]
  * Row indexes that pass the filters, or undefined when no filter applies
  * (so the widget is computed exactly as without clickable filters).
  */
-export function filteredRowSet(db: Database, filters: FieldFilter[]): Set<number> | undefined {
-  const active = filters.filter((f) => f.values.length > 0 && db.header.includes(f.key));
+export function filteredRowSet(
+  db: Database,
+  filters: FieldFilter[],
+  lookups?: LookupResolver,
+): Set<number> | undefined {
+  const active = filters.filter((f) => f.values.length > 0 && applies(db, f, lookups));
   if (active.length === 0) return undefined;
   const out = new Set<number>();
-  for (let row = 0; row < db.size; row++) if (matchesFilters(db, row, active)) out.add(row);
+  for (let row = 0; row < db.size; row++)
+    if (matchesFilters(db, row, active, lookups)) out.add(row);
   return out;
 }
 

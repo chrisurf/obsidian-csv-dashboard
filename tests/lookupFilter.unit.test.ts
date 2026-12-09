@@ -17,6 +17,8 @@ import {
 } from "../src/data/filter";
 import { lookupFilterField, lookupResolver } from "../src/data/lookup";
 import { aggregate, filterRows, groupBy, topRecords } from "../src/dashboard/aggregate";
+import { filteredRowSet } from "../src/dashboard/crossFilter";
+import { filterChoices } from "../src/dashboard/filterWidget";
 import { DEFAULT_CONTEXT } from "../src/schema/format";
 import { encodeSchemaLine } from "../src/schema/header";
 import { DatabaseSchema, FieldSchema } from "../src/schema/types";
@@ -297,5 +299,44 @@ describe("Unit: lookup filter field", () => {
     expect(
       lookupFilterField(books.field("Author country") as FieldSchema, undefined, undefined).type,
     ).toBe("text");
+  });
+});
+
+describe("Unit: lookup fields in clickable dashboard filters", () => {
+  const lookups = lookupResolver(books, () => authors);
+  const country = books.field("Author country") as FieldSchema;
+  const filter = (values: string[]) => [
+    {
+      path: "Books.csv",
+      database: "Books",
+      key: "Author country",
+      field: "Author country",
+      values: values.map((value) => ({ value, label: value })),
+    },
+  ];
+
+  test("a click on a lookup value narrows the records", () => {
+    const rows = filteredRowSet(books, filter(["Japan"]), lookups);
+    expect([...(rows ?? [])].map((r) => books.get(r, "Title"))).toEqual(
+      books.rows
+        .map((_, r) => r)
+        .filter((r) => lookups(country, r)?.values.includes("Japan"))
+        .map((r) => books.get(r, "Title")),
+    );
+    expect(rows?.size).toBeGreaterThan(0);
+  });
+
+  test("without a resolver a lookup filter is ignored", () => {
+    expect(filteredRowSet(books, filter(["Japan"]))).toBeUndefined();
+  });
+
+  test("filter buttons offer the linked values", () => {
+    const typed = lookupFilterField(country, books.field("Author"), authors.field("Country"));
+    const choices = filterChoices(books, typed, {
+      cells: (row) => lookups(country, row)?.values ?? [],
+    });
+    expect(choices.map((c) => c.value)).toEqual(
+      expect.arrayContaining(["Italy", "Japan", "United Kingdom"]),
+    );
   });
 });

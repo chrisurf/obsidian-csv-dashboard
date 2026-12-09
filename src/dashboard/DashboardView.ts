@@ -14,7 +14,7 @@ import {
   WorkspaceLeaf,
 } from "obsidian";
 import { Database } from "../data/database";
-import { lookupRelation, lookupResolver } from "../data/lookup";
+import { lookupFilterField, lookupRelation, lookupResolver } from "../data/lookup";
 import { isCsv } from "../data/store";
 import type CsvDashboardPlugin from "../plugin";
 import { displayValue, FormatContext, splitList } from "../schema/format";
@@ -503,16 +503,21 @@ export class DashboardView extends TextFileView {
       const file = this.app.vault.getAbstractFileByPath(path);
       if (!isCsv(file)) continue;
       try {
-        others.set(path, this.linked(await this.loadSource(file)));
+        others.set(path, await this.linked(await this.loadSource(file)));
       } catch {
         // A database that can't be read narrows nothing.
       }
     }
-    return narrowRows(this.crossFilter, this.linked(src), (p) => others.get(p), own ?? undefined);
+    return narrowRows(
+      this.crossFilter,
+      await this.linked(src),
+      (p) => others.get(p),
+      own ?? undefined,
+    );
   }
 
   /** A database with the files its relation fields point to (across folders too). */
-  private linked(src: Source): LinkedDatabase {
+  private async linked(src: Source): Promise<LinkedDatabase> {
     const links = src.db.schema.fields.flatMap((f) => {
       const target = f.type === "relation" ? f.relation?.target : undefined;
       if (!target) return [];
@@ -526,7 +531,8 @@ export class DashboardView extends TextFileView {
         },
       ];
     });
-    return { path: src.file.path, name: src.name, db: src.db, links };
+    const { lookups } = await this.filterOptions(src);
+    return { path: src.file.path, name: src.name, db: src.db, links, lookups };
   }
 
   private filterTarget(src: Source, field: FieldSchema): FilterTarget {
@@ -710,8 +716,7 @@ export class DashboardView extends TextFileView {
     const head = this.header(card, title, w.props.icon);
     const kind = (w.props.type ?? "bar").toLowerCase();
     // With clickable filters, a click on a group filters; the table opens from the head.
-    // Groups of a lookup (values of linked records) are not clickable filters.
-    const filtering = filterEnabled(w.props.filter) && res.field.type !== "lookup";
+    const filtering = filterEnabled(w.props.filter);
     if (filtering) this.tableAction(head, src);
     else
       clickable(card, `Open ${src.name} as table`, (evt) =>
@@ -916,17 +921,40 @@ export class DashboardView extends TextFileView {
 
   // --- Filter widget ---------------------------------------------------------
 
-  /** The field a filter widget offers (`field:`), stored in the file. */
-  private filterField(w: WidgetBlock, src: Source): FieldSchema {
+  /**
+   * The field a filter widget offers (`field:`): a column, or a lookup typed
+   * like the linked field. `cells` reads a lookup's values per record.
+   */
+  private async filterField(
+    w: WidgetBlock,
+    src: Source,
+  ): Promise<{ field: FieldSchema; cells?: (row: number) => string[] }> {
     const name = w.props.field ?? "";
     if (!name.trim()) throw new WidgetError("Add “field: …”");
     const key = findField(src.db, name);
     if (key === null) throw new WidgetError(`Unknown field “${name.trim()}”`);
+    const own = src.db.field(key);
+    if (own?.type === "lookup") {
+      const relation = lookupRelation(src.db, own);
+      const target = relation?.relation?.target;
+      let linked: FieldSchema | undefined;
+      try {
+        if (target)
+          linked = (await this.source(target, src.file)).db.field(own.lookup?.field ?? "");
+      } catch {
+        // A missing database: the lookup offers no values.
+      }
+      const { lookups } = await this.filterOptions(src);
+      return {
+        field: lookupFilterField(own, relation, linked),
+        cells: (row) => lookups?.(own, row)?.values ?? [],
+      };
+    }
     if (!src.db.header.includes(key))
       throw new WidgetError(`“${name.trim()}” isn't stored in the file and can't filter`);
-    return (
-      src.db.field(key) ?? { key, type: "text", visible: { table: true, form: true, card: true } }
-    );
+    return {
+      field: own ?? { key, type: "text", visible: { table: true, form: true, card: true } },
+    };
   }
 
   /** Sets the `default:` values of the filter widgets (fields already filtered keep theirs). */
@@ -938,9 +966,9 @@ export class DashboardView extends TextFileView {
       if (defaults.length === 0) continue;
       try {
         const src = await this.source(b.props.source, from);
-        const field = this.filterField(b, src);
+        const { field, cells } = await this.filterField(b, src);
         const titles = await this.relationTitles(field, src);
-        const choices = filterChoices(src.db, field, { titles, ctx: this.ctx() });
+        const choices = filterChoices(src.db, field, { titles, ctx: this.ctx(), cells });
         state = withDefaults(
           state,
           this.filterTarget(src, field),
@@ -962,13 +990,13 @@ export class DashboardView extends TextFileView {
     src: Source,
     opts: AggregateOptions,
   ): Promise<void> {
-    const field = this.filterField(w, src);
+    const { field, cells } = await this.filterField(w, src);
     const ctx = this.ctx();
     const nf = new Intl.NumberFormat(ctx.locale);
     const rows =
       w.props.where || opts.only ? new Set(filterRows(src.db, w.props.where, opts)) : undefined;
     const titles = await this.relationTitles(field, src);
-    const choices = filterChoices(src.db, field, { rows, titles, ctx });
+    const choices = filterChoices(src.db, field, { rows, titles, ctx, cells });
     const multiple = allowsMultiple(w.props.multiple);
     const target = this.filterTarget(src, field);
 
