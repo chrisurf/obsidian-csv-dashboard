@@ -27,6 +27,11 @@
           "file": "overviews.md",
           "title": "Databases and dashboards overviews",
           "description": "Find every database and dashboard of your vault, star favorites and open them in one click."
+        },
+        {
+          "file": "segments.md",
+          "title": "Segments",
+          "description": "Saved parts of your databases, like Open deals, with their counts: open, add to and share them in one click."
         }
       ]
     },

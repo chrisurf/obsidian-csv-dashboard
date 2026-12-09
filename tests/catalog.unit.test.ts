@@ -100,7 +100,12 @@ describe("Unit: catalog sorting and grouping", () => {
 describe("Unit: catalog suggestions", () => {
   test("names that start with the text come first, then folders", () => {
     const s = searchSuggestions(ENTRIES, "re");
-    expect(s[0]).toEqual({ kind: "entry", value: "Recipes", path: "Kitchen/Recipes.csv" });
+    expect(s[0]).toEqual({
+      kind: "entry",
+      value: "Recipes",
+      path: "Kitchen/Recipes.csv",
+      key: "Kitchen/Recipes.csv",
+    });
     expect(searchSuggestions(ENTRIES, "kitch")).toEqual([{ kind: "folder", value: "Kitchen" }]);
   });
 

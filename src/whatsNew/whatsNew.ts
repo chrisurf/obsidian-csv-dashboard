@@ -33,6 +33,7 @@ A widget or tile on a dashboard can now name a **saved table view** — \`view: 
 - ✍️ **Group forms** — **+** opens a form that keeps to the view's records and fills in what makes the group, such as the status _Requested_ for _Open deals_. Add one record after another; the group's fields are locked until you open the lock.
 - 🧷 **Defaults per view** — set extra values new records of a view start with.
 - 🧮 **Tiles per view** — add a _Saved view_ column to the database table and the tile counts only its records: _7 of 16 records_.
+- 🧱 **A segments overview** — a third icon in the ribbon (layers) lists every saved view of every database with its count, such as _3 of 18 records_. Open one as cards, table or form, add a record to it, pin it, give it an icon and a color, or put it on a dashboard. The command _Open segment…_ jumps to any of them. [Segments](${GUIDE}/getting-started/segments.md)
 
 [Open a saved view](${GUIDE}/dashboards/widgets.md#open-a-saved-view) · [Add records in a group](${GUIDE}/views/form.md#add-records-in-a-group)
 

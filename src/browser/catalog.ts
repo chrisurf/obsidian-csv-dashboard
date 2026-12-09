@@ -18,6 +18,18 @@ export interface CatalogEntry {
   /** Size used for sorting: records of a database, widgets and tiles of a dashboard. */
   size: number;
   favorite: boolean;
+  /**
+   * Unique key when several entries share a file (segments: `path#id`);
+   * the path otherwise.
+   */
+  key?: string;
+  /** What the entry belongs to, shown and searched besides its name (a segment's database). */
+  context?: string;
+}
+
+/** The unique key of an entry. */
+export function entryKey(e: CatalogEntry): string {
+  return e.key ?? e.path;
 }
 
 export type CatalogSort = "name" | "folder" | "modified" | "size";
@@ -36,6 +48,8 @@ export interface CatalogFilter {
   /** Only entries directly in this folder ("" = vault root); undefined = all. */
   folder?: string;
   favoritesOnly?: boolean;
+  /** Only entries of this file (a segment overview narrowed to one database). */
+  path?: string;
 }
 
 export interface CatalogGroup<T extends CatalogEntry> {
@@ -43,6 +57,8 @@ export interface CatalogGroup<T extends CatalogEntry> {
   key: string;
   /** Folder path for folder groups ("" = vault root). */
   folder?: string;
+  /** Heading of a custom group (see `GroupBy`). */
+  label?: string;
   entries: T[];
 }
 
@@ -74,8 +90,9 @@ export function filterEntries<T extends CatalogEntry>(entries: T[], filter: Cata
   return entries.filter((e) => {
     if (filter.favoritesOnly && !e.favorite) return false;
     if (filter.folder !== undefined && folderOf(e.path) !== filter.folder) return false;
+    if (filter.path !== undefined && e.path !== filter.path) return false;
     if (ws.length === 0) return true;
-    const hay = normalizeText(`${e.name} ${e.path}`);
+    const hay = normalizeText(`${e.name} ${e.context ?? ""} ${e.path}`);
     return ws.every((w) => hay.includes(w));
   });
 }
@@ -102,15 +119,19 @@ export function sortEntries<T extends CatalogEntry>(
   return entries.slice().sort((a, b) => sign * key(a, b) || sign * byName(a, b));
 }
 
+/** A custom grouping: the key and heading of an entry's group (e.g. its database). */
+export type GroupBy<T> = (entry: T) => { key: string; label: string };
+
 /**
  * Splits sorted entries into the groups a view shows: favorites first, then
- * the rest — one group per folder when `byFolder`, else a single group.
+ * the rest — one group per folder when `byFolder` is true, one group per
+ * key when it is a `GroupBy` (sorted by heading), else a single group.
  */
 export function groupEntries<T extends CatalogEntry>(
   entries: T[],
   sort: CatalogSort,
   direction: SortDirection,
-  byFolder: boolean,
+  byFolder: boolean | GroupBy<T>,
 ): CatalogGroup<T>[] {
   const sorted = sortEntries(entries, sort, direction);
   const groups: CatalogGroup<T>[] = [];
@@ -121,6 +142,23 @@ export function groupEntries<T extends CatalogEntry>(
   if (!byFolder) {
     groups.push({ key: "all", entries: rest });
     return groups;
+  }
+  if (typeof byFolder === "function") {
+    const byKey = new Map<string, CatalogGroup<T>>();
+    for (const e of rest) {
+      const { key, label } = byFolder(e);
+      const g = byKey.get(key) ?? { key: `group:${key}`, label, entries: [] };
+      g.entries.push(e);
+      byKey.set(key, g);
+    }
+    const custom = [...byKey.values()].sort(
+      (a, b) =>
+        (a.label ?? "").localeCompare(b.label ?? "", undefined, {
+          sensitivity: "base",
+          numeric: true,
+        }) || a.key.localeCompare(b.key),
+    );
+    return [...groups, ...custom];
   }
   const byPath = new Map<string, T[]>();
   for (const e of rest) {
@@ -142,6 +180,10 @@ export interface CatalogSuggestion {
   value: string;
   /** Vault path of the entry (entries only). */
   path?: string;
+  /** Unique key of the entry (see `entryKey`; entries only). */
+  key?: string;
+  /** The entry's context, e.g. a segment's database (entries only). */
+  context?: string;
 }
 
 /**
@@ -167,7 +209,13 @@ export function searchSuggestions(
     .map((e) => ({ e, r: rank(e.name) }))
     .filter((x) => x.r >= 0)
     .sort((a, b) => a.r - b.r || Number(b.e.favorite) - Number(a.e.favorite) || byName(a.e, b.e))
-    .map<CatalogSuggestion>(({ e }) => ({ kind: "entry", value: e.name, path: e.path }));
+    .map<CatalogSuggestion>(({ e }) => ({
+      kind: "entry",
+      value: e.name,
+      path: e.path,
+      key: entryKey(e),
+      ...(e.context ? { context: e.context } : {}),
+    }));
   const folders = q
     ? foldersOf(entries)
         .filter((f) => f !== "")

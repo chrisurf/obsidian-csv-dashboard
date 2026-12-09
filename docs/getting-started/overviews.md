@@ -12,12 +12,13 @@ Two icons in the ribbon on the left show everything CSV Dashboard knows about in
 
 - **Databases** (database icon) lists every CSV file.
 - **Dashboards** (dashboard icon) lists every note with `csv-dashboard: true`.
+- **Segments** (layers icon) lists every saved segment of every database, such as _Open deals_. It has [its own page](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/segments.md).
 
-You can also open them with the commands _Open databases overview_ and _Open dashboards overview_. Each overview opens in its own tab, and clicking the icon again brings that tab back.
+You can also open them with the commands _Open databases overview_, _Open dashboards overview_ and _Open segments overview_. Each overview opens in its own tab, and clicking the icon again brings that tab back.
 
 ## What you see
 
-Every database shows its name, the folder it lives in, how many records, fields and relations it has, and when it last changed. The name is the one you gave the database in **Configure fields**. Without one, it is the file name.
+Every database shows its name, the folder it lives in, how many records, fields and relations it has, and when it last changed. A database with [segments](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/segments.md) also shows how many, such as **2 segments**: click it to see just those in the Segments overview. The name is the one you gave the database in **Configure fields**. Without one, it is the file name.
 
 Every dashboard shows its name, its folder, how many database tiles and widgets it has, and the databases it reads. Click a database chip to open that database.
 
@@ -57,7 +58,7 @@ Your choice of view and sort is remembered for each overview.
 
 <table><tr>
 <td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md"><b>The sample vault: Mia's Kitchen</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md"><b>Views</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/segments.md"><b>Segments</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

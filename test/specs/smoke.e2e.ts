@@ -740,6 +740,149 @@ describe("CSV Dashboard smoke test", () => {
     expect(await count()).toBe(before + 2);
   });
 
+  it("lists segments in the segments overview and opens them", async () => {
+    // A segment of its own: open requests, pinned, with an icon and a color.
+    const total: { requested: number; all: number } = await obsidian(
+      `
+      const f = app.vault.getAbstractFileByPath(args[0]);
+      const db = await plugin.store.load(f);
+      db.schema.views = (db.schema.views ?? []).filter((v) => v.id !== "vrequests");
+      db.schema.views.push({
+        id: "vrequests",
+        name: "Open requests",
+        columns: db.schema.fields.filter((x) => x.visible.table).map((x) => x.key),
+        filter: { join: "and", items: [{ key: "Status", op: "=", value: "Requested" }] },
+        icon: "hourglass",
+        color: "orange",
+        description: "Brands waiting for an answer.",
+        pinned: true,
+      });
+      db.schemaStored = true;
+      await plugin.store.save(f, db);
+      const rows = db.column("Status");
+      return { requested: rows.filter((s) => s === "Requested").length, all: rows.length };
+    `,
+      `${FOLDER}/Collaborations.csv`,
+    );
+    expect(total.requested).toBeGreaterThan(0);
+
+    const card = `[...document.querySelectorAll(".csvd-segment-card")].filter((c) => c.offsetParent)
+        .find((c) => c.querySelector(".csvd-catalog-card-name").textContent === "Open requests")`;
+    const openOverview = async () => {
+      await obsidian(
+        `app.commands.executeCommandById("csv-dashboard:open-segments"); return true;`,
+      );
+      await browser.waitUntil(() => obsidian<boolean>(`return !!(${card});`), { timeout: 10000 });
+      await browser.pause(300);
+    };
+    await openOverview();
+    const tile: { count: string; filter: string; color: string | null; pinned: boolean } =
+      await obsidian(`
+      const c = ${card};
+      return {
+        count: c.querySelector(".csvd-segment-count").textContent,
+        filter: c.querySelector(".csvd-segment-filter").textContent,
+        color: c.getAttribute("data-color"),
+        pinned: !!c.querySelector(".csvd-segment-pin"),
+      };
+    `);
+    expect(tile.count).toBe(`${total.requested} of ${total.all} records`);
+    expect(tile.filter).toContain("Requested");
+    expect(tile.color).toBe("orange");
+    expect(tile.pinned).toBe(true);
+    await shot("overview-segments");
+
+    // ⋯ → Icon and color…: the modal shows the segment's looks.
+    await obsidian(`${card}.querySelector('[aria-label="More options"]').click(); return true;`);
+    await browser.pause(300);
+    await obsidian(`
+      [...document.querySelectorAll(".menu .menu-item")]
+        .find((i) => i.textContent.includes("Icon and color")).click();
+      return true;
+    `);
+    await browser.$(".csvd-segment-looks").waitForExist();
+    const looks: { icon: string; active: string | null } = await obsidian(`
+      const m = document.querySelector(".csvd-segment-looks");
+      return {
+        icon: m.querySelector('input[aria-label="Icon name"]').value,
+        active: m.querySelector(".csvd-segment-swatch.is-active")?.getAttribute("data-color") ?? null,
+      };
+    `);
+    expect(looks).toEqual({ icon: "hourglass", active: "orange" });
+    await shot("segment-looks");
+    await browser.keys("Escape");
+    await browser.pause(300);
+
+    // Cards: the navigator steps through the segment only.
+    await obsidian(
+      `${card}.querySelector('[aria-label="Open “Open requests” as cards"]').click(); return true;`,
+    );
+    await browser.$(`${DB}[data-mode="card"]`).waitForExist();
+    await browser.pause(500);
+    await expect(browser.$(`${DB} .csvd-nav-of`)).toHaveText(`of ${total.requested}`);
+    expect(await browser.$(`${DB} .csvd-nav-filtered`).isExisting()).toBe(true);
+
+    // "+": a new record in the segment's group form, prefilled.
+    await openOverview();
+    await obsidian(
+      `${card}.querySelector('[aria-label$="in “Open requests”"]').click(); return true;`,
+    );
+    const G = ".workspace-leaf.mod-active .csvd-groupbar";
+    await browser.$(G).waitForExist();
+    await expect(browser.$(`${G} .csvd-groupbar-name`)).toHaveText("Open requests");
+    const draft: { isNew: boolean; status: string } = await obsidian(`
+      const v = plugin.activeDatabaseView();
+      return { isNew: v.draftIsNew, status: v.draft ? v.draft[v.db.header.indexOf("Status")] : "" };
+    `);
+    expect(draft).toEqual({ isNew: true, status: "Requested" });
+    await obsidian(`plugin.activeDatabaseView().discardDraft?.(); return true;`);
+
+    // The databases overview counts the segments; the link narrows the segments overview.
+    await obsidian(`app.commands.executeCommandById("csv-dashboard:open-databases"); return true;`);
+    await browser.pause(800);
+    const link: string = await obsidian(`
+      const search = [...document.querySelectorAll(".csvd-catalog-search input")].find((x) => x.offsetParent);
+      search.value = "";
+      search.dispatchEvent(new Event("input"));
+      const c = [...document.querySelectorAll(".csvd-catalog-card")].filter((x) => x.offsetParent)
+        .find((x) => x.querySelector(".csvd-catalog-card-name").textContent === "Collaborations");
+      const l = c.querySelector(".csvd-catalog-segments-link");
+      const text = l.textContent;
+      l.click();
+      return text;
+    `);
+    expect(link).toMatch(/^\d+ segments?$/);
+    await browser.pause(800);
+    const scoped: { chip: string; databases: string[] } = await obsidian(`
+      const chip = [...document.querySelectorAll(".csvd-catalog-scope-chip")].find((x) => x.offsetParent);
+      const names = [...document.querySelectorAll(".csvd-segment-card .csvd-catalog-card-context")]
+        .filter((x) => x.offsetParent).map((x) => x.textContent);
+      return { chip: chip ? chip.textContent : "", databases: [...new Set(names)] };
+    `);
+    expect(scoped.chip).toBe("Collaborations");
+    expect(scoped.databases).toEqual(["Collaborations"]);
+    const button = (label: string) =>
+      `[...document.querySelectorAll('.csvd-catalog-layout [aria-label="${label}"]')].find((b) => b.offsetParent).click();`;
+    await obsidian(`${button("Show as table")} return true;`);
+    await browser.pause(300);
+    await shot("overview-segments-table");
+    await obsidian(`
+      ${button("Show as tiles")}
+      [...document.querySelectorAll(".csvd-catalog-scope-chip")].find((x) => x.offsetParent).click();
+      return true;
+    `);
+
+    // "Open segment…": the quick switcher opens the segment as a table.
+    await obsidian(`app.commands.executeCommandById("csv-dashboard:open-segment"); return true;`);
+    await browser.$(".prompt-input").waitForExist({ timeout: 10000 });
+    await browser.$(".prompt-input").setValue("open requests");
+    await browser.pause(300);
+    await browser.keys("Enter");
+    await browser.$(`${DB}[data-mode="table"]`).waitForExist();
+    await browser.pause(500);
+    await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("Open requests");
+  });
+
   it("has no errors in the console", async () => {
     const logs: any[] = await browser.getLogs("browser").catch(() => []);
     const errors = logs.filter((l) => l.level === "SEVERE" && !/favicon|net::/.test(l.message));
