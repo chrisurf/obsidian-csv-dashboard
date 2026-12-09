@@ -98,3 +98,82 @@ export function lookupProblemText(lookup: FieldSchema, res: LookupResult): strin
 export function lookupChoices(target: Database): FieldSchema[] {
   return target.schema.fields.filter((f) => f.type !== "relation" && f.type !== "lookup");
 }
+
+/** The values of a lookup for one record, and the linked database's field they come from. */
+export interface LookupCells {
+  field: FieldSchema;
+  values: string[];
+}
+
+/** Resolves lookups of one database for many records (filters, dashboards). */
+export type LookupResolver = (lookup: FieldSchema, row: number) => LookupCells | null;
+
+/**
+ * A resolver for the lookups of `source`: `target` gives the database a
+ * relation field points to (null when not available). Each target is indexed
+ * by ID once, on first use, so filtering or grouping many records stays fast.
+ * Returns null for a lookup that cannot be resolved (see `lookupValues`).
+ */
+export function lookupResolver(
+  source: Database,
+  target: (relation: FieldSchema) => Database | null,
+): LookupResolver {
+  interface Plan {
+    col: number;
+    db: Database;
+    field: FieldSchema;
+    index: Map<string, number>;
+  }
+  const plans = new Map<string, Plan | null>();
+  const plan = (lookup: FieldSchema): Plan | null => {
+    if (plans.has(lookup.key)) return plans.get(lookup.key) ?? null;
+    let out: Plan | null = null;
+    const relation = lookupRelation(source, lookup);
+    const db = relation ? target(relation) : null;
+    const field = db?.field(lookup.lookup?.field ?? "");
+    if (relation && db && field && field.type !== "lookup") {
+      const index = new Map<string, number>();
+      // Like `rowById`: records are found by the ID field only.
+      for (let r = 0; db.schema.idField && r < db.size; r++) {
+        const id = db.idOf(r).trim();
+        if (id !== "" && !index.has(id)) index.set(id, r);
+      }
+      out = { col: source.col(relation.key), db, field, index };
+    }
+    plans.set(lookup.key, out);
+    return out;
+  };
+  return (lookup, row) => {
+    const p = plan(lookup);
+    if (!p) return null;
+    const values: string[] = [];
+    for (const id of splitList(p.col < 0 ? "" : (source.rows[row]?.[p.col] ?? ""))) {
+      const r = p.index.get(id);
+      if (r === undefined) continue;
+      const v = p.db.get(r, p.field.key);
+      if (v.trim() !== "") values.push(v);
+    }
+    return { field: p.field, values };
+  };
+}
+
+/**
+ * The lookup as a field of the linked database's type, for the filter UI:
+ * its key and label, the linked field's type, format and choices. Through a
+ * to-many relation a single choice becomes a multiple choice (several values).
+ */
+export function lookupFilterField(
+  lookup: FieldSchema,
+  relation: FieldSchema | undefined,
+  target: FieldSchema | undefined,
+): FieldSchema {
+  if (!target) return { ...lookup, type: "text" };
+  const multi = !!relation?.relation?.multiple && target.type === "select";
+  return {
+    ...target,
+    key: lookup.key,
+    label: fieldLabel(lookup),
+    visible: lookup.visible,
+    ...(multi ? { type: "multiselect" as const } : {}),
+  };
+}

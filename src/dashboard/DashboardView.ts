@@ -14,6 +14,7 @@ import {
   WorkspaceLeaf,
 } from "obsidian";
 import { Database } from "../data/database";
+import { lookupRelation, lookupResolver } from "../data/lookup";
 import { isCsv } from "../data/store";
 import type CsvDashboardPlugin from "../plugin";
 import { displayValue, FormatContext, splitList } from "../schema/format";
@@ -525,7 +526,23 @@ export class DashboardView extends TextFileView {
     const titles = new Map<string, Map<string, string> | null>();
     for (const f of src.db.schema.fields)
       if (f.type === "relation") titles.set(f.key, await this.relationTitles(f, src));
-    return { relationTitles: (f) => titles.get(f.key) };
+    // Lookups read the databases their relations link to, loaded once here.
+    const targets = new Map<string, Database>();
+    for (const f of src.db.schema.fields) {
+      const rel = f.type === "lookup" ? lookupRelation(src.db, f) : undefined;
+      const target = rel?.relation?.target;
+      if (!rel || !target || targets.has(rel.key)) continue;
+      try {
+        targets.set(rel.key, (await this.source(target, src.file)).db);
+      } catch {
+        // A missing target leaves the lookup without values.
+      }
+    }
+    return {
+      relationTitles: (f) => titles.get(f.key),
+      lookups: lookupResolver(src.db, (rel) => targets.get(rel.key) ?? null),
+      locale: this.ctx().locale,
+    };
   }
 
   private renderMetric(
@@ -615,7 +632,8 @@ export class DashboardView extends TextFileView {
     const head = this.header(card, title, w.props.icon);
     const kind = (w.props.type ?? "bar").toLowerCase();
     // With clickable filters, a click on a group filters; the table opens from the head.
-    const filtering = filterEnabled(w.props.filter);
+    // Groups of a lookup (values of linked records) are not clickable filters.
+    const filtering = filterEnabled(w.props.filter) && res.field.type !== "lookup";
     if (filtering) this.tableAction(head, src);
     else
       clickable(card, `Open ${src.name} as table`, (evt) =>
@@ -751,13 +769,16 @@ export class DashboardView extends TextFileView {
           this.listFilterValues(cells, src, c.field, raw, titles);
           continue;
         }
-        const text = titles
-          ? splitList(raw)
-              .map((v) => titles.get(v) ?? v)
-              .join(", ")
-          : c.field
-            ? displayValue(raw, c.field, ctx)
-            : raw;
+        const lookup = c.field?.type === "lookup" ? opts.lookups?.(c.field, row) : null;
+        const text = lookup
+          ? lookup.values.map((v) => displayValue(v, lookup.field, ctx) || v).join(", ")
+          : titles
+            ? splitList(raw)
+                .map((v) => titles.get(v) ?? v)
+                .join(", ")
+            : c.field
+              ? displayValue(raw, c.field, ctx)
+              : raw;
         if (!text) continue;
         cells.createSpan({
           cls: "csvd-list-cell",

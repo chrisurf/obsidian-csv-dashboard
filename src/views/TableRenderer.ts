@@ -6,7 +6,7 @@
 
 import { Menu, Platform, setIcon } from "obsidian";
 import { compareValues, fieldBoolean, sortValue, storeBoolean } from "../schema/format";
-import { FieldSchema, fieldLabel, isVirtualField, TYPE_INFO } from "../schema/types";
+import { FieldSchema, fieldLabel, TYPE_INFO } from "../schema/types";
 import { lookupSortValue } from "../data/lookup";
 import { renderLookup, renderValue } from "../ui/display";
 import { createFieldInput } from "../ui/fieldInput";
@@ -90,21 +90,18 @@ export class TableRenderer {
       const sort = this.host.sort?.key === f.key ? this.host.sort.dir : null;
       const ind = inner.createSpan({ cls: "csvd-th-sort" });
       if (sort) setIcon(ind, sort === "asc" ? "arrow-up" : "arrow-down");
-      // Lookups have no column of their own, so there is nothing to filter.
-      if (!isVirtualField(f)) {
-        const filtered = this.host.filteredKeys.has(f.key);
-        const funnel = inner.createEl("button", {
-          cls: "csvd-th-filter clickable-icon",
-          attr: { type: "button", "aria-label": `Filter by ${fieldLabel(f)}` },
-        });
-        setIcon(funnel, "filter");
-        funnel.toggleClass("is-active", filtered);
-        th.toggleClass("is-filtered", filtered);
-        funnel.addEventListener("click", (e) => {
-          e.stopPropagation();
-          this.host.openFilter(f.key, th);
-        });
-      }
+      const filtered = this.host.filteredKeys.has(f.key);
+      const funnel = inner.createEl("button", {
+        cls: "csvd-th-filter clickable-icon",
+        attr: { type: "button", "aria-label": `Filter by ${fieldLabel(f)}` },
+      });
+      setIcon(funnel, "filter");
+      funnel.toggleClass("is-active", filtered);
+      th.toggleClass("is-filtered", filtered);
+      funnel.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.host.openFilter(f.key, th);
+      });
       th.toggleClass("is-sorted", !!sort);
       th.setAttr(
         "aria-sort",

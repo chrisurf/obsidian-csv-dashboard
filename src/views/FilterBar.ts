@@ -16,6 +16,8 @@ export interface FilterBarOptions {
   filter: RecordFilter;
   db: Database;
   fmt: FormatContext;
+  /** The field a condition is described by (lookups as their linked field); default: the schema's. */
+  field?: (key: string) => FieldSchema | undefined;
   /** Name of a linked record. */
   title: (field: FieldSchema, id: string) => string | undefined;
   shown: number;
@@ -44,7 +46,7 @@ export function renderFilterBar(parent: HTMLElement, o: FilterBarOptions): void 
   if (o.pinned) lead.createSpan({ cls: "csvd-filterbar-pinned", text: "Pinned" });
 
   const chips = bar.createDiv({ cls: "csvd-filterbar-chips" });
-  const field = (key: string) => o.db.field(key);
+  const field = o.field ?? ((key: string) => o.db.field(key));
   o.filter.items.forEach((node, i) => {
     if (i > 0) {
       chips.createSpan({ cls: "csvd-filterbar-join", text: o.filter.join === "or" ? "or" : "and" });

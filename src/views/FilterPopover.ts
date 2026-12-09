@@ -11,7 +11,8 @@ import { ANNIVERSARY_PERIODS, isComplete, PERIODS } from "../data/filter";
 import { filterKind, operatorsFor } from "../data/filterLabels";
 import { normalizeText, splitList } from "../schema/format";
 import { FieldSchema, fieldLabel, FilterCondition, FilterOp } from "../schema/types";
-import { ViewContext } from "./context";
+import { filterFieldOf, ViewContext } from "./context";
+import { lookupResolver } from "../data/lookup";
 
 export interface FilterPopoverHost {
   ctx: ViewContext;
@@ -76,13 +77,20 @@ export class FilterPopover {
     }
   };
 
+  /** The field filtered by: for a lookup, the linked field under the lookup's key. */
+  private field: FieldSchema;
+  /** The lookup field when the column is one (its values come from linked records). */
+  private lookup: FieldSchema | null;
+
   constructor(
     container: HTMLElement,
     private anchor: HTMLElement,
-    private field: FieldSchema,
+    column: FieldSchema,
     private host: FilterPopoverHost,
     private onClose: () => void,
   ) {
+    const field = (this.field = filterFieldOf(host.ctx, column));
+    this.lookup = column.type === "lookup" ? column : null;
     const ops = operatorsFor(field);
     this.draft = { ...(host.condition(field.key) ?? { key: field.key, op: ops[0].op }) };
     this.el = container.createDiv({
@@ -248,10 +256,24 @@ export class FilterPopover {
     window.setTimeout(() => input.focus(), 30);
   }
 
+  /** The stored values of the column; for a lookup, the linked records' values. */
+  private storedValues(): string[] {
+    const { db } = this.host.ctx;
+    const lookup = this.lookup;
+    if (!lookup) return db.column(this.field.key);
+    const resolve = lookupResolver(db, (rel) => {
+      const target = rel.relation?.target;
+      return target ? (this.host.ctx.related(target)?.db ?? null) : null;
+    });
+    const out: string[] = [];
+    for (let r = 0; r < db.size; r++) out.push(...(resolve(lookup, r)?.values ?? []));
+    return out;
+  }
+
   /** Distinct values of the column, most frequent first. */
   private columnValues(): string[] {
     const counts = new Map<string, number>();
-    for (const v of this.host.ctx.db.column(this.field.key)) {
+    for (const v of this.storedValues()) {
       const t = v.trim();
       if (t && t.length <= 200) counts.set(t, (counts.get(t) ?? 0) + 1);
     }
@@ -266,6 +288,26 @@ export class FilterPopover {
         { value: "yes", label: "Yes" },
         { value: "no", label: "No" },
       ];
+    }
+    if (this.lookup) {
+      // The linked field's choices, then other values the linked records have.
+      const seen = new Set<string>();
+      const values: string[] = [];
+      const add = (v: string) => {
+        const t = v.trim();
+        if (t && !seen.has(normalizeText(t))) {
+          seen.add(normalizeText(t));
+          values.push(t);
+        }
+      };
+      (f.options ?? []).forEach((o) => add(o.value));
+      const multi = f.type === "multiselect";
+      this.storedValues().forEach((v) => (multi ? splitList(v) : [v]).forEach(add));
+      return values.map((v) => ({
+        value: v,
+        label: v,
+        color: f.options?.find((o) => o.value === v)?.color,
+      }));
     }
     if (f.type === "relation") {
       const rel = f.relation?.target ? this.host.ctx.related(f.relation.target) : null;

@@ -12,6 +12,7 @@ import {
   findField,
   joinWhere,
   parseWhere,
+  recordValues,
   requireField,
 } from "../data/filter";
 import {
@@ -115,18 +116,40 @@ export interface AggregateResult {
   filtered: boolean;
 }
 
+/**
+ * The field a value is read by and every value of `key` in `rows`. A lookup
+ * gives the linked records' values (one per linked record) and their field.
+ */
+function columnValues(
+  db: Database,
+  rows: number[],
+  key: string,
+  opts: AggregateOptions,
+): { field: FieldSchema; values: string[] } {
+  let field = fieldOf(db, key);
+  const values: string[] = [];
+  for (const r of rows) {
+    const cells = recordValues(db, r, key, opts);
+    field = cells.field;
+    values.push(...cells.values);
+  }
+  // Without rows, a lookup still reports its linked field.
+  if (rows.length === 0 && db.size > 0) field = recordValues(db, 0, key, opts).field;
+  return { field, values };
+}
+
 function aggregateRows(
   db: Database,
   rows: number[],
   expr: ValueExpr,
+  opts: AggregateOptions = {},
 ): Omit<AggregateResult, "total" | "filtered"> {
   if (expr.op === "count") return { op: "count", value: rows.length, matched: rows.length };
   const key = requireField(db, expr.field ?? "");
-  const f = fieldOf(db, key);
+  const { field: f, values: cells } = columnValues(db, rows, key, opts);
   if (expr.op === "unique") {
     const seen = new Set<string>();
-    for (const r of rows) {
-      const raw = db.get(r, key);
+    for (const raw of cells) {
       const values = isMulti(f) ? splitList(raw) : [raw.trim()];
       values.filter((v) => v !== "").forEach((v) => seen.add(normalizeText(v)));
     }
@@ -136,8 +159,7 @@ function aggregateRows(
   const isDate = DATE_TYPES.includes(f.type);
   if (isDate && (expr.op === "min" || expr.op === "max")) {
     let best: { v: number; raw: string } | null = null;
-    for (const r of rows) {
-      const raw = db.get(r, key);
+    for (const raw of cells) {
       const v = sortValue(raw, f);
       if (typeof v !== "number") continue;
       if (!best || (expr.op === "min" ? v < best.v : v > best.v)) best = { v, raw };
@@ -146,8 +168,7 @@ function aggregateRows(
   }
 
   const numbers: number[] = [];
-  for (const r of rows) {
-    const raw = db.get(r, key);
+  for (const raw of cells) {
     const n =
       f.type === "boolean"
         ? raw.trim()
@@ -158,11 +179,10 @@ function aggregateRows(
         : fieldNumber(raw, f);
     if (n !== null) numbers.push(n);
   }
-  if (
-    numbers.length === 0 &&
-    db.column(key).some((v) => v.trim() !== "") &&
-    !NUMERIC_TYPES.includes(f.type)
-  ) {
+  /** True when any record has a value (so the field has values, just no numbers). */
+  const anyValue = () =>
+    columnValues(db, [...Array(db.size).keys()], key, opts).values.some((v) => v.trim() !== "");
+  if (numbers.length === 0 && !NUMERIC_TYPES.includes(f.type) && anyValue()) {
     throw new WidgetError(`“${fieldLabel(f)}” has no numbers to ${expr.op}`);
   }
   let value: number | null = null;
@@ -199,7 +219,7 @@ export function aggregate(
   const filter = joinWhere(where, expr.where);
   const rows = filterRows(db, filter, opts);
   return {
-    ...aggregateRows(db, rows, expr),
+    ...aggregateRows(db, rows, expr, opts),
     total: db.size,
     filtered: filter !== "" || !!opts.only,
   };
@@ -270,6 +290,8 @@ export function groupBy(db: Database, o: GroupOptions, ctx: FormatContext): Grou
   if (!o.group || !o.group.trim()) throw new WidgetError("A chart needs “group: Field”");
   const key = requireField(db, o.group);
   const field = fieldOf(db, key);
+  // The values grouped by: a lookup's come from the linked field.
+  let valuesField = field;
   const expr = parseValueExpr(o.value);
   if (expr.op === "unique") throw new WidgetError("Charts support count, sum, avg, min and max");
   const filter = joinWhere(o.where, expr.where);
@@ -277,11 +299,13 @@ export function groupBy(db: Database, o: GroupOptions, ctx: FormatContext): Grou
 
   const buckets = new Map<string, { key: string; rows: number[] }>();
   for (const r of rows) {
-    const raw = db.get(r, key).trim();
-    const values = isMulti(field) ? splitList(raw) : [raw];
-    for (const v of values.length ? values : [""]) {
-      const id =
-        field.type === "boolean" ? (v ? String(fieldBoolean(v, field)) : "") : normalizeText(v);
+    const cells = recordValues(db, r, key, o);
+    const vf = (valuesField = cells.field);
+    const values = cells.values.flatMap((raw) => (isMulti(vf) ? splitList(raw) : [raw.trim()]));
+    // A lookup through several links counts a record once per distinct value.
+    const distinct = [...new Map(values.map((v) => [normalizeText(v), v])).values()];
+    for (const v of distinct.filter((x) => x !== "").length ? distinct : [""]) {
+      const id = vf.type === "boolean" ? (v ? String(fieldBoolean(v, vf)) : "") : normalizeText(v);
       const b = buckets.get(id) ?? { key: v, rows: [] };
       b.rows.push(r);
       buckets.set(id, b);
@@ -291,10 +315,10 @@ export function groupBy(db: Database, o: GroupOptions, ctx: FormatContext): Grou
   let valueField: FieldSchema | undefined;
   const groups: Group[] = [];
   for (const b of buckets.values()) {
-    const res = aggregateRows(db, b.rows, { op: expr.op, field: expr.field });
+    const res = aggregateRows(db, b.rows, { op: expr.op, field: expr.field }, o);
     valueField = res.field;
-    const label = b.key === "" ? "None" : displayValue(b.key, field, ctx) || b.key;
-    const color = field.options?.find(
+    const label = b.key === "" ? "None" : displayValue(b.key, valuesField, ctx) || b.key;
+    const color = valuesField.options?.find(
       (opt) => normalizeText(opt.value) === normalizeText(b.key),
     )?.color;
     groups.push({ key: b.key, label, value: res.value ?? 0, ...(color ? { color } : {}) });
@@ -346,8 +370,12 @@ export function topRecords(db: Database, o: ListOptions): ListResult {
   const rows = filterRows(db, o.where, o);
   if (o.sort && o.sort.trim()) {
     const { key, dir } = parseSort(db, o.sort);
-    const f = fieldOf(db, key);
-    const values = new Map(rows.map((r) => [r, sortValue(db.get(r, key), f)]));
+    // A lookup sorts by its first value, the way the linked field sorts.
+    const first = (r: number) => {
+      const cells = recordValues(db, r, key, o);
+      return cells.values.length ? sortValue(cells.values[0], cells.field) : "";
+    };
+    const values = new Map(rows.map((r) => [r, first(r)]));
     rows.sort((a, b) => {
       const va = values.get(a) ?? "";
       const vb = values.get(b) ?? "";

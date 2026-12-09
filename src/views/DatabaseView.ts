@@ -23,11 +23,13 @@ import {
   cloneFilter,
   columnCondition,
   conditions,
+  filterKeys,
   filterRecords,
   FilterOptions,
   sameFilter,
   setColumnCondition,
 } from "../data/filter";
+import { lookupResolver } from "../data/lookup";
 import { isCsv } from "../data/store";
 import { folderOf } from "../schema/relations";
 import { createRecordInModal } from "../ui/NewRecordModal";
@@ -40,7 +42,7 @@ import { confirm } from "../ui/ConfirmModal";
 import { renderNavigator } from "../ui/RecordNavigator";
 import { SearchBar } from "../ui/SearchBar";
 import { renderCard, renderEmpty } from "./CardRenderer";
-import { Backlink, RelatedDatabase, resolveLookup, ViewContext } from "./context";
+import { Backlink, filterFieldOf, RelatedDatabase, resolveLookup, ViewContext } from "./context";
 import { renderFilterBar } from "./FilterBar";
 import { FilterPopover } from "./FilterPopover";
 import { FormRenderer } from "./FormRenderer";
@@ -175,14 +177,14 @@ export class DatabaseView extends TextFileView {
       this.row = 0;
       // A pinned filter applies as soon as the database opens.
       this.popover?.close();
-      this.filter = cleanFilter(this.db.schema.filter, this.db.header);
+      this.filter = cleanFilter(this.db.schema.filter, filterKeys(this.db));
       this.keep.clear();
     } else {
       if (keepId) {
         const r = this.db.rowById(keepId);
         if (r >= 0) this.row = r;
       }
-      this.filter = cleanFilter(this.filter, this.db.header);
+      this.filter = cleanFilter(this.filter, filterKeys(this.db));
     }
     this.clampRow();
     this.applyPending();
@@ -215,8 +217,8 @@ export class DatabaseView extends TextFileView {
     this.db = db;
     this.filter =
       wasPinned && db.schema.filter
-        ? cleanFilter(db.schema.filter, db.header)
-        : cleanFilter(this.filter, db.header);
+        ? cleanFilter(db.schema.filter, filterKeys(db))
+        : cleanFilter(this.filter, filterKeys(db));
     this.clampRow();
     this.changed();
     this.render();
@@ -905,9 +907,17 @@ export class DatabaseView extends TextFileView {
 
   // --- Filter ------------------------------------------------------------------------
 
-  /** Names of linked records by ID, for filters on relation fields. */
+  /** Names of linked records by ID, for filters on relation fields; lookup values. */
   private filterOptions(): FilterOptions {
+    const db = this.db;
     return {
+      locale: this.plugin.formatContext().locale,
+      lookups: db
+        ? lookupResolver(db, (rel) => {
+            const target = rel.relation?.target;
+            return target ? (this.relatedFor(target)?.db ?? null) : null;
+          })
+        : undefined,
       relationTitles: (field) => {
         const target = field.relation?.target;
         if (!target) return null;
@@ -928,7 +938,7 @@ export class DatabaseView extends TextFileView {
 
   private computeFilter(): void {
     const db = this.db;
-    this.filter = db ? cleanFilter(this.filter, db.header) : null;
+    this.filter = db ? cleanFilter(this.filter, filterKeys(db)) : null;
     this.filterMatch =
       db && this.filter ? new Set(filterRecords(db, this.filter, this.filterOptions())) : null;
   }
@@ -1008,7 +1018,7 @@ export class DatabaseView extends TextFileView {
         i
           .setTitle("Restore pinned filter")
           .setIcon("pin")
-          .onClick(() => this.setFilter(cleanFilter(pinned, db.header))),
+          .onClick(() => this.setFilter(cleanFilter(pinned, filterKeys(db)))),
       );
     }
     if (this.filter) {
@@ -1036,6 +1046,11 @@ export class DatabaseView extends TextFileView {
       db,
       fmt,
       title: (f: FieldSchema, id: string) => titles?.(f)?.get(id),
+      field: (key) => {
+        const f = db.field(key);
+        const ctx = f?.type === "lookup" ? this.context() : null;
+        return f && ctx ? filterFieldOf(ctx, f) : f;
+      },
       shown: rows.length,
       total: db.size,
       pinned: sameFilter(filter, db.schema.filter),
