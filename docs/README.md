@@ -49,7 +49,7 @@ Browse, edit and find records as cards, in a table or in a form.
 
 Say what each column is, check what is entered and link databases.
 
-- [Field types](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md) — All 22 types, from text and currency to choice, rating and relation.
+- [Field types](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md) — All 23 types, from text and currency to choice, rating, relation and lookup.
 - [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md) — Name, type, visibility and options of every field, and the database itself.
 - [Validation and formats](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/validation-and-formats.md) — Required and unique values, limits, patterns, dates, numbers and currencies.
 - [Automatic detection](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/automatic-detection.md) — How CSV Dashboard guesses the type of every column in a new CSV.

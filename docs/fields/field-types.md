@@ -10,7 +10,7 @@
 
 Every field has a type. The type decides how a value is shown, which input the form uses and what is checked. Changing a type never changes the values in the file — only how CSV Dashboard reads them.
 
-There are 22 types. The examples come from Mia's Kitchen, the [sample vault](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md); a few are made up to show types the sample doesn't use.
+There are 23 types. The examples come from Mia's Kitchen, the [sample vault](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md); a few are made up to show types the sample doesn't use.
 
 ## Text and numbers
 
@@ -77,7 +77,18 @@ A value can be a path in your vault, a `[[wikilink]]` or a web address. In the f
 
 ## Relation
 
-A **Relation** links a record to one or more records of another database in the same folder — the brand and the package of a collaboration, the brand of a message. The file stores the linked record's ID; CSV Dashboard shows its name. In the form you pick the record from a searchable list. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
+A **Relation** links a record to one or more records of another database — usually in the same folder, such as the brand and the package of a collaboration, but any CSV of the vault works. The file stores the linked record's ID; CSV Dashboard shows its name. In the form you pick the record from a searchable list. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
+
+## Lookup
+
+A **Lookup** shows a value of the linked record. It reads through a relation field of the same database:
+
+- In _Home Library_, a lookup _Author country_ on _Books_ reads through the _Author_ relation and shows the author's _Country_.
+- In _Mia's Kitchen_, a lookup _Brand email_ on _Collaborations_ reads through _Brand_ and shows the brand's _Email_ — so you can write to the brand without opening it.
+
+A lookup is computed when it's shown. It's **not a column**: nothing is written into the records of the file, so the value is kept in one place and is never out of date. It's shown on the card, in the form (read-only) and in the table, where you can sort by it. It looks like the field it comes from — an email as a link, an amount as currency, a date in your date format. A relation that links several records shows all their values.
+
+To add one, open [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md), type a name, choose the type **Lookup** and select **+**. Then choose the **Relation** it reads through and the **Field to show** of the linked database. Deleting a lookup changes nothing in the file. If the relation or the field is gone later, the lookup says so instead of showing a value.
 
 ## Read-only fields
 

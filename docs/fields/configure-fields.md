@@ -101,7 +101,11 @@ Choice and multiple-choice fields have a list of options. Here is the _Status_ o
 
 ### Relation
 
-For a **Relation**: the **Linked database** (a CSV in the same folder), **Link to several records**, and the **Shown field** (what pickers and cards show for a linked record — the title field if you don't choose one). If the linked database has no ID field, CSV Dashboard warns you and offers **Add ID column to …**. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
+For a **Relation**: the **Linked database** (any CSV of the vault, those in the same folder first), **Link to several records**, and the **Shown field** (what pickers and cards show for a linked record — the title field if you don't choose one). If the linked database has no ID field, CSV Dashboard warns you and offers **Add ID column to …**. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
+
+### Lookup
+
+For a **Lookup**: the **Relation** it reads through and the **Field to show** of the linked database. A lookup has a **Name** instead of a column name, because it isn't a column: nothing is added to the file, and deleting it changes nothing there. Placeholder, default value and rules don't apply. See [Lookup](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md#lookup).
 
 ## The field list
 
