@@ -51,7 +51,7 @@ One table per kind of thing works best when every table can be reached from ever
 - The relation remembers the file by its place in the vault, `People/Authors.csv`. A database in the same folder is remembered by its file name only, `Authors.csv`, as before.
 - Everything works the same as within a folder: the picker, the chips, the names on [dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md), and the card of an author lists the books that link to it.
 - **Renaming or moving** a linked CSV in Obsidian keeps the relation working: CSV Dashboard updates the relation in every database that points to it, and in the moved database itself. Only the configuration line at the top of those files changes — never a record.
-- [Automatic detection](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/automatic-detection.md#relations-to-sibling-files) only looks in the same folder. Relations to other folders are set up here, in **Configure fields**.
+- **Set it up once by hand.** [Automatic detection](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/automatic-detection.md#databases-in-other-folders-are-not-detected) only looks in the same folder, so a column that points to another folder is not turned into a relation by itself. Change its type to **Relation** in **Configure fields** and choose the file — that's all, and it keeps working afterwards.
 
 ## IDs
 
