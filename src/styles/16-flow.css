@@ -109,8 +109,9 @@
 }
 
 /* The card's "Flow" section folds to its heading. */
-.csvd-card-flow-head {
+.csvd-card-flow-head.csvd-card-flow-head {
   display: flex;
+  justify-content: flex-start;
   align-items: center;
   gap: var(--size-4-2);
   width: 100%;

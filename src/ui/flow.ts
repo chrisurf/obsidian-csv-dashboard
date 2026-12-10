@@ -179,9 +179,12 @@ export function renderFlow(parent: HTMLElement, o: FlowViewOptions): void {
   let k = 1;
   let tx = 0;
   let ty = 0;
+  /** The user zoomed or moved the drawing: it no longer fits itself. */
+  let touched = false;
   const apply = () => scene.setAttribute("transform", `translate(${tx} ${ty}) scale(${k})`);
   const size = () => ({ w: viewport.clientWidth || width, h: viewport.clientHeight || viewHeight });
   const zoomAt = (factor: number, cx: number, cy: number) => {
+    touched = true;
     const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k * factor));
     tx = cx - ((cx - tx) * next) / k;
     ty = cy - ((cy - ty) * next) / k;
@@ -199,8 +202,15 @@ export function renderFlow(parent: HTMLElement, o: FlowViewOptions): void {
     if (s && height * k >= h) ty = Math.min(0, h / 2 - (s.y + H / 2) * k);
     apply();
   };
-  window.requestAnimationFrame(fitAll);
   fitAll();
+  // The drawing is often built before it is on screen (no size yet): fit it
+  // once it has one, and again when the pane resizes — until the user zooms
+  // or moves it.
+  const observer = new ResizeObserver(() => {
+    if (touched) observer.disconnect();
+    else if (viewport.clientWidth > 0) fitAll();
+  });
+  observer.observe(viewport);
 
   const tools = wrap.createDiv({ cls: "csvd-flow-tools" });
   const tool = (icon: string, label: string, run: () => void) => {
@@ -260,6 +270,7 @@ export function renderFlow(parent: HTMLElement, o: FlowViewOptions): void {
     if (!moved && Math.hypot(now.x - startAt.x, now.y - startAt.y) < 5) return;
     if (!moved) viewport.setPointerCapture(evt.pointerId);
     moved = true;
+    touched = true;
     tx += now.x - last.x;
     ty += now.y - last.y;
     apply();
