@@ -5,10 +5,11 @@
  */
 
 import { Menu, Notice, Platform, setIcon } from "obsidian";
-import { compareValues, fieldBoolean, sortValue, splitList, storeBoolean } from "../schema/format";
+import { fieldBoolean, splitList, storeBoolean } from "../schema/format";
 import { FieldSchema, fieldLabel, TYPE_INFO } from "../schema/types";
 import { withLink } from "../data/linkRecords";
-import { lookupSortValue } from "../data/lookup";
+import { clickSort, SortLevel, sortRows } from "../data/sort";
+import { recordSortValue } from "./context";
 import { renderLookup, renderValue } from "../ui/display";
 import { createFieldInput } from "../ui/fieldInput";
 import { RecordPickerModal } from "../ui/suggest";
@@ -35,8 +36,9 @@ const INLINE = new Set([
 export interface TableHost {
   /** Columns of the selected table view; the fields shown in the table when unset. */
   columns?: FieldSchema[];
-  sort: { key: string; dir: "asc" | "desc" } | null;
-  setSort(sort: { key: string; dir: "asc" | "desc" } | null): void;
+  /** Sort levels, first one first; empty when unsorted. */
+  sort: SortLevel[];
+  setSort(sort: SortLevel[]): void;
   /** Rows to show only (filter and search), or null for all. */
   filter: number[] | null;
   /** Rows shown although they don't match the filter (just added or edited). */
@@ -91,9 +93,22 @@ export class TableRenderer {
       const inner = th.createDiv({ cls: "csvd-th-inner" });
       setIcon(inner.createSpan({ cls: "csvd-th-icon" }), TYPE_INFO[f.type].icon);
       inner.createSpan({ cls: "csvd-th-label", text: fieldLabel(f) });
-      const sort = this.host.sort?.key === f.key ? this.host.sort.dir : null;
+      const levels = this.host.sort;
+      const rank = levels.findIndex((l) => l.key === f.key);
+      const sort = rank >= 0 ? levels[rank].dir : null;
       const ind = inner.createSpan({ cls: "csvd-th-sort" });
-      if (sort) setIcon(ind, sort === "asc" ? "arrow-up" : "arrow-down");
+      if (sort) {
+        setIcon(
+          ind.createSpan({ cls: "csvd-th-sort-icon" }),
+          sort === "asc" ? "arrow-up" : "arrow-down",
+        );
+        // With several levels the rank shows too: ↑1, ↓2.
+        if (levels.length > 1) ind.createSpan({ cls: "csvd-th-sort-rank", text: String(rank + 1) });
+        ind.setAttr(
+          "aria-label",
+          `Sorted ${sort === "asc" ? "ascending" : "descending"}${levels.length > 1 ? `, level ${rank + 1}` : ""}`,
+        );
+      }
       const filtered = this.host.filteredKeys.has(f.key);
       const funnel = inner.createEl("button", {
         cls: "csvd-th-filter clickable-icon",
@@ -111,9 +126,10 @@ export class TableRenderer {
         "aria-sort",
         sort === "asc" ? "ascending" : sort === "desc" ? "descending" : "none",
       );
-      th.addEventListener("click", () => {
-        const next = !sort ? "asc" : sort === "asc" ? "desc" : null;
-        this.host.setSort(next ? { key: f.key, dir: next } : null);
+      // Shift-click adds the column as a further sort level.
+      th.setAttr("title", "Click to sort, Shift-click to sort by this too");
+      th.addEventListener("click", (e) => {
+        this.host.setSort(clickSort(levels, f.key, e.shiftKey));
       });
     }
     this.tbody = table.createEl("tbody");
@@ -144,24 +160,9 @@ export class TableRenderer {
 
   private sortedRows(): number[] {
     const { db } = this.ctx;
-    let rows = this.host.filter ?? [...Array(db.size).keys()];
-    const sort = this.host.sort;
-    const field = sort ? db.field(sort.key) : undefined;
-    if (sort && field) {
-      const keyed = rows.map((r) => ({
-        r,
-        v:
-          field.type === "lookup"
-            ? lookupSortValue(this.ctx.lookup(field, db.rows[r] ?? []))
-            : sortValue(db.get(r, field.key), field),
-      }));
-      keyed.sort((a, b) => {
-        const c = compareValues(a.v, b.v);
-        return sort.dir === "asc" ? c : -c;
-      });
-      rows = keyed.map((k) => k.r);
-    }
-    return rows;
+    const rows = this.host.filter ?? [...Array(db.size).keys()];
+    const levels = this.host.sort.filter((l) => db.field(l.key));
+    return sortRows(rows, levels, (r, key) => recordSortValue(this.ctx, r, key));
   }
 
   private renderMore(): void {

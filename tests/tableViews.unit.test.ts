@@ -62,7 +62,7 @@ describe("Unit: table views — state", () => {
     expect(st.columns).toEqual(["id", "Title", "Status", "Post date", "Fee", "Paid"]);
     expect(st.filter).toEqual(db.schema.filter);
     expect(st.filter).not.toBe(db.schema.filter);
-    expect(st.sort).toBeNull();
+    expect(st.sort).toEqual([]);
     expect(defaultColumns(db.schema)).toEqual(st.columns);
   });
 
@@ -71,7 +71,7 @@ describe("Unit: table views — state", () => {
     const st = viewState(db.schema, findView(db.schema, "vopen"));
     expect(st.columns).toEqual(["Title", "Status", "Fee"]);
     expect(st.filter).toEqual(openDeals.filter);
-    expect(st.sort).toEqual({ key: "Fee", dir: "desc" });
+    expect(st.sort).toEqual([{ key: "Fee", dir: "desc" }]);
     expect(columnFields(db.schema, st.columns).map((f) => f.key)).toEqual(st.columns);
   });
 
@@ -106,8 +106,10 @@ describe("Unit: table views — modified", () => {
     expect(isModified(db.schema, view, st)).toBe(false);
     expect(isModified(db.schema, view, { ...st, columns: ["Status", "Title", "Fee"] })).toBe(true);
     expect(isModified(db.schema, view, { ...st, filter: null })).toBe(true);
-    expect(isModified(db.schema, view, { ...st, sort: { key: "Fee", dir: "asc" } })).toBe(true);
-    expect(isModified(db.schema, view, { ...st, sort: null })).toBe(true);
+    expect(isModified(db.schema, view, { ...st, sort: [{ key: "Fee", dir: "asc" }] })).toBe(true);
+    expect(isModified(db.schema, view, { ...st, sort: [] })).toBe(true);
+    const twoLevels = { ...st, sort: [...st.sort, { key: "Title", dir: "asc" as const }] };
+    expect(isModified(db.schema, view, twoLevels)).toBe(true);
   });
 
   it("All fields counts only the columns", () => {
@@ -116,7 +118,7 @@ describe("Unit: table views — modified", () => {
     const other = {
       ...st,
       filter: { join: "and" as const, items: [{ key: "Paid", op: "=" as const, value: "no" }] },
-      sort: { key: "Fee", dir: "asc" as const },
+      sort: [{ key: "Fee", dir: "asc" as const }],
     };
     expect(isModified(db.schema, null, other)).toBe(false);
     expect(isModified(db.schema, null, { ...st, columns: ["Title"] })).toBe(true);
@@ -137,7 +139,7 @@ describe("Unit: table views — save, rename, delete", () => {
     const view = captureView(db.schema, "v1", "  Payments ", {
       columns: ["Title", "Gone", "Fee", "Paid"],
       filter: { join: "and", items: [{ key: "Paid", op: "=", value: "no" }] },
-      sort: { key: "Fee", dir: "desc" },
+      sort: [{ key: "Fee", dir: "desc" }],
     });
     expect(view).toEqual({
       id: "v1",
@@ -149,9 +151,25 @@ describe("Unit: table views — save, rename, delete", () => {
     const bare = captureView(db.schema, "v2", "Plain", {
       columns: ["Title"],
       filter: null,
-      sort: null,
+      sort: [],
     });
     expect(bare).toEqual({ id: "v2", name: "Plain", columns: ["Title"] });
+    // Further levels go to `thenBy`; the first stays `sort` for older versions.
+    const levels = captureView(db.schema, "v3", "Levels", {
+      columns: ["Title"],
+      filter: null,
+      sort: [
+        { key: "Paid", dir: "asc" },
+        { key: "Fee", dir: "desc" },
+        { key: "Gone", dir: "asc" },
+      ],
+    });
+    expect(levels.sort).toEqual({ key: "Paid", dir: "asc" });
+    expect(levels.thenBy).toEqual([{ key: "Fee", dir: "desc" }]);
+    expect(viewState(db.schema, levels).sort).toEqual([
+      { key: "Paid", dir: "asc" },
+      { key: "Fee", dir: "desc" },
+    ]);
   });
 
   it("adds, replaces and deletes views; the default falls back", () => {

@@ -21,6 +21,7 @@ import {
   WorkspaceLeaf,
 } from "obsidian";
 import { linkHandlers } from "./links";
+import { SortLevel } from "../data/sort";
 import { Database } from "../data/database";
 import {
   cleanFilter,
@@ -68,6 +69,7 @@ import {
 import { validateValue } from "../schema/validate";
 import { VIEW_TYPE_DATABASE } from "../settings/settings";
 import { chooseColumns } from "../ui/ColumnPickerModal";
+import { chooseSort } from "../ui/SortModal";
 import { confirm } from "../ui/ConfirmModal";
 import { askName } from "../ui/NameModal";
 import { renderNavigator } from "../ui/RecordNavigator";
@@ -117,7 +119,8 @@ export class DatabaseView extends TextFileView {
   private draftIsNew = false;
   private errors: Record<string, string> = {};
   private layoutMode = false;
-  private sort: { key: string; dir: "asc" | "desc" } | null = null;
+  /** Sort levels of the table (first one first); empty when unsorted. */
+  private sort: SortLevel[] = [];
 
   private searchOpen = false;
   private search: SearchBar | null = null;
@@ -1672,7 +1675,7 @@ export class DatabaseView extends TextFileView {
 
   /** What the selected view stores: columns, filter and sort. */
   private savedState(): TableViewState {
-    if (!this.db) return { columns: [], filter: null, sort: null };
+    if (!this.db) return { columns: [], filter: null, sort: [] };
     return viewState(this.db.schema, this.activeView());
   }
 
@@ -1729,6 +1732,8 @@ export class DatabaseView extends TextFileView {
       update: () => this.updateView(),
       revert: () => this.selectView(this.viewId),
       chooseColumns: () => void this.pickColumns(),
+      sortLevels: state.sort.length,
+      chooseSort: () => void this.pickSort(),
       rename: () => void this.renameView(),
       remove: () => void this.removeView(),
       setDefault: (id) => this.setDefaultView(id),
@@ -1850,6 +1855,16 @@ export class DatabaseView extends TextFileView {
     const picked = await chooseColumns(this.app, db.schema.fields, this.tableState().columns);
     if (!picked || this.db !== db) return;
     this.columns = picked;
+    this.render();
+  }
+
+  private async pickSort(): Promise<void> {
+    const db = this.db;
+    if (!db) return;
+    const fields = columnFields(db.schema, this.tableState().columns);
+    const picked = await chooseSort(this.app, fields, this.sort);
+    if (!picked || this.db !== db) return;
+    this.sort = picked;
     this.render();
   }
 

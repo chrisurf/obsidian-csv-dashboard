@@ -24,6 +24,9 @@ export interface TableViewBarHost {
   update(): void;
   revert(): void;
   chooseColumns(): void;
+  /** Number of sort levels now (0: unsorted). */
+  sortLevels: number;
+  chooseSort(): void;
   rename(): void;
   remove(): void;
   setDefault(id: string | null): void;
@@ -64,6 +67,16 @@ export function renderTableViewBar(parent: HTMLElement, h: TableViewBarHost): vo
   setIcon(cols.createSpan({ cls: "csvd-viewbar-icon" }), "columns-3");
   cols.createSpan({ cls: "csvd-viewbar-colcount", text: `${h.shown} / ${h.total}` });
   cols.addEventListener("click", () => h.chooseColumns());
+
+  const sort = bar.createEl("button", {
+    cls: "csvd-viewbar-sort clickable-icon",
+    attr: { type: "button", "aria-label": "Sort by several fields" },
+  });
+  setIcon(sort.createSpan({ cls: "csvd-viewbar-icon" }), "arrow-up-down");
+  if (h.sortLevels > 0)
+    sort.createSpan({ cls: "csvd-viewbar-colcount", text: String(h.sortLevels) });
+  sort.toggleClass("is-active", h.sortLevels > 0);
+  sort.addEventListener("click", () => h.chooseSort());
 }
 
 function viewMenu(anchor: HTMLElement, h: TableViewBarHost): void {
@@ -114,6 +127,12 @@ function viewMenu(anchor: HTMLElement, h: TableViewBarHost): void {
       .setTitle("Choose columns…")
       .setIcon("columns-3")
       .onClick(() => h.chooseColumns()),
+  );
+  menu.addItem((i) =>
+    i
+      .setTitle("Sort…")
+      .setIcon("arrow-up-down")
+      .onClick(() => h.chooseSort()),
   );
   const activeId = h.active?.id;
   if (activeId !== h.defaultView) {

@@ -16,7 +16,6 @@ import {
   requireField,
 } from "../data/filter";
 import {
-  compareValues,
   displayValue,
   fieldBoolean,
   fieldNumber,
@@ -28,6 +27,7 @@ import {
   splitList,
 } from "../schema/format";
 import { DATE_TYPES, FieldSchema, fieldLabel, NUMERIC_TYPES } from "../schema/types";
+import { parseSortLevels, SortKey, SortLevel, sortRows } from "../data/sort";
 
 /** A problem in a widget's settings, shown to the user as is (the filter engine's error). */
 export const WidgetError = FilterError;
@@ -357,34 +357,44 @@ export interface ListResult {
   matched: number;
 }
 
-/** Reads "Order date desc" into a column and a direction. */
+/** Reads "Order date desc" into a column and a direction (the first level of `parseSorts`). */
 export function parseSort(db: Database, sort: string): { key: string; dir: "asc" | "desc" } {
-  const m = /^(.+?)(?:\s+(asc|desc|ascending|descending))?$/i.exec(sort.trim());
-  const name = m?.[1] ?? sort;
-  const dir = m?.[2]?.toLowerCase().startsWith("desc") ? "desc" : "asc";
-  return { key: requireField(db, name), dir };
+  const [first] = parseSorts(db, sort);
+  if (!first) throw new WidgetError("Add a field to sort by");
+  return first;
+}
+
+/** Reads "Chapter asc, Nr desc" into sort levels. */
+export function parseSorts(db: Database, sort: string | undefined): SortLevel[] {
+  return parseSortLevels(sort ?? "", (name) => requireField(db, name));
+}
+
+/**
+ * What a record sorts by in a dashboard: a lookup by its first value (typed
+ * like the linked field), a relation by the name of its first linked record,
+ * anything else by its value.
+ */
+export function recordSortKey(
+  db: Database,
+  row: number,
+  key: string,
+  o: AggregateOptions = {},
+): SortKey {
+  const cells = recordValues(db, row, key, o);
+  const first = cells.values[0] ?? "";
+  if (cells.field.type === "relation") {
+    const id = splitList(first)[0];
+    if (!id) return "";
+    return (o.relationTitles?.(cells.field)?.get(id) ?? id).toLowerCase();
+  }
+  return cells.values.length ? sortValue(first, cells.field) : "";
 }
 
 /** The records of a list widget: filtered, sorted, limited. */
 export function topRecords(db: Database, o: ListOptions): ListResult {
-  const rows = filterRows(db, o.where, o);
-  if (o.sort && o.sort.trim()) {
-    const { key, dir } = parseSort(db, o.sort);
-    // A lookup sorts by its first value, the way the linked field sorts.
-    const first = (r: number) => {
-      const cells = recordValues(db, r, key, o);
-      return cells.values.length ? sortValue(cells.values[0], cells.field) : "";
-    };
-    const values = new Map(rows.map((r) => [r, first(r)]));
-    rows.sort((a, b) => {
-      const va = values.get(a) ?? "";
-      const vb = values.get(b) ?? "";
-      // Empty values go last in both directions.
-      if (va === "" || vb === "") return compareValues(va, vb);
-      const c = compareValues(va, vb);
-      return (dir === "desc" ? -c : c) || a - b;
-    });
-  }
+  let rows = filterRows(db, o.where, o);
+  const levels = parseSorts(db, o.sort);
+  rows = sortRows(rows, levels, (r, key) => recordSortKey(db, r, key, o));
   const limit = o.limit && o.limit > 0 ? o.limit : 5;
   let columns: string[];
   if (o.show && o.show.trim()) {
@@ -397,10 +407,7 @@ export function topRecords(db: Database, o: ListOptions): ListResult {
     const skip = new Set([db.schema.idField, db.schema.titleField]);
     const sub = db.schema.subtitleField;
     columns = sub && !skip.has(sub) ? [sub] : [];
-    if (o.sort) {
-      const { key } = parseSort(db, o.sort);
-      if (!skip.has(key) && !columns.includes(key)) columns.push(key);
-    }
+    for (const { key } of levels) if (!skip.has(key) && !columns.includes(key)) columns.push(key);
   }
   return { rows: rows.slice(0, limit), columns, matched: rows.length };
 }

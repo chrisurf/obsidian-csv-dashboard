@@ -195,7 +195,10 @@ export interface TableView {
   columns: string[];
   /** The active filter while the view is selected. */
   filter?: RecordFilter;
+  /** The first sort level (what older versions read). */
   sort?: TableSort;
+  /** Further sort levels, after `sort`: “Chapter, then Nr”. */
+  thenBy?: TableSort[];
   /**
    * Values a new record of this view starts with, by column key — on top of
    * what the filter says (see `prefillFromView`).
