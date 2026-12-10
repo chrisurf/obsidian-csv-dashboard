@@ -153,6 +153,8 @@ Lookups work everywhere values are used: you can [filter the table](https://gith
 
 ## Relations on dashboards
 
+A [graph](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#graph--who-is-linked-to-whom) draws records and their links as dots and lines — many-to-many too, with a connections table such as _Collaborations_ shown as lines between brands and packages. Every card shows a [graph](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md#graph) of what is linked around it.
+
 [Charts and lists](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) on a dashboard show the linked record's name, not its ID. The chart _Earnings by brand_ groups the collaborations by _Brand_ and lists _Nonna Rosa Pasta_, _Bloom Oat Drinks_ …, and the list _Next posts_ shows the brand and the package of each upcoming post. A relation that links several records counts once for each of them. [Lookups](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#lookups) let a widget group or filter by a value of the linked record, such as the author's country.
 
 <!-- guide:footer -->

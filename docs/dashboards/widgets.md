@@ -22,13 +22,15 @@ The examples on this page use the databases of the [sample vault](https://github
 
 ## Writing a widget
 
-- **The type** is `metric`, `chart`, `list`, `board`, `flow`, `search`, `progress`, `filter`, `segment` or `segments`. Upper and lower case don't matter. A `+` or `-` after the brackets (`> [!list]-`) is allowed and ignored.
+- **The type** is `metric`, `chart`, `list`, `board`, `flow`, `graph`, `search`, `progress`, `filter`, `segment` or `segments`. Upper and lower case don't matter. A `+` or `-` after the brackets (`> [!list]-`) is allowed and ignored.
 - **The title** follows the brackets. Leave it out and the widget shows the database's name.
 - **Settings** are written as `name: value`, one per line. The dash in front is optional. Setting names don't care about upper and lower case.
 - **Settings you don't need** can be left out. Every setting has a sensible default.
 - **Unknown settings** are ignored.
 
-Every widget needs a **source**: a link to the CSV file it reads. Only `[!segments]` can do without one, and `[!search]` can read several.
+Every widget needs a **source**: a link to the CSV file it reads. Only `[!segments]` can do without one, and `[!search]` and `[!graph]` can read several.
+
+Want to see whole dashboards first? [Example dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/examples.md) walks through the six in the sample vault.
 
 | How you write it                       | Works                                           |
 | -------------------------------------- | ----------------------------------------------- |
@@ -229,6 +231,7 @@ Shows a few records, sorted, with the fields you choose. Each row shows the reco
 | `show`       | The fields to show next to the title, separated by commas. `columns` works too. Default: the subtitle and the sort fields.                                                                                                                                     |
 | `group`      | A field to show the records in groups by, one heading per value (see [Groups](#groups)).                                                                                                                                                                       |
 | `group-sort` | For groups of linked records: a field of the linked record the groups follow, such as `Nr`.                                                                                                                                                                    |
+| `order`      | Groups to put first, in this order, such as `order: Requested, Confirmed, In production, Posted`.                                                                                                                                                              |
 | `empty`      | `hide` leaves out the group of records without a value.                                                                                                                                                                                                        |
 | `where`      | Which records to include.                                                                                                                                                                                                                                      |
 | `icon`       | A Lucide icon next to the title.                                                                                                                                                                                                                               |
@@ -268,6 +271,7 @@ With `group:` a list shows a heading for each value of a field, with the number 
 ```
 
 - **Choices** are grouped in the order of their options; **linked records** by name, or by a field of the linked record with `group-sort: Nr`; **everything else** by value — numbers and dates as such, text alphabetically.
+- **`order:`** puts the groups you name first, in that order — the way a pipeline runs: `order: Requested, Confirmed, In production, Posted`. Groups you don't name follow as usual.
 - A record with **several values** — a multiple choice, several linked records — is in each of its groups.
 - **A new value** in the data is a new group. You never add one by hand.
 - Records **without a value** are in a group _None_ at the end; `empty: hide` leaves it out.
@@ -400,6 +404,56 @@ Instead of a relation, a flow can read a separate table with one row per arrow �
 - The arrow goes from `from` to `to`. With rows like _Lasagne requires Fresh pasta_, add `reverse: yes`.
 
 The card of a record shows the same flow, two steps around it — see [Card view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md#flow).
+
+## graph — who is linked to whom
+
+The graph draws records as dots and their links as lines, like Obsidian's graph view — across several databases, with every relation between them. Records with many links end up in the middle of their group, loose ones at the edge. Use it to see how things hang together: which brands booked which packages, which authors wrote which books, which lessons build on which.
+
+```markdown
+> [!graph] Everything around Bloom Oat Drinks
+>
+> - source: [[Brands.csv]], [[Collaborations.csv]], [[Packages.csv]], [[Messages.csv]]
+> - start: Bloom Oat Drinks
+> - depth: 2
+```
+
+| Setting     | What it does                                                                                                                                                                           |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`    | One or more databases, separated by commas. Every relation between them is a line.                                                                                                     |
+| `start`     | A record to draw the graph around, by name or ID: it sits in the middle, larger, with its neighbours around it. `Packages: Story Set` picks the database when names repeat.            |
+| `depth`     | With `start`: how many links away to go. Default: 2.                                                                                                                                   |
+| `via`       | Connections tables to show as lines instead of dots (see below).                                                                                                                       |
+| `orphans`   | `hide` leaves out records without any link.                                                                                                                                            |
+| `labels`    | `always`, `never`, or `auto` (default): names show when there is room — up to 40 dots, or once you zoom in.                                                                            |
+| `unmatched` | What [clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) do with records they leave out: `dim` (default) or `hide`. |
+| `limit`     | The most records drawn, the nearest to `start` first. Default: 300.                                                                                                                    |
+| `height`    | The height of the drawing, in pixels. Default: 420.                                                                                                                                    |
+
+- **Each database has its own color**, the same in every graph of the dashboard. The legend under the graph names them with their number of records; **click one to hide or show it**.
+- **Point at a dot** and it, its neighbours and the lines between them stand out; the rest fades. Its name shows even when labels are off.
+- **Drag a dot** to move it, **drag the background** to move the whole graph. **Zoom** with the buttons, with **Ctrl/Cmd + wheel** or with two fingers; the third button fits it again.
+- **Click a dot** to open its record. Hover a line to see the relation it stands for.
+- The same graph is always drawn the same way, so it doesn't jump around when the dashboard updates.
+
+### Many-to-many: a connections table as lines
+
+A brand books many packages, and a package is booked by many brands — through _Collaborations_, one row per booking. `via` turns such a table into direct lines: each collaboration becomes a line from its brand to its package.
+
+```markdown
+> [!graph] Brands and the packages they booked
+>
+> - source: [[Brands.csv]], [[Packages.csv]]
+> - via: [[Collaborations.csv]]
+> - orphans: hide
+```
+
+- A brand that booked the same package twice gets one thicker line; hover it to see _Collaborations · 2_.
+- The connections table can have more than two relations: every pair of records one row links is joined.
+- Without `via`, the collaborations are dots of their own, between their brand and their package.
+
+![The Network dashboard of Mia's Kitchen: brands in purple and packages in blue, joined by their collaborations](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-graph.png)
+
+Every card shows the same kind of graph around its record — see [Card view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md#graph).
 
 ## search — find records on the dashboard
 
@@ -785,7 +839,7 @@ A callout with a `source` but a type CSV Dashboard doesn't know, such as `> [!ga
 
 <table><tr>
 <td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/overview.md"><b>How dashboards work</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md"><b>Clickable filters</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/examples.md"><b>Example dashboards</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

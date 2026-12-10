@@ -34,7 +34,7 @@ Select the **file icon** at the top of the dashboard (_Open as note_). You see t
 > - group: Status
 ```
 
-- `[!chart]` is the **kind** of widget: `metric`, `chart`, `list`, `board`, `flow`, `search`, `progress`, `filter`.
+- `[!chart]` is the **kind** of widget: `metric`, `chart`, `list`, `board`, `flow`, `graph`, `search`, `progress`, `filter`.
 - _Collaborations by status_ is the **title**.
 - Each `- name: value` line is a **setting**. `source` says which database to read.
 

@@ -21,6 +21,8 @@ The folder **Mia's Kitchen** holds four databases that are linked to each other,
 | `Collaborations.csv` | Who booked what: sixteen deals. Each links a brand to a package and has a status, shoot date, post date, fee, paid, views, likes, post link, preview and discount code.        |
 | `Messages.csv`       | Everyday questions from brands: fourteen messages, each linked to a brand and often to a collaboration, with channel, status and the dates it was received and answered.       |
 | `Dashboard.md`       | Earnings, open messages and the next posts at a glance.                                                                                                                        |
+| `Deal pipeline.md`   | Every deal on a board from _Requested_ to _Posted_, with a search, filter buttons and the messages still to answer.                                                            |
+| `Network.md`         | Brands, packages, deals and messages as a graph: who booked what, and everything around one brand.                                                                             |
 
 A few of the messages: _Could you try our new oat drink?_, _When will the pasta reel go live?_, _Can we share your photos on our website?_, _Do you also do TikTok?_, _Our invoice address has changed_.
 
@@ -32,6 +34,8 @@ A few of the messages: _Could you try our new oat drink?_, _When will the pasta 
 The links work both ways. Open a brand and its card lists all of its collaborations and messages underneath. Open a package and you see every collaboration that booked it. Open a collaboration and you see the messages about it. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
 
 The sample CSV files don't contain any configuration yet. CSV Dashboard works out the field types and the links by itself when you open them; see [Automatic detection](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/automatic-detection.md).
+
+The **Home Library** folder holds books and their authors, with a reading dashboard and a **Reading room** to search and browse. All six dashboards are explained in [Example dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/examples.md).
 
 ### Cooking Class: one list that links to itself
 

@@ -94,6 +94,12 @@ glue** (views, modals, settings, the store).
   `[!board]` and the table as a board: order (options / linked name or
   `order` / value), "None" last, multi-values in each group, `movedValue`
   for dragging a card, `isGroupable`, `canMoveBetweenGroups`.
+- `graph.ts` — **pure** graph of records across databases: `buildGraph`
+  (edges from every relation, undirected, counted; `via` turns a
+  connections table into many-to-many lines), `distances` /
+  `neighborhood` (start + depth, nearest first), `subgraph`,
+  `withoutOrphans`, `layoutGraph` (deterministic force layout: spiral start,
+  repulsion within reach, springs, gravity, start pinned in the middle).
 - `flow.ts` — **pure** flow along dependencies: `edgesFromLinks`,
   `neighborhood` (start + depth), `layoutFlow` (steps by longest path over
   Tarjan's strongly connected parts — cycles share a step and are marked —
@@ -170,9 +176,12 @@ search used by the form's relation input, relation cells of the table and
 the card's link icon), `SearchBar.ts`, `RecordNavigator.ts`,
 `ConfirmModal.ts`, `NameModal.ts`, `ColumnPickerModal.ts` (tick and drag
 table columns), `SortModal.ts` (up to three sort levels, for touch),
-`board.ts` (columns of cards, SortableJS drag between columns), `flow.ts`
-(SVG flow: boxes, arrows, zoom/pan/pinch, fits itself via ResizeObserver
-once on screen), `folded.ts` (folded groups per vault in
+`board.ts` (columns of cards, SortableJS drag between columns), `panZoom.ts`
+(move/zoom an SVG drawing — buttons, Ctrl/Cmd+wheel, pinch — fitting itself
+via ResizeObserver once on screen; shared by flow and graph), `flow.ts`
+(SVG flow: boxes, arrows), `graph.ts` (SVG graph: dots per database color,
+hover highlights neighbours, drag dots, legend toggles databases, labels
+keep their screen size), `folded.ts` (folded groups per vault in
 `app.loadLocalStorage`, guarded by `requireApiVersion("1.8.7")`),
 `recordChange.ts` (an undoable change of one value outside its view, with
 the Undo notice — used by linking from a card and dragging on a board), `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
@@ -208,6 +217,11 @@ the Undo notice — used by linking from a card and dragging on a board), `NewDa
 - `flowWidget.ts` — **pure**: `[!flow]` settings (`relation` or `edges` +
   `from`/`to`/`where`, `start`, `depth`, `color`, `show`, `unmatched`),
   `relationEdges`, `tableEdges`, `findRecord`.
+- `graphWidget.ts` — **pure**: `[!graph]` settings (`source` list, `via`,
+  `start` incl. "Database: name", `depth`, `orphans`, `labels`,
+  `unmatched`, `limit`, `height`), `findStart`, `GRAPH_COLORS` (the view
+  keeps one color per database for the whole dashboard). The card's
+  "Graph" (`CardRenderer.renderLocalGraph`) uses `ctx.relatedAll()`.
 - `searchWidget.ts` — **pure**: `[!search]` — `parseQuery` (words and
   "phrases"), `buildIndex` (accent-folded text with positions, built once
   per database until the data changes), `search` (all terms, scored,
@@ -450,7 +464,11 @@ use-case-led entry that links into the guide.
   _Course order_ and _Progress board_, and a dashboard with search, grouped
   list, board and flows) is the example for 0.5's features;
   `test/specs/cooking-class.e2e.ts` covers it and `tests/helpers/lessons.ts`
-  holds the same lessons for unit tests.
+  holds the same lessons for unit tests. Example dashboards beyond the
+  overview: `Mia's Kitchen/Deal pipeline.md`, `Mia's Kitchen/Network.md`,
+  `Home Library/Reading room.md` — `test/specs/dashboards.e2e.ts` renders all
+  six without widget errors and tests the graph; `docs/dashboards/examples.md`
+  walks through them.
   The README hero image is built from the everyday **Home Library** folder
   (`Books`, `Authors`, its dashboard): `npm run docs:screenshots` writes its
   screenshots to `assets/hero-src/`, `python3 scripts/hero.py` assembles them.

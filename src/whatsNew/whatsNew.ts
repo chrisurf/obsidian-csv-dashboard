@@ -24,7 +24,16 @@ export const BUY_ME_A_COFFEE_IMAGE_URL =
 export const GUIDE_URL = `${GUIDE}/README.md`;
 
 /** Markdown shown in the modal: the newest changes first, then the basics. */
-export const WHATS_NEW = `## 🗂️ Boards, groups and the way through
+export const WHATS_NEW = `## 🕸️ See who is linked to whom
+
+- 🔵 **Graph** — \`[!graph]\` draws records as dots and their links as lines, like Obsidian's graph view — across several databases. Point at a dot to see its neighbours, drag it, click it to open the record.
+- 🔀 **Many-to-many** — \`via: [[Collaborations.csv]]\` turns a connections table into lines: which brands booked which packages, at a glance.
+- 🎯 **Around one record** — \`start: Bloom Oat Drinks\` and \`depth: 2\` show its neighbourhood. Every card shows its own graph at the bottom.
+- 🧭 **More examples** — the sample vault has new dashboards: a deal pipeline, a network, a reading room. The guide walks through all six, with ideas for your own.
+
+[Graph](${GUIDE}/dashboards/widgets.md#graph--who-is-linked-to-whom) · [Example dashboards](${GUIDE}/dashboards/examples.md)
+
+## 🗂️ Boards, groups and the way through
 
 - 📋 **Grouped lists** — \`group: Chapter\` puts a heading over each chapter with its lessons below. A new value is a new group by itself; fold the ones you don't need.
 - 🧱 **Boards** — \`[!board]\` shows the groups as columns of cards. Drag a card to another column to change its status. The table can show a database as a board too, and a segment remembers it.

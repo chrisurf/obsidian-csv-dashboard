@@ -71,6 +71,19 @@ When a database [links to itself](https://github.com/chrisurf/obsidian-csv-dashb
 
 The whole way, with a start and a depth of your choice, is the [flow widget](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#flow--the-way-along-dependencies) on a dashboard.
 
+## Graph
+
+At the bottom, the card shows a **Graph** of everything linked to the record — and what is linked to those — across all the databases next to it. On the card of _Bloom Oat Drinks_: the brand in the middle, its three collaborations and three messages around it, and the packages the collaborations booked.
+
+- Each database has its own color; the legend names them. Click a legend entry to hide or show that database.
+- Point at a dot to see its neighbours; click it to open that record.
+- Drag dots or the background, zoom with the buttons, **Ctrl/Cmd + wheel** or two fingers.
+- The graph shows when there are at least two records around. Click its heading to fold it; it stays folded for that database (on this device).
+
+![The card of Bloom Oat Drinks with its graph: the brand in the middle, collaborations, messages and packages around it in their colors](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/card-graph.png)
+
+A [graph widget](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#graph--who-is-linked-to-whom) on a dashboard shows the same for whole databases.
+
 ## Move between records
 
 - The navigator at the bottom steps through the records: first, previous, _3 of 10_, next, last. The bar under it shows where you are. Select the number to type the record you want.

@@ -68,7 +68,7 @@ The message says what's wrong:
 | _Charts support count, sum, avg, min and max_ | A chart can't show `unique(…)`. Use a metric for that.                                                                                                                                                                                              |
 | _Unknown segment “…” in …_                    | A `[!segment]` widget names a segment the database doesn't have (any more). Check the name in the table's segment bar. See [segment](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#segment--one-segment). |
 | _Add “segment: …” with the name of a segment_ | A `[!segment]` widget needs `segment: …`, such as `segment: Open deals`.                                                                                                                                                                            |
-| _Unknown widget type “…”_                     | Use `metric`, `chart`, `list`, `board`, `flow`, `search`, `progress`, `filter`, `segment` or `segments` in the brackets.                                                                                                                            |
+| _Unknown widget type “…”_                     | Use `metric`, `chart`, `list`, `board`, `flow`, `graph`, `search`, `progress`, `filter`, `segment` or `segments` in the brackets.                                                                                                                   |
 
 ## A dashboard number looks too low or too high
 
