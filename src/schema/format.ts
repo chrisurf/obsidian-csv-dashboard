@@ -277,9 +277,25 @@ export function sortValue(raw: string, field: FieldSchema): number | string {
     }
     case "boolean":
       return fieldBoolean(raw, field) ? 1 : 0;
+    case "select":
+    case "multiselect":
+      return choiceSortValue(field.type === "multiselect" ? (splitList(raw)[0] ?? "") : raw, field);
     default:
       return raw.toLowerCase();
   }
+}
+
+/**
+ * Choices sort in the order of their options (“High, Medium, Low”, chapters
+ * as listed); values that aren't options come after them, alphabetically.
+ */
+function choiceSortValue(raw: string, field: FieldSchema): string {
+  const v = raw.trim();
+  if (!v) return "";
+  const options = field.options ?? [];
+  const at = options.findIndex((o) => normalizeText(o.value) === normalizeText(v));
+  const pad = (n: number) => String(n).padStart(5, "0");
+  return at >= 0 ? pad(at) : `${pad(options.length)} ${v.toLowerCase()}`;
 }
 
 export function compareValues(a: number | string, b: number | string): number {

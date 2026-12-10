@@ -9,7 +9,8 @@ import { lookupResolver } from "../src/data/lookup";
 import { clickSort, parseSortLevels, sortMark, sortRows, viewSortLevels } from "../src/data/sort";
 import { cleanViews } from "../src/data/tableViews";
 import { topRecords } from "../src/dashboard/aggregate";
-import { sortValue } from "../src/schema/format";
+import { compareValues, sortValue } from "../src/schema/format";
+import { FieldSchema } from "../src/schema/types";
 import { lessons, lessonTitles } from "./helpers/lessons";
 
 describe("Unit: sort levels", () => {
@@ -144,5 +145,27 @@ describe("Unit: sorting dashboard lists", () => {
   test("the sorted fields show next to the title", () => {
     const res = topRecords(db, { ...opts, sort: "Chapter, Nr" });
     expect(res.columns).toEqual(["Chapter", "Nr"]);
+  });
+});
+
+describe("Unit: choices sort in the order of their options", () => {
+  test("High, Medium, Low — not alphabetically; other values after them", () => {
+    const priority: FieldSchema = {
+      key: "Priority",
+      type: "select",
+      options: [{ value: "High" }, { value: "Medium" }, { value: "Low" }],
+      visible: { table: true, form: true, card: true },
+    };
+    const values = ["Low", "", "Someday", "high", "Medium", "Asap"];
+    const sorted = sortRows(
+      values.map((_, i) => i),
+      [{ key: "Priority", dir: "asc" }],
+      (r) => sortValue(values[r], priority),
+    ).map((r) => values[r]);
+    expect(sorted).toEqual(["high", "Medium", "Low", "Asap", "Someday", ""]);
+    const multi = { ...priority, type: "multiselect" as const };
+    expect(
+      compareValues(sortValue("Low, High", multi), sortValue("Medium", multi)),
+    ).toBeGreaterThan(0);
   });
 });
