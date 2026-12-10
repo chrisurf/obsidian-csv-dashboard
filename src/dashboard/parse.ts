@@ -20,6 +20,8 @@ export const WIDGET_TYPES = [
   "chart",
   "list",
   "board",
+  "flow",
+  "search",
   "progress",
   "filter",
   "segment",

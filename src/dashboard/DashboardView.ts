@@ -29,7 +29,7 @@ import {
 } from "../data/segments";
 import { findViewByName } from "../data/tableViews";
 import type CsvDashboardPlugin from "../plugin";
-import { displayValue, FormatContext, splitList } from "../schema/format";
+import { displayValue, FormatContext, normalizeText, splitList } from "../schema/format";
 import { relationTargetPath } from "../schema/relations";
 import { CHOICE_COLORS, FieldSchema, fieldLabel, TableView, ViewMode } from "../schema/types";
 import { VIEW_TYPE_DASHBOARD } from "../settings/settings";
@@ -96,6 +96,9 @@ import {
 import { showAsNote } from "./switch";
 import { canMoveBetweenGroups, groupRecords, movedValue, RecordGroup } from "../data/groups";
 import { renderBoard } from "../ui/board";
+import { FlowEdge, layoutFlow, neighborhood } from "../data/flow";
+import { renderFlow } from "../ui/flow";
+import { findRecord, readFlowSettings, relationEdges, tableEdges } from "./flowWidget";
 import { changeValue } from "../ui/recordChange";
 import { SortKey } from "../data/sort";
 import { FoldedGroups } from "../ui/folded";
@@ -587,6 +590,9 @@ export class DashboardView extends TextFileView {
           break;
         case "board":
           await this.renderBoardWidget(card, w, title, src, opts);
+          break;
+        case "flow":
+          await this.renderFlowWidget(card, w, title, src, opts);
           break;
         case "progress":
           this.renderProgress(card, w, title, src, opts);
@@ -1253,6 +1259,82 @@ export class DashboardView extends TextFileView {
     });
     this.building?.register(destroy);
     card.toggleClass("can-move", movable);
+  }
+
+  /**
+   * `[!flow]`: the records as boxes in steps along a relation within the
+   * database (or the rows of a connections table), from `start` when set.
+   * Records the clickable filters leave out are faint (`unmatched: hide`:
+   * not shown).
+   */
+  private async renderFlowWidget(
+    card: HTMLElement,
+    w: WidgetBlock,
+    title: string,
+    src: Source,
+    opts: AggregateOptions,
+  ): Promise<void> {
+    const ctx = this.ctx();
+    const { db, file } = src;
+    const s = readFlowSettings(w.props);
+    const head = this.header(card, title, w.props.icon);
+    this.tableAction(head, src);
+
+    let edges: FlowEdge[];
+    let ids = filterRows(db, s.edges ? undefined : w.props.where, {
+      ...opts,
+      only: undefined,
+    }).map((r) => db.idOf(r));
+    if (s.edges) {
+      const table = await this.source(s.edges, file);
+      const rows = filterRows(table.db, w.props.where, await this.filterOptions(table));
+      edges = tableEdges(db, table.db, rows, s);
+    } else {
+      const key = findField(db, s.relation ?? "");
+      const target = key ? db.field(key)?.relation?.target : undefined;
+      const self = !!target && this.plugin.store.resolveRelation(file, target)?.path === file.path;
+      edges = relationEdges(db, s.relation ?? "", s.reverse, self);
+    }
+    if (s.start) {
+      const row = findRecord(db, s.start);
+      if (row < 0) throw new WidgetError(`No record “${s.start}” in ${src.name}`);
+      const around = neighborhood(edges, db.idOf(row), s.depth);
+      ids = ids.filter((id) => around.has(id));
+    }
+    const only = opts.only;
+    const passes = (id: string) => !only || only.has(db.rowById(id));
+    if (only && s.unmatched === "hide") ids = ids.filter(passes);
+
+    const colorKey = s.color ? findField(db, s.color) : null;
+    if (s.color && colorKey === null) throw new WidgetError(`Unknown field “${s.color}”`);
+    const colorField = colorKey ? db.field(colorKey) : undefined;
+    const showKey = s.show ? findField(db, s.show) : colorKey;
+    if (s.show && showKey === null) throw new WidgetError(`Unknown field “${s.show}”`);
+    const showField = showKey ? db.field(showKey) : undefined;
+    const titles = showField ? await this.relationTitles(showField, src) : null;
+
+    renderFlow(card, {
+      layout: layoutFlow(ids, edges),
+      start: s.start ? db.idOf(findRecord(db, s.start)) : undefined,
+      maxHeight: s.height,
+      box: (id) => {
+        const row = db.rowById(id);
+        const value = colorKey ? db.get(row, colorKey).trim() : "";
+        const color = colorField?.options?.find(
+          (o) => normalizeText(o.value) === normalizeText(value),
+        )?.color;
+        const sub = showKey
+          ? this.cellText(showKey, showField, row, db.get(row, showKey), titles, opts)
+          : "";
+        return {
+          label: db.title(row, ctx),
+          ...(sub ? { sub } : {}),
+          ...(color ? { color } : {}),
+          ...(passes(id) ? {} : { dimmed: true }),
+        };
+      },
+      open: (id, evt) => this.openDatabase(file, "card", evt, id),
+    });
   }
 
   /** A stable id of a widget, for its folded and expanded groups. */
