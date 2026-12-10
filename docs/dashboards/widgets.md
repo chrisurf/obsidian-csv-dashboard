@@ -22,13 +22,13 @@ The examples on this page use the databases of the [sample vault](https://github
 
 ## Writing a widget
 
-- **The type** is `metric`, `chart`, `list`, `progress`, `filter`, `segment` or `segments`. Upper and lower case don't matter. A `+` or `-` after the brackets (`> [!list]-`) is allowed and ignored.
+- **The type** is `metric`, `chart`, `list`, `board`, `flow`, `search`, `progress`, `filter`, `segment` or `segments`. Upper and lower case don't matter. A `+` or `-` after the brackets (`> [!list]-`) is allowed and ignored.
 - **The title** follows the brackets. Leave it out and the widget shows the database's name.
 - **Settings** are written as `name: value`, one per line. The dash in front is optional. Setting names don't care about upper and lower case.
 - **Settings you don't need** can be left out. Every setting has a sensible default.
 - **Unknown settings** are ignored.
 
-Every widget needs a **source**: a link to the CSV file it reads. Only `[!segments]` can do without one.
+Every widget needs a **source**: a link to the CSV file it reads. Only `[!segments]` can do without one, and `[!search]` can read several.
 
 | How you write it                       | Works                                           |
 | -------------------------------------- | ----------------------------------------------- |
@@ -222,17 +222,60 @@ Shows a few records, sorted, with the fields you choose. Each row shows the reco
 > - limit: 5
 ```
 
-| Setting | What it does                                                                                                                                                                    |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sort`  | The field to sort by, then `asc` (smallest or oldest first) or `desc` (largest or newest first). Default: `asc`. Empty values always go last. Without `sort`, the file's order. |
-| `limit` | How many records to show. Default: 5.                                                                                                                                           |
-| `show`  | The fields to show next to the title, separated by commas. `columns` works too. Default: the subtitle and the sort field.                                                       |
-| `where` | Which records to include.                                                                                                                                                       |
-| `icon`  | A Lucide icon next to the title.                                                                                                                                                |
+| Setting      | What it does                                                                                                                                                                                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sort`       | The field to sort by, then `asc` (smallest or oldest first) or `desc` (largest or newest first). Default: `asc`. Several fields, separated by commas, sort in steps (see [Sort by several fields](#sort-by-several-fields)). Without `sort`, the file's order. |
+| `limit`      | How many records to show. Default: 5. In a grouped list: per group, default 10.                                                                                                                                                                                |
+| `show`       | The fields to show next to the title, separated by commas. `columns` works too. Default: the subtitle and the sort fields.                                                                                                                                     |
+| `group`      | A field to show the records in groups by, one heading per value (see [Groups](#groups)).                                                                                                                                                                       |
+| `group-sort` | For groups of linked records: a field of the linked record the groups follow, such as `Nr`.                                                                                                                                                                    |
+| `empty`      | `hide` leaves out the group of records without a value.                                                                                                                                                                                                        |
+| `where`      | Which records to include.                                                                                                                                                                                                                                      |
+| `icon`       | A Lucide icon next to the title.                                                                                                                                                                                                                               |
 
 - Values are shown in their format — _€650.00_, _12 Dec 2026_ — and relation fields show the linked record's name.
 - When more records match than fit, the line under the list says how many, such as _5 of 6 collaborations_.
 - When nothing matches, the list says _No records_.
+
+### Sort by several fields
+
+Lists often have an order in two steps: chapter, then lesson; priority, then due date. Write the fields one after the other, separated by commas, each with its own direction:
+
+```markdown
+> [!list] Course plan
+>
+> - source: [[Lessons.csv]]
+> - sort: Chapter asc, Nr asc
+```
+
+- Records are sorted by the first field; where it is the same, by the next one.
+- **Empty values go last** in every step, in both directions.
+- **Choices** sort in the order of their options, not alphabetically: _High, Medium, Low_, chapters in course order.
+- **Linked records** sort by the linked record's name, **lookups** by their value — `sort: Requires chapter` sorts by the chapter of the lesson a lesson requires.
+- One field, `sort: Post date desc`, works as before.
+
+### Groups
+
+With `group:` a list shows a heading for each value of a field, with the number of records, and the records under it in the list's order:
+
+```markdown
+> [!list] Course plan
+>
+> - source: [[Lessons.csv]]
+> - group: Chapter
+> - sort: Nr
+> - show: Status
+```
+
+- **Choices** are grouped in the order of their options; **linked records** by name, or by a field of the linked record with `group-sort: Nr`; **everything else** by value — numbers and dates as such, text alphabetically.
+- A record with **several values** — a multiple choice, several linked records — is in each of its groups.
+- **A new value** in the data is a new group. You never add one by hand.
+- Records **without a value** are in a group _None_ at the end; `empty: hide` leaves it out.
+- `limit` counts **per group** (default 10). A group with more shows _+ 4 more_; click it to see them all.
+- **Fold a group** by clicking its heading. Folded groups stay folded when you open the dashboard again (on this device).
+- [Clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) narrow every group.
+
+![The Course plan of the Cooking Class: the lessons under the headings Basics, Doughs, Sauces and Dinner party, each with its number and status](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-groups-board.png)
 
 More lists for Mia's Kitchen:
 
@@ -266,6 +309,129 @@ More lists for Mia's Kitchen:
 > - sort: Price desc
 > - show: Price, Delivery days
 ```
+
+## board — groups side by side
+
+Shows the same groups as a [grouped list](#groups), but as columns next to each other, each record a small card with its title and the fields of `show`. Click a card to open the record.
+
+```markdown
+> [!board] Progress
+>
+> - source: [[Lessons.csv]]
+> - group: Status
+> - sort: Chapter, Nr
+> - show: Chapter, Minutes
+```
+
+| Setting      | What it does                                                                |
+| ------------ | --------------------------------------------------------------------------- |
+| `group`      | The field whose values make the columns. Needed.                            |
+| `sort`       | The order of the cards in each column (one or more fields).                 |
+| `show`       | The fields on each card, separated by commas.                               |
+| `limit`      | Cards per column before _+ 4 more_. Default: 20.                            |
+| `group-sort` | For columns of linked records: a field of the linked record they follow.    |
+| `empty`      | `hide` leaves out the column of records without a value.                    |
+| `move`       | `off` keeps cards where they are. By default you can drag them (see below). |
+
+- **Drag a card to another column** to change its value: drag _Fresh pasta_ from _Next_ to _In progress_ and its _Status_ is _In progress_. With several values (a multiple choice) the old column's value is swapped for the new one. A notice offers **Undo**. On a touch screen, hold a card for a moment before you drag it.
+- Lookups can't be dragged — their value belongs to the linked record.
+- Columns fold to their heading with a click, like groups.
+- On a narrow pane or a phone, the board **scrolls sideways**; each column keeps a readable width.
+- The [table](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table.md#show-the-table-as-a-board) can show a database as a board too.
+
+## flow — the way along dependencies
+
+When records depend on each other — lessons that require other lessons, steps of a project, a recipe and its preparations — the flow shows the whole way: what comes first, what comes next, where you are. Records are boxes in steps from left to right, with arrows from each record to the ones that need it.
+
+```markdown
+> [!flow] Learning path
+>
+> - source: [[Lessons.csv]]
+> - relation: Requires
+> - color: Chapter
+> - show: Status
+```
+
+| Setting     | What it does                                                                                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `relation`  | A [relation within the database](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#link-records-of-the-same-database) that says what a record requires. |
+| `start`     | A record to start from, by name or ID: only what it requires and what requires it are shown.                                                                                                |
+| `depth`     | With `start`: how many steps before and after it. Without it, the whole way.                                                                                                                |
+| `color`     | A choice field whose colors the boxes take, such as `Chapter`.                                                                                                                              |
+| `show`      | A field shown as a second line in each box. Default: the `color` field.                                                                                                                     |
+| `reverse`   | `yes` when the field names what comes **after** a record (_Leads to_) instead of before it.                                                                                                 |
+| `unmatched` | What [clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) do with boxes that don't match: `dim` (default) or `hide`.      |
+| `edges`     | A table of connections instead of a relation (see below).                                                                                                                                   |
+| `height`    | The highest the drawing may be, in pixels. Default: 420.                                                                                                                                    |
+
+- **Records that require nothing** are in the first step. Every other record is one step after the **latest** of the records it requires — _Lasagne_ comes after _Fresh pasta_, _Tomato sauce_ and _Béchamel_, behind whichever is furthest along.
+- **Cycles** — two records that require each other — are found and marked in red with ⟳. Nothing loops.
+- **Move** the drawing by dragging it. **Zoom** with the buttons in the corner, with **Ctrl/Cmd + wheel** or with two fingers; the third button fits it again.
+- **Click a box** to open its record.
+
+![Two flows of the Cooking Class: the whole learning path in four steps, colored by chapter, and the lessons before the lasagne, which is outlined](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-flow.png)
+
+A start shows only the way around one record:
+
+```markdown
+> [!flow] Before and after the lasagne
+>
+> - source: [[Lessons.csv]]
+> - relation: Requires
+> - start: Lasagne
+> - depth: 2
+```
+
+### A table of connections
+
+Instead of a relation, a flow can read a separate table with one row per arrow — say _Links.csv_ with the columns _From_, _Kind_ and _To_. `where` picks the rows:
+
+```markdown
+> [!flow] What builds on what
+>
+> - source: [[Lessons.csv]]
+> - edges: [[Links.csv]]
+> - from: From
+> - to: To
+> - where: Kind = requires
+```
+
+- `from` and `to` name the columns; they default to _From_ and _To_. Their cells hold the IDs (a relation) or the names of records of `source`.
+- The arrow goes from `from` to `to`. With rows like _Lasagne requires Fresh pasta_, add `reverse: yes`.
+
+The card of a record shows the same flow, two steps around it — see [Card view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md#flow).
+
+## search — find records on the dashboard
+
+A search field: type a word and the matching records appear under it, with the word marked where it was found. Use a dashboard as a reference — find the lesson about crème fraîche without scrolling through lists.
+
+```markdown
+> [!search] Find a lesson
+>
+> - source: [[Lessons.csv]]
+> - show: Chapter
+> - filter: on
+```
+
+| Setting  | What it does                                                                                              |
+| -------- | --------------------------------------------------------------------------------------------------------- |
+| `source` | One database, or several separated by commas: `source: [[Lessons.csv]], [[Recipes.csv]]`.                 |
+| `fields` | Only these fields are searched, separated by commas. Default: every field shown in the card or the table. |
+| `show`   | Fields shown next to each hit.                                                                            |
+| `limit`  | How many hits to show. Default: 10.                                                                       |
+| `filter` | `on` makes the search a filter for the whole dashboard (see below).                                       |
+
+- **Every word must occur**, each in any field: `pasta sauce` finds a lesson with _pasta_ in its title and _sauce_ in its notes.
+- **"Words in quotes"** must occur exactly like that: `"tomato sauce"`.
+- **Upper and lower case and accents don't matter**: `creme` finds _Crème brûlée_.
+- Long text, every choice of a multiple choice, the **names of linked records** and **lookups** are searched too.
+- Each hit shows its title and where the words were found, such as _Notes: … a spoon of **crème** fraîche …_. Click it to open the card.
+- Hits appear as you type. **Escape** empties the field.
+- The search stays while the dashboard is open.
+
+![Searching the Cooking Class for creme: Crème brûlée with the word marked in its title, and Pesto by hand, found in its notes; the numbers below follow the search](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-search.png)
+
+With **`filter: on`** the search narrows the whole dashboard, like a [clickable filter](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md): every list, number, chart, board and flow on the same database shows only the records the search finds. It shows in the filter bar as _Search: “creme”_, works together with the other filters (both must match), and **Clear all** empties the field.
 
 ## progress — a value against a goal
 

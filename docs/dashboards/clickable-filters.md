@@ -88,6 +88,10 @@ A chart doesn't filter itself by its own field. The donut grouped by _Status_ ke
 - **Database tiles** keep showing the number of all records (or of their segment).
 - **Which segment opens** stays the same: a widget with [`segment:`](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#open-a-segment) opens its segment with the segment's own filter, whatever you clicked. Clickable filters only change what the dashboard shows, not the database you open from it.
 
+## Search as a filter
+
+A [search field](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#search--find-records-on-the-dashboard) with `filter: on` works like a clickable filter: as you type, every widget on its databases shows only the records it finds. The filter bar shows it as _Search: “creme”_; its **×** and **Clear all** empty the field. A search and clicked filters work together — a record has to match both.
+
 ## How long a filter lasts
 
 A filter is only a way of looking at the dashboard. It stays while you work — when you edit a record and the dashboard updates, the filter is kept. Close the dashboard or open another note in its tab, and the next time it starts without filters — or with the `default` values of its [filter buttons](#filter-buttons). **Clear all** removes the defaults too, until you open the dashboard again.

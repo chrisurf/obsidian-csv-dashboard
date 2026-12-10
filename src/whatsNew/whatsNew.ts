@@ -24,7 +24,29 @@ export const BUY_ME_A_COFFEE_IMAGE_URL =
 export const GUIDE_URL = `${GUIDE}/README.md`;
 
 /** Markdown shown in the modal: the newest changes first, then the basics. */
-export const WHATS_NEW = `## ↩️ Undo any change
+export const WHATS_NEW = `## 🗂️ Boards, groups and the way through
+
+- 📋 **Grouped lists** — \`group: Chapter\` puts a heading over each chapter with its lessons below. A new value is a new group by itself; fold the ones you don't need.
+- 🧱 **Boards** — \`[!board]\` shows the groups as columns of cards. Drag a card to another column to change its status. The table can show a database as a board too, and a segment remembers it.
+- 🧭 **Flow** — \`[!flow]\` draws records that depend on each other as boxes from left to right: what comes first, what comes next. A lesson's card shows the lessons around it.
+
+[Board](${GUIDE}/dashboards/widgets.md#board--groups-side-by-side) · [Flow](${GUIDE}/dashboards/widgets.md#flow--the-way-along-dependencies)
+
+## 🔎 Search on a dashboard
+
+\`[!search]\` finds records as you type — in every field, linked names and lookups too, with the words marked where they were found. \`creme\` finds _Crème brûlée_. With \`filter: on\` the whole dashboard follows.
+
+[Search](${GUIDE}/dashboards/widgets.md#search--find-records-on-the-dashboard)
+
+## 🔗 Lists that link to themselves, sorted in steps
+
+- 🔁 **A relation to the same database** — a lesson requires another lesson, a task waits for another task. The card shows both directions, under a name you choose, such as _Needed for_.
+- ↕️ **Sort by several fields** — chapter, then number: Shift-click a second column, or use the new sort button. Segments keep it, and lists read \`sort: Chapter, Nr\`. Choices sort in the order of their options.
+- 🩹 **Fixed:** a click on a linked record's chip opens it again, in the card, the table and the form.
+
+[Link records of the same database](${GUIDE}/fields/relations.md#link-records-of-the-same-database) · [Sort by several fields](${GUIDE}/views/table.md#sort-by-several-fields)
+
+## ↩️ Undo any change
 
 A status picked by mistake while scrolling, a wrong date, a deleted record — take it back with one tap.
 

@@ -340,6 +340,46 @@ describe("User Guide screenshots", () => {
     await pause(500);
   });
 
+  // The Cooking Class (0.5): a relation within one database, the table as a
+  // board, and the dashboard's grouped list, board, flow and search.
+  it("cooking class", async () => {
+    if (mobile) return;
+    await open("Lessons.csv", "card", "5", "Cooking Class");
+    await obsidian(
+      `document.querySelector(".workspace-leaf.mod-active .csvd-card-flow")?.scrollIntoView({ block: "center" }); return true;`,
+    );
+    await pause(600);
+    await shot("card-flow");
+    await open("Lessons.csv", "table", undefined, "Cooking Class");
+    await obsidian(`plugin.activeDatabaseView().selectView("vboard"); return true;`);
+    await pause(700);
+    await shot("table-board");
+    await obsidian(
+      `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+      "Cooking Class/Dashboard.md",
+    );
+    await browser.$(".csvd-dashboard .csvd-widget-flow").waitForExist();
+    await pause(1000);
+    await obsidian(
+      `document.querySelector(".csvd-widget-list.csvd-widget")?.scrollIntoView({ block: "start" }); return true;`,
+    );
+    await pause(500);
+    await shot("dashboard-groups-board");
+    await obsidian(
+      `document.querySelector(".csvd-widget-flow")?.scrollIntoView({ block: "start" }); return true;`,
+    );
+    await pause(500);
+    await shot("dashboard-flow");
+    await obsidian(`document.querySelector(".csvd-dashboard-view").scrollTop = 0; return true;`);
+    const input = browser.$(".csvd-dashboard .csvd-search-input");
+    await input.click();
+    await browser.keys("creme".split(""));
+    await pause(1200);
+    await shot("dashboard-search");
+    await browser.keys("Escape");
+    await pause(500);
+  });
+
   // Sources of the README hero image (python3 scripts/hero.py): an everyday
   // list — the Home Library — rather than the business example.
   it("hero image sources", async () => {

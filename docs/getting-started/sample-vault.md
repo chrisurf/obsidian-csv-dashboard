@@ -33,6 +33,14 @@ The links work both ways. Open a brand and its card lists all of its collaborati
 
 The sample CSV files don't contain any configuration yet. CSV Dashboard works out the field types and the links by itself when you open them; see [Automatic detection](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/automatic-detection.md).
 
+### Cooking Class: one list that links to itself
+
+Next to Mia's Kitchen, the folder **Cooking Class** holds a home cooking course: thirteen lessons in four chapters, in one file, `Lessons.csv`. Some lessons need others first — _Fresh pasta_ requires _Bread dough_, _Lasagne_ requires _Fresh pasta_, _Tomato sauce_ and _Béchamel_. That's a [relation within the same database](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#link-records-of-the-same-database).
+
+- A lesson's card shows what it requires, what it is _Needed for_, and a small **Flow** of the lessons around it.
+- The segment _Course order_ sorts the table by chapter, then by number; _Progress board_ shows the lessons as a [board](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table.md#show-the-table-as-a-board) by status.
+- Its **Dashboard.md** has a [search field](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#search--find-records-on-the-dashboard), the course plan grouped by chapter, a progress board you can drag cards on, and the [learning path](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#flow--the-way-along-dependencies) as a flow.
+
 ## Get it
 
 The vault is part of the repository, in [`test/vaults/sample`](https://github.com/chrisurf/obsidian-csv-dashboard/tree/main/test/vaults/sample).
