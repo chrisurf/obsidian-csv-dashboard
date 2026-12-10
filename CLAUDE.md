@@ -124,6 +124,10 @@ glue** (views, modals, settings, the store).
 - `linkFromCard.ts` — the card's "Records linking here": **link** icon
   (search and link an existing record, asks before replacing a single link)
   and **×** (unlink), saved in the other database's file.
+- `links.ts` — the view's link handlers (capture phase on the whole view):
+  internal links in rendered Markdown open like in a note (Ctrl/Cmd: new
+  tab, hover preview); every other `<a>` (relation chips, input actions,
+  external links) keeps its own click. Never stop an event it doesn't handle.
 - `context.ts` — `ViewContext` shared by the renderers (db, file, format
   context, related lookups); `standaloneContext.ts` for forms outside a view.
 - `FilterPopover.ts` / `FilterBar.ts` — the column filter of the table and the
@@ -390,8 +394,11 @@ use-case-led entry that links into the guide.
 - Unit tests live in `tests/`, named `*.unit.test.ts`; `describe` blocks
   include **"Unit"** so `npm run test:unit` finds them.
 - Obsidian is mocked in `tests/mocks/obsidian.ts`; extend it when a test needs
-  a new API surface. There is no DOM in Jest — favour tests on the pure
-  modules over view tests.
+  a new API surface. Jest runs in Node — favour tests on the pure modules
+  over view tests. A test that needs a DOM starts with the
+  `@jest-environment jsdom` docblock and imports `tests/mocks/dom.ts`
+  (Obsidian's `createEl`, `addClass` … on `HTMLElement`), e.g.
+  `tests/links.unit.test.ts`.
 - End-to-end specs live in `test/specs/` and run against
   `test/vaults/sample` (made-up data).
 - **The sample vault is the product's showcase.** `test/vaults/sample/Mia's Kitchen`

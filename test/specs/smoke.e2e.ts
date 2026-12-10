@@ -1096,6 +1096,25 @@ describe("CSV Dashboard smoke test", () => {
     expect(await obsidian(`return app.workspace.getActiveFile()?.path ?? "";`)).toBe("Welcome.md");
   });
 
+  it("opens the linked record from a relation chip", async () => {
+    // The brand chip of a collaboration opens the brand as a card — in the
+    // card and in the table (regression: 0.4.0's link handler swallowed it).
+    for (const mode of ["card", "table"]) {
+      await open("Collaborations.csv", mode, "101");
+      const chip = browser.$(`${DB} .csvd-chip-link:not(.is-unresolved)`);
+      await chip.waitForExist({ timeout: 5000 });
+      await expect(chip).toHaveText("Bloom Oat Drinks");
+      await chip.click();
+      await browser.pause(600);
+      expect(await obsidian(`return app.workspace.getActiveFile()?.path ?? "";`)).toBe(
+        `${FOLDER}/Brands.csv`,
+      );
+      await expect(browser.$(`${DB}[data-mode="card"] .csvd-card-title`)).toHaveText(
+        "Bloom Oat Drinks",
+      );
+    }
+  });
+
   it("deletes a record from the card and undoes it", async () => {
     // The file as saved: save the open view first, then read the CSV.
     const text = (): Promise<string> =>

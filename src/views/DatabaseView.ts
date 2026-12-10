@@ -20,6 +20,7 @@ import {
   ViewStateResult,
   WorkspaceLeaf,
 } from "obsidian";
+import { linkHandlers } from "./links";
 import { Database } from "../data/database";
 import {
   cleanFilter,
@@ -217,53 +218,25 @@ export class DatabaseView extends TextFileView {
     await super.onOpen();
   }
 
-  /**
-   * Links in rendered Markdown (text fields, long text) work like in a note:
-   * a click opens an internal link (Ctrl/Cmd: in a new tab), hovering shows
-   * the page preview. A click on any link never starts editing a cell.
-   */
+  /** Internal links in rendered Markdown work like in a note (see `links.ts`). */
   private registerLinks(): void {
-    const linkOf = (evt: Event) => {
-      const a = (evt.target as HTMLElement | null)?.closest?.("a");
-      return a && this.contentEl.contains(a) ? a : null;
-    };
-    const internal = (a: HTMLAnchorElement) =>
-      a.hasClass("internal-link") ? (a.getAttribute("data-href") ?? a.getAttribute("href")) : null;
-    this.registerDomEvent(
-      this.contentEl,
-      "click",
-      (evt) => {
-        const a = linkOf(evt);
-        if (!a) return;
-        evt.stopPropagation();
-        const href = internal(a);
-        if (!href) return; // External links open in the browser as usual.
-        evt.preventDefault();
-        void this.app.workspace.openLinkText(href, this.file?.path ?? "", Keymap.isModEvent(evt));
-      },
-      { capture: true },
-    );
-    this.registerDomEvent(
-      this.contentEl,
-      "dblclick",
-      (evt) => {
-        if (linkOf(evt)) evt.stopPropagation();
-      },
-      { capture: true },
-    );
-    this.registerDomEvent(this.contentEl, "mouseover", (evt) => {
-      const a = linkOf(evt);
-      const href = a ? internal(a) : null;
-      if (!a || !href) return;
-      this.app.workspace.trigger("hover-link", {
-        event: evt,
-        source: VIEW_TYPE_DATABASE,
-        hoverParent: this,
-        targetEl: a,
-        linktext: href,
-        sourcePath: this.file?.path ?? "",
-      });
+    const sourcePath = () => this.file?.path ?? "";
+    const links = linkHandlers(this.contentEl, {
+      open: (href, evt) =>
+        void this.app.workspace.openLinkText(href, sourcePath(), Keymap.isModEvent(evt)),
+      hover: (href, a, evt) =>
+        this.app.workspace.trigger("hover-link", {
+          event: evt,
+          source: VIEW_TYPE_DATABASE,
+          hoverParent: this,
+          targetEl: a,
+          linktext: href,
+          sourcePath: sourcePath(),
+        }),
     });
+    this.registerDomEvent(this.contentEl, "click", links.click, { capture: true });
+    this.registerDomEvent(this.contentEl, "dblclick", links.dblclick, { capture: true });
+    this.registerDomEvent(this.contentEl, "mouseover", links.mouseover);
   }
 
   /** Closing the tab or opening another file: save a valid draft first, when that's the setting. */
