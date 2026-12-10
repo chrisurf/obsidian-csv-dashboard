@@ -98,6 +98,7 @@ describe("Unit: duplicating a segment", () => {
   const schema = (): DatabaseSchema => ({
     version: 1,
     fields: [],
+    layout: { sections: [] },
     views: [
       {
         id: "v1",

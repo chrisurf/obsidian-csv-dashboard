@@ -44,6 +44,7 @@ import {
   goalNumber,
   Group,
   groupBy,
+  recordSortKey,
   topRecords,
   WidgetError,
 } from "./aggregate";
@@ -93,6 +94,11 @@ import {
   showDescription,
 } from "./segmentWidget";
 import { showAsNote } from "./switch";
+import { canMoveBetweenGroups, groupRecords, movedValue, RecordGroup } from "../data/groups";
+import { renderBoard } from "../ui/board";
+import { changeValue } from "../ui/recordChange";
+import { SortKey } from "../data/sort";
+import { FoldedGroups } from "../ui/folded";
 
 const PALETTE = CHOICE_COLORS.filter((c) => c !== "gray");
 
@@ -161,6 +167,8 @@ const FILTER_TYPES = new Set(["select", "multiselect", "boolean", "relation"]);
 export class DashboardView extends TextFileView {
   private renderId = 0;
   private renderChild: Component | null = null;
+  /** The component of the render in progress (owns what its widgets set up). */
+  private building: Component | null = null;
   private unsubscribe: (() => void) | null = null;
   /** Databases loaded during one render, by path. */
   private loading = new Map<string, Promise<Database>>();
@@ -172,6 +180,8 @@ export class DashboardView extends TextFileView {
   private defaultsApplied = false;
   /** Filter widgets showing all their values ("More"), by widget id. */
   private expanded = new Set<string>();
+  /** Folded groups of grouped lists and boards, kept per vault. */
+  private folded: FoldedGroups | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -228,6 +238,7 @@ export class DashboardView extends TextFileView {
 
   setViewData(data: string, clear: boolean): void {
     if (clear) this.clear();
+    if (this.file) this.folded = new FoldedGroups(this.app, this.file.path);
     this.data = data;
     void this.render();
   }
@@ -286,6 +297,7 @@ export class DashboardView extends TextFileView {
     this.widgetSources = new Set();
     const child = new Component();
     this.addChild(child);
+    this.building = child;
     const root = createDiv({ cls: "csvd-dashboard" });
     const filterBar = root.createDiv({ cls: "csvd-filter-bar" });
 
@@ -572,6 +584,9 @@ export class DashboardView extends TextFileView {
           break;
         case "list":
           await this.renderList(card, w, title, src, opts);
+          break;
+        case "board":
+          await this.renderBoardWidget(card, w, title, src, opts);
           break;
         case "progress":
           this.renderProgress(card, w, title, src, opts);
@@ -1077,29 +1092,226 @@ export class DashboardView extends TextFileView {
     opts: AggregateOptions,
   ): Promise<void> {
     const ctx = this.ctx();
-    const { db, file } = src;
+    const { db } = src;
+    const grouped = !!w.props.group?.trim();
+    // A grouped list shows up to 10 records per group, a plain one 5.
+    const limit = Number(w.props.limit) || (grouped ? 10 : 5);
     const res = topRecords(db, {
       ...opts,
       sort: w.props.sort,
-      limit: Number(w.props.limit) || 5,
+      limit: grouped ? Infinity : limit,
       show: w.props.show ?? w.props.columns,
       where: w.props.where,
     });
     const head = this.header(card, title, w.props.icon);
     this.tableAction(head, src);
-    const filtering = filterEnabled(w.props.filter);
 
     if (res.rows.length === 0) {
       card.createDiv({ cls: "csvd-widget-caption", text: "No records" });
       return;
     }
-    const columns = res.columns.map((key) => ({ key, field: db.field(key) }));
+    const item = await this.listItems(w, src, res.columns, opts);
+
+    if (grouped) {
+      const groups = await this.groupsOf(w, src, res.rows, opts);
+      const id = this.widgetId(w, src, title);
+      const wrap = card.createDiv({ cls: "csvd-list-groups" });
+      for (const g of groups) {
+        const gid = `${id}\n${g.key}`;
+        const folded = this.folded?.has(gid) ?? false;
+        const section = wrap.createDiv({ cls: "csvd-list-group" });
+        section.toggleClass("is-collapsed", folded);
+        if (g.color) section.dataset.color = g.color;
+        const toggle = section.createEl("button", {
+          cls: "csvd-list-group-head",
+          attr: { type: "button", "aria-expanded": String(!folded) },
+        });
+        setIcon(
+          toggle.createSpan({ cls: "csvd-list-group-chevron" }),
+          folded ? "chevron-right" : "chevron-down",
+        );
+        toggle.createSpan({ cls: "csvd-list-group-dot" });
+        toggle.createSpan({ cls: "csvd-list-group-title", text: g.label });
+        toggle.createSpan({ cls: "csvd-count", text: String(g.rows.length) });
+        toggle.addEventListener("click", () => {
+          this.folded?.toggle(gid);
+          void this.render();
+        });
+        if (folded) continue;
+        const list = section.createDiv({ cls: "csvd-list" });
+        const all = this.expanded.has(gid);
+        const shown = all ? g.rows : g.rows.slice(0, limit);
+        for (const row of shown) item(list, row);
+        if (shown.length < g.rows.length) {
+          const more = section.createEl("button", {
+            cls: "csvd-list-more",
+            text: `+ ${g.rows.length - shown.length} more`,
+            attr: { type: "button" },
+          });
+          more.addEventListener("click", () => {
+            this.expanded.add(gid);
+            void this.render();
+          });
+        }
+      }
+      return;
+    }
+
+    const list = card.createDiv({ cls: "csvd-list" });
+    for (const row of res.rows) item(list, row);
+    if (res.matched > res.rows.length) {
+      card.createDiv({
+        cls: "csvd-widget-caption",
+        text: `${res.rows.length} of ${new Intl.NumberFormat(ctx.locale).format(res.matched)} ${src.name.toLowerCase()}`,
+      });
+    }
+  }
+
+  /**
+   * `[!board]`: the groups of a field as columns of cards (title and the
+   * `show` fields). Dragging a card to another column changes the field,
+   * unless `move: off` or the field can't change that way (a lookup).
+   */
+  private async renderBoardWidget(
+    card: HTMLElement,
+    w: WidgetBlock,
+    title: string,
+    src: Source,
+    opts: AggregateOptions,
+  ): Promise<void> {
+    const ctx = this.ctx();
+    const { db, file } = src;
+    const res = topRecords(db, {
+      ...opts,
+      sort: w.props.sort,
+      limit: Infinity,
+      show: w.props.show ?? w.props.columns,
+      where: w.props.where,
+    });
+    const head = this.header(card, title, w.props.icon);
+    this.tableAction(head, src);
+    const groups = await this.groupsOf(w, src, res.rows, opts);
+    const key = findField(db, w.props.group ?? "") ?? "";
+    const field = db.field(key);
+    const id = this.widgetId(w, src, title);
+    const columns = res.columns.filter((k) => k !== key);
+    const relations = new Map<string, Map<string, string> | null>();
+    for (const k of columns) {
+      const f = db.field(k);
+      if (f) relations.set(k, await this.relationTitles(f, src));
+    }
+    const movable =
+      !!field &&
+      canMoveBetweenGroups(field) &&
+      !/^(off|no|false)$/i.test(w.props.move?.trim() ?? "");
+    const limit = Number(w.props.limit) || 20;
+    const destroy = renderBoard(card, {
+      groups,
+      limit,
+      expanded: (g) => this.expanded.has(`${id}\n${g}`),
+      onMore: (g) => {
+        this.expanded.add(`${id}\n${g}`);
+        void this.render();
+      },
+      collapsed: (g) => this.folded?.has(`${id}\n${g}`) ?? false,
+      onToggle: (g) => {
+        this.folded?.toggle(`${id}\n${g}`);
+        void this.render();
+      },
+      name: (row) => db.title(row, ctx),
+      card: (row, el) => {
+        el.createDiv({ cls: "csvd-board-card-title", text: db.title(row, ctx) });
+        for (const k of columns) {
+          const f = db.field(k);
+          const text = this.cellText(k, f, row, db.get(row, k), relations.get(k), opts);
+          if (text)
+            el.createDiv({
+              cls: "csvd-board-card-field",
+              text,
+              attr: { title: f ? fieldLabel(f) : k },
+            });
+        }
+      },
+      open: (row, evt) => this.openDatabase(file, "card", evt, db.idOf(row)),
+      move:
+        movable && field
+          ? (row, from, to) => {
+              const value = movedValue(field, db.get(row, key), from, to);
+              if (value === null) return;
+              const target = groups.find((g) => g.key === to)?.label ?? to;
+              void changeValue(
+                this.plugin,
+                file,
+                db,
+                row,
+                key,
+                value,
+                `“${db.title(row, ctx)}” moved to ${target}`,
+              ).then(() => this.render());
+            }
+          : undefined,
+    });
+    this.building?.register(destroy);
+    card.toggleClass("can-move", movable);
+  }
+
+  /** A stable id of a widget, for its folded and expanded groups. */
+  private widgetId(w: WidgetBlock, src: Source, title: string): string {
+    return `${w.type}\n${src.file.path}\n${title}\n${w.props.group ?? ""}`;
+  }
+
+  /**
+   * The groups of a grouped list or a board (`group:`), with `group-sort:`
+   * ordering groups of linked records by a field of the linked record and
+   * `empty: hide` leaving out records without a value.
+   */
+  private async groupsOf(
+    w: WidgetBlock,
+    src: Source,
+    rows: number[],
+    opts: AggregateOptions,
+  ): Promise<RecordGroup[]> {
+    const name = w.props.group ?? "";
+    if (!name.trim()) throw new WidgetError("Add “group: Field”");
+    const key = findField(src.db, name);
+    if (key === null) throw new WidgetError(`Unknown field “${name.trim()}”`);
+    let order: ((id: string) => SortKey) | undefined;
+    const by = w.props["group-sort"]?.trim();
+    const own = src.db.field(key);
+    const relation = own?.type === "lookup" ? undefined : own;
+    if (by && relation?.type === "relation" && relation.relation?.target) {
+      const target = await this.source(relation.relation.target, src.file);
+      const sortKey = findField(target.db, by);
+      if (sortKey === null) throw new WidgetError(`Unknown field “${by}” in ${target.name}`);
+      const targetOpts = await this.filterOptions(target);
+      order = (id) => {
+        const r = target.db.rowById(id);
+        return r < 0 ? "" : recordSortKey(target.db, r, sortKey, targetOpts);
+      };
+    }
+    return groupRecords(src.db, rows, key, {
+      ...opts,
+      ctx: this.ctx(),
+      order,
+      hideEmpty: /^(hide|no|off|false)$/i.test(w.props.empty?.trim() ?? ""),
+    }).groups;
+  }
+
+  /** Renders one record of a list: its title and the `show` columns (choices as filter chips). */
+  private async listItems(
+    w: WidgetBlock,
+    src: Source,
+    columnKeys: string[],
+    opts: AggregateOptions,
+  ): Promise<(list: HTMLElement, row: number) => void> {
+    const ctx = this.ctx();
+    const { db, file } = src;
+    const filtering = filterEnabled(w.props.filter);
+    const columns = columnKeys.map((key) => ({ key, field: db.field(key) }));
     const relations = new Map<string, Map<string, string> | null>();
     for (const c of columns)
       if (c.field) relations.set(c.key, await this.relationTitles(c.field, src));
-
-    const list = card.createDiv({ cls: "csvd-list" });
-    for (const row of res.rows) {
+    return (list, row) => {
       const item = list.createDiv({ cls: "csvd-list-item" });
       const name = db.title(row, ctx);
       clickable(item, `Open ${name}`, (evt) => this.openDatabase(file, "card", evt, db.idOf(row)));
@@ -1112,16 +1324,7 @@ export class DashboardView extends TextFileView {
           this.listFilterValues(cells, src, c.field, raw, titles);
           continue;
         }
-        const lookup = c.field?.type === "lookup" ? opts.lookups?.(c.field, row) : null;
-        const text = lookup
-          ? lookup.values.map((v) => displayValue(v, lookup.field, ctx) || v).join(", ")
-          : titles
-            ? splitList(raw)
-                .map((v) => titles.get(v) ?? v)
-                .join(", ")
-            : c.field
-              ? displayValue(raw, c.field, ctx)
-              : raw;
+        const text = this.cellText(c.key, c.field, row, raw, titles, opts);
         if (!text) continue;
         cells.createSpan({
           cls: "csvd-list-cell",
@@ -1129,13 +1332,26 @@ export class DashboardView extends TextFileView {
           attr: { title: c.field ? fieldLabel(c.field) : c.key },
         });
       }
-    }
-    if (res.matched > res.rows.length) {
-      card.createDiv({
-        cls: "csvd-widget-caption",
-        text: `${res.rows.length} of ${new Intl.NumberFormat(ctx.locale).format(res.matched)} ${src.name.toLowerCase()}`,
-      });
-    }
+    };
+  }
+
+  /** A field of a record as text: lookups' values, linked records' names, formatted values. */
+  private cellText(
+    key: string,
+    field: FieldSchema | undefined,
+    row: number,
+    raw: string,
+    titles: Map<string, string> | null | undefined,
+    opts: AggregateOptions,
+  ): string {
+    const ctx = this.ctx();
+    const lookup = field?.type === "lookup" ? opts.lookups?.(field, row) : null;
+    if (lookup) return lookup.values.map((v) => displayValue(v, lookup.field, ctx) || v).join(", ");
+    if (titles)
+      return splitList(raw)
+        .map((v) => titles.get(v) ?? v)
+        .join(", ");
+    return field ? displayValue(raw, field, ctx) : raw;
   }
 
   /** "Open Orders as table", or "Open “Open orders” as table" with a view. */

@@ -32,6 +32,8 @@ export interface TableViewState {
   filter: RecordFilter | null;
   /** Sort levels, first one first; empty when unsorted. */
   sort: SortLevel[];
+  /** The field the table is shown as a board by; null for rows. */
+  board: string | null;
 }
 
 /** Name of the built-in view. */
@@ -204,6 +206,7 @@ export function viewState(schema: DatabaseSchema, view: TableView | null): Table
       columns: defaultColumns(schema),
       filter: schema.filter ? cleanFilter(cloneFilter(schema.filter), keys) : null,
       sort: [],
+      board: null,
     };
   }
   const columns = cleanColumns(schema, view.columns);
@@ -211,6 +214,7 @@ export function viewState(schema: DatabaseSchema, view: TableView | null): Table
     columns: columns.length ? columns : defaultColumns(schema),
     filter: view.filter ? cleanFilter(cloneFilter(view.filter), keys) : null,
     sort: viewSortLevels(view.sort, view.thenBy).filter((l) => keys.includes(l.key)),
+    board: view.board && keys.includes(view.board) ? view.board : null,
   };
 }
 
@@ -234,7 +238,8 @@ export function isModified(
   const keys = fieldKeys(schema);
   return (
     !sameFilter(cleanFilter(state.filter, keys), saved.filter) ||
-    !sameSortLevels(state.sort, saved.sort)
+    !sameSortLevels(state.sort, saved.sort) ||
+    (state.board ?? null) !== saved.board
   );
 }
 
@@ -250,6 +255,7 @@ export function captureView(
   if (filter) view.filter = cloneFilter(filter);
   const levels = state.sort.filter((l) => schema.fields.some((f) => f.key === l.key));
   setViewSort(view, levels);
+  if (state.board && schema.fields.some((f) => f.key === state.board)) view.board = state.board;
   return view;
 }
 
@@ -310,6 +316,7 @@ export function renameInViews(schema: DatabaseSchema, from: string, to: string):
     renameFilterKey(v.filter, from, to);
     if (v.sort?.key === from) v.sort.key = to;
     for (const t of v.thenBy ?? []) if (t.key === from) t.key = to;
+    if (v.board === from) v.board = to;
     if (v.defaults && from in v.defaults) {
       const next: Record<string, string> = {};
       for (const [k, val] of Object.entries(v.defaults)) next[k === from ? to : k] = val;
@@ -354,6 +361,7 @@ export function cleanViews(schema: DatabaseSchema): {
         keys.includes(l.key),
       ),
     );
+    if (typeof v.board === "string" && keys.includes(v.board)) view.board = v.board;
     const defaults = cleanDefaults(schema, v.defaults);
     if (defaults) view.defaults = defaults;
     // What makes a saved view a segment: optional looks and a pin.

@@ -140,6 +140,7 @@ describe("Unit: table views — save, rename, delete", () => {
       columns: ["Title", "Gone", "Fee", "Paid"],
       filter: { join: "and", items: [{ key: "Paid", op: "=", value: "no" }] },
       sort: [{ key: "Fee", dir: "desc" }],
+      board: null,
     });
     expect(view).toEqual({
       id: "v1",
@@ -152,6 +153,7 @@ describe("Unit: table views — save, rename, delete", () => {
       columns: ["Title"],
       filter: null,
       sort: [],
+      board: null,
     });
     expect(bare).toEqual({ id: "v2", name: "Plain", columns: ["Title"] });
     // Further levels go to `thenBy`; the first stays `sort` for older versions.
@@ -163,6 +165,7 @@ describe("Unit: table views — save, rename, delete", () => {
         { key: "Fee", dir: "desc" },
         { key: "Gone", dir: "asc" },
       ],
+      board: null,
     });
     expect(levels.sort).toEqual({ key: "Paid", dir: "asc" });
     expect(levels.thenBy).toEqual([{ key: "Fee", dir: "desc" }]);

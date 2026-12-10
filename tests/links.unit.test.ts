@@ -13,7 +13,7 @@ import { ViewContext } from "../src/views/context";
 import { linkHandlers } from "../src/views/links";
 
 const authors = Database.parse("ID,Name\n1,Mara Wilde\n2,Jonas Berg\n");
-const authorsFile = new TFile("Library/Authors.csv");
+const authorsFile = Object.assign(new TFile(), { path: "Library/Authors.csv" });
 const field: FieldSchema = {
   type: "relation",
   relation: { target: "Authors.csv", multiple: true },

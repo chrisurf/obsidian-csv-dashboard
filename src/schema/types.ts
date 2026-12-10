@@ -199,6 +199,8 @@ export interface TableView {
   sort?: TableSort;
   /** Further sort levels, after `sort`: “Chapter, then Nr”. */
   thenBy?: TableSort[];
+  /** Shows the table as a board, its columns by this field. */
+  board?: string;
   /**
    * Values a new record of this view starts with, by column key — on top of
    * what the filter says (see `prefillFromView`).
