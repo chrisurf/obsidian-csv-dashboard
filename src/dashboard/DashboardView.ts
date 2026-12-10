@@ -99,6 +99,16 @@ import { renderBoard } from "../ui/board";
 import { FlowEdge, layoutFlow, neighborhood } from "../data/flow";
 import { renderFlow } from "../ui/flow";
 import { findRecord, readFlowSettings, relationEdges, tableEdges } from "./flowWidget";
+import {
+  buildIndex,
+  isEmptyQuery,
+  matchingRows,
+  parseQuery,
+  search,
+  SearchIndex,
+  Snippet,
+  sourceList,
+} from "./searchWidget";
 import { changeValue } from "../ui/recordChange";
 import { SortKey } from "../data/sort";
 import { FoldedGroups } from "../ui/folded";
@@ -120,6 +130,24 @@ interface Source {
   name: string;
   /** The saved table view a widget or tile names (`view:`), when it exists. */
   view?: TableView;
+}
+
+/** Text with marked parts (search hits). */
+function paintParts(el: HTMLElement, parts: Snippet["parts"]): void {
+  for (const p of parts) {
+    if (p.mark) el.createEl("mark", { cls: "csvd-search-mark", text: p.text });
+    else el.appendText(p.text);
+  }
+}
+
+/** A search source, ready to search: its index, filters and `show` columns. */
+interface SearchSource {
+  src: Source;
+  opts: AggregateOptions;
+  only?: Set<number>;
+  show: string[];
+  relations: Map<string, Map<string, string> | null>;
+  index: SearchIndex;
 }
 
 function clickable(
@@ -185,6 +213,16 @@ export class DashboardView extends TextFileView {
   private expanded = new Set<string>();
   /** Folded groups of grouped lists and boards, kept per vault. */
   private folded: FoldedGroups | null = null;
+  /** What each search widget holds, by widget id — kept while the dashboard is open. */
+  private searches = new Map<string, string>();
+  /** Searches with `filter: on` of the current render: they narrow their databases. */
+  private searchFilters: { id: string; paths: Set<string>; fields?: string; text: string }[] = [];
+  /** Search indexes by database path and fields, until the data changes. */
+  private indexes = new Map<string, SearchIndex>();
+  /** Search inputs of the render in progress, by widget id. */
+  private searchInputs = new Map<string, HTMLInputElement>();
+  /** The search input to focus again after a render (with its selection). */
+  private refocus: { id: string; start: number; end: number } | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -251,6 +289,8 @@ export class DashboardView extends TextFileView {
     this.crossFilter = [];
     this.defaultsApplied = false;
     this.expanded.clear();
+    this.searches.clear();
+    this.indexes.clear();
     this.contentEl.empty();
     if (this.renderChild) this.removeChild(this.renderChild);
     this.renderChild = null;
@@ -258,7 +298,11 @@ export class DashboardView extends TextFileView {
 
   async onOpen(): Promise<void> {
     await super.onOpen();
-    this.unsubscribe = this.plugin.store.onChange(() => void this.render());
+    this.unsubscribe = this.plugin.store.onChange(() => {
+      // The data changed: search again in fresh indexes.
+      this.indexes.clear();
+      void this.render();
+    });
   }
 
   async onClose(): Promise<void> {
@@ -322,6 +366,8 @@ export class DashboardView extends TextFileView {
         }
         this.defaultsApplied = true;
       }
+      this.searchInputs = new Map();
+      await this.collectSearchFilters(blocks, file);
       let grid: HTMLElement | null = null;
       for (const block of blocks) {
         if (block.kind !== "widget") grid = null;
@@ -347,6 +393,7 @@ export class DashboardView extends TextFileView {
     this.contentEl.empty();
     this.contentEl.appendChild(root);
     this.contentEl.scrollTop = scroll;
+    this.focusSearchAgain();
     if (this.renderChild) this.removeChild(this.renderChild);
     this.renderChild = child;
   }
@@ -563,6 +610,10 @@ export class DashboardView extends TextFileView {
     try {
       if (w.type === "segment") {
         await this.renderSegment(card, w, from);
+        return;
+      }
+      if (w.type === "search") {
+        await this.renderSearch(card, w, from);
         return;
       }
       if (w.type === "segments") {
@@ -794,12 +845,267 @@ export class DashboardView extends TextFileView {
         // A database that can't be read narrows nothing.
       }
     }
-    return narrowRows(
+    const narrowing = narrowRows(
       this.crossFilter,
       await this.linked(src),
       (p) => others.get(p),
       own ?? undefined,
     );
+    return this.withSearchFilters(narrowing, src);
+  }
+
+  // --- Search ----------------------------------------------------------------
+
+  /** Searches with `filter: on` and their databases, read before the widgets render. */
+  private async collectSearchFilters(blocks: DashboardBlock[], from: TFile): Promise<void> {
+    const out: typeof this.searchFilters = [];
+    for (const b of blocks) {
+      if (b.kind !== "widget" || b.type !== "search" || b.error) continue;
+      if (!/^(on|yes|true)$/i.test(b.props.filter?.trim() ?? "")) continue;
+      const paths = new Set<string>();
+      for (const link of sourceList(b.props.source)) {
+        const file = this.plugin.store.resolve(from, link);
+        if (file && isCsv(file)) paths.add(file.path);
+      }
+      const id = this.searchId(b);
+      out.push({ id, paths, fields: b.props.fields, text: this.searches.get(id) ?? "" });
+    }
+    this.searchFilters = out;
+  }
+
+  /** Narrows a widget's rows to the records an active search finds in its database. */
+  private async withSearchFilters(n: Narrowing, src: Source): Promise<Narrowing> {
+    let only = n.only;
+    const searches: string[] = [];
+    for (const f of this.searchFilters) {
+      const q = parseQuery(f.text);
+      if (isEmptyQuery(q) || !f.paths.has(src.file.path)) continue;
+      const found = matchingRows(await this.searchIndex(src, f.fields), q);
+      only = new Set([...(only ?? found)].filter((r) => found.has(r)));
+      searches.push(f.text.trim());
+    }
+    return searches.length ? { ...n, only, searches } : n;
+  }
+
+  private searchId(w: WidgetBlock): string {
+    return `search\n${w.title}\n${w.props.source ?? ""}\n${w.props.fields ?? ""}`;
+  }
+
+  /** The fields a search reads: `fields:` or every field shown in the card or the table. */
+  private searchFields(src: Source, names: string | undefined): FieldSchema[] {
+    const db = src.db;
+    if (names?.trim()) {
+      return names
+        .split(",")
+        .map((n) => n.trim())
+        .filter(Boolean)
+        .map((n) => {
+          const key = findField(db, n);
+          const f = key === null ? undefined : db.field(key);
+          if (!f) throw new WidgetError(`Unknown field “${n}” in ${src.name}`);
+          return f;
+        });
+    }
+    return db.schema.fields.filter((f) => f.visible.card || f.visible.table);
+  }
+
+  /** The search index of a database (built once until the data changes). */
+  private async searchIndex(src: Source, names: string | undefined): Promise<SearchIndex> {
+    const key = `${src.file.path}\n${names ?? ""}`;
+    const hit = this.indexes.get(key);
+    if (hit) return hit;
+    const fields = this.searchFields(src, names);
+    const opts = await this.filterOptions(src);
+    const titles = new Map<string, Map<string, string> | null>();
+    for (const f of fields)
+      if (f.type === "relation") titles.set(f.key, await this.relationTitles(f, src));
+    const ctx = this.ctx();
+    const index = buildIndex(
+      [...Array(src.db.size).keys()],
+      fields.map((f) => ({ key: f.key, label: fieldLabel(f) })),
+      (row, k) => {
+        const f = src.db.field(k);
+        return this.cellText(k, f, row, src.db.get(row, k), titles.get(k), opts);
+      },
+      (row) => src.db.title(row, ctx),
+    );
+    this.indexes.set(key, index);
+    return index;
+  }
+
+  /**
+   * `[!search]`: a search field over one or more databases (`source:` with
+   * several links). Hits show as you type, with the found words marked
+   * where they occur; a click opens the card. With `filter: on` the search
+   * also narrows every widget on its databases, like a clickable filter.
+   */
+  private async renderSearch(card: HTMLElement, w: WidgetBlock, from: TFile): Promise<void> {
+    const links = sourceList(w.props.source);
+    if (links.length === 0) throw new WidgetError("Add “source: [[File.csv]]”");
+    const sources: Source[] = [];
+    for (const link of links) sources.push(await this.source(link, from));
+    const id = this.searchId(w);
+    const filtering = /^(on|yes|true)$/i.test(w.props.filter?.trim() ?? "");
+    const limit = Number(w.props.limit) || 10;
+    const ctx = this.ctx();
+    const names = sources.map((x) => x.name);
+    this.header(card, w.title || "Search", w.props.icon ?? "search");
+
+    const field = card.createDiv({ cls: "csvd-search-field" });
+    setIcon(field.createSpan({ cls: "csvd-search-field-icon" }), "search");
+    const input = field.createEl("input", {
+      cls: "csvd-search-input",
+      type: "search",
+      attr: {
+        placeholder: `Search ${names.join(", ").toLowerCase()}…`,
+        "aria-label": `Search ${names.join(", ")}`,
+        enterkeyhint: "search",
+        autocomplete: "off",
+        spellcheck: "false",
+      },
+    });
+    input.value = this.searches.get(id) ?? "";
+    this.searchInputs.set(id, input);
+    const results = card.createDiv({ cls: "csvd-search-results" });
+
+    // Per source: its index, its clickable-filter narrowing (searches aside), its `show` columns.
+    const prepared: SearchSource[] = [];
+    for (const src of sources) {
+      this.widgetSources.add(src.file.path);
+      const opts = await this.filterOptions(src);
+      const n = narrowRows(this.crossFilter, await this.linked(src), () => undefined);
+      const show = (w.props.show ?? "")
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .map((name) => findField(src.db, name))
+        .filter((k): k is string => k !== null);
+      const relations = new Map<string, Map<string, string> | null>();
+      for (const k of show) {
+        const f = src.db.field(k);
+        if (f) relations.set(k, await this.relationTitles(f, src));
+      }
+      prepared.push({
+        src,
+        opts,
+        only: n.only,
+        show,
+        relations,
+        index: await this.searchIndex(src, w.props.fields),
+      });
+    }
+    const total = sources.reduce((s, x) => s + x.db.size, 0);
+
+    const paint = () => {
+      results.empty();
+      const q = parseQuery(input.value);
+      if (isEmptyQuery(q)) {
+        results.createDiv({
+          cls: "csvd-widget-caption",
+          text: `Type to search ${new Intl.NumberFormat(ctx.locale).format(total)} records`,
+        });
+        return;
+      }
+      const hits = prepared.flatMap((p) =>
+        search(p.index, q, p.src.db.schema.titleField)
+          .filter((h) => !p.only || p.only.has(h.row))
+          .map((h) => ({ ...h, p })),
+      );
+      hits.sort((a, b) => b.score - a.score);
+      if (hits.length === 0) {
+        results.createDiv({ cls: "csvd-widget-caption", text: "No matches" });
+        return;
+      }
+      const list = results.createDiv({ cls: "csvd-list csvd-search-hits" });
+      for (const h of hits.slice(0, limit)) {
+        const { src, opts } = h.p;
+        const item = list.createDiv({ cls: "csvd-list-item csvd-search-hit" });
+        clickable(item, `Open ${h.title}`, (evt) =>
+          this.openDatabase(src.file, "card", evt, src.db.idOf(h.row)),
+        );
+        const main = item.createDiv({ cls: "csvd-search-hit-main" });
+        const head = main.createDiv({ cls: "csvd-list-title" });
+        const titleSnippet = h.snippets.find((x) => x.key === src.db.schema.titleField);
+        if (titleSnippet) paintParts(head, titleSnippet.parts);
+        else head.setText(h.title);
+        if (sources.length > 1) main.createSpan({ cls: "csvd-search-source", text: src.name });
+        for (const sn of h.snippets.filter((x) => x !== titleSnippet).slice(0, 2)) {
+          const where = main.createDiv({ cls: "csvd-search-snippet" });
+          where.createSpan({ cls: "csvd-search-snippet-label", text: `${sn.label}: ` });
+          paintParts(where, sn.parts);
+        }
+        if (h.p.show.length) {
+          const cells = item.createDiv({ cls: "csvd-list-cells" });
+          for (const k of h.p.show) {
+            const f = src.db.field(k);
+            const text = this.cellText(
+              k,
+              f,
+              h.row,
+              src.db.get(h.row, k),
+              h.p.relations.get(k),
+              opts,
+            );
+            if (text)
+              cells.createSpan({
+                cls: "csvd-list-cell",
+                text,
+                attr: { title: f ? fieldLabel(f) : k },
+              });
+          }
+        }
+      }
+      const fmt = new Intl.NumberFormat(ctx.locale);
+      results.createDiv({
+        cls: "csvd-widget-caption",
+        text:
+          hits.length > limit
+            ? `${fmt.format(limit)} of ${fmt.format(hits.length)} matches`
+            : `${fmt.format(hits.length)} ${hits.length === 1 ? "match" : "matches"}`,
+      });
+    };
+    paint();
+
+    let timer = 0;
+    const commit = () => {
+      this.searches.set(id, input.value);
+      if (filtering) {
+        // The whole dashboard follows; the field keeps its focus and cursor.
+        this.refocus = {
+          id,
+          start: input.selectionStart ?? input.value.length,
+          end: input.selectionEnd ?? input.value.length,
+        };
+        void this.render();
+      } else paint();
+    };
+    input.addEventListener("input", () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(commit, 200);
+    });
+    input.addEventListener("keydown", (evt) => {
+      if (evt.key === "Escape" && input.value) {
+        evt.preventDefault();
+        input.value = "";
+        window.clearTimeout(timer);
+        commit();
+      }
+      if (evt.key === "Enter") {
+        window.clearTimeout(timer);
+        commit();
+      }
+    });
+    this.building?.register(() => window.clearTimeout(timer));
+  }
+
+  /** Focuses the search field the user was typing in, after the dashboard rendered again. */
+  private focusSearchAgain(): void {
+    const r = this.refocus;
+    this.refocus = null;
+    const input = r ? this.searchInputs.get(r.id) : undefined;
+    if (!r || !input) return;
+    input.focus();
+    input.setSelectionRange(r.start, r.end);
   }
 
   /** A database with the files its relation fields point to (across folders too). */
@@ -866,8 +1172,9 @@ export class DashboardView extends TextFileView {
   private renderFilterBar(bar: HTMLElement): void {
     bar.empty();
     const active = this.crossFilter.filter((f) => f.values.length > 0);
-    bar.toggleClass("is-empty", active.length === 0);
-    if (active.length === 0) return;
+    const searching = this.searchFilters.filter((f) => !isEmptyQuery(parseQuery(f.text)));
+    bar.toggleClass("is-empty", active.length === 0 && searching.length === 0);
+    if (active.length === 0 && searching.length === 0) return;
     const withDatabase = this.widgetSources.size > 1 || new Set(active.map((f) => f.path)).size > 1;
     const label = bar.createDiv({ cls: "csvd-filter-bar-label" });
     setIcon(label.createSpan({ cls: "csvd-filter-bar-icon" }), "filter");
@@ -887,8 +1194,25 @@ export class DashboardView extends TextFileView {
         );
       }
     }
+    for (const f of searching) {
+      const text = `Search: “${f.text.trim()}”`;
+      const chip = chips.createEl("button", {
+        cls: "csvd-filter-chip",
+        attr: { "aria-label": `Remove filter ${text}` },
+      });
+      chip.createSpan({ cls: "csvd-filter-chip-text", text });
+      setIcon(chip.createSpan({ cls: "csvd-filter-chip-remove" }), "x");
+      chip.addEventListener("click", () => {
+        this.searches.delete(f.id);
+        void this.render();
+      });
+    }
     const clearAll = bar.createEl("button", { cls: "csvd-filter-clear", text: "Clear all" });
-    clearAll.addEventListener("click", () => this.setFilters([]));
+    clearAll.addEventListener("click", () => {
+      // Clear all empties the search fields with filter: on too.
+      for (const f of this.searchFilters) this.searches.delete(f.id);
+      this.setFilters([]);
+    });
   }
 
   /** Lets `where` filters name linked records (`Brand = Nonna Rosa Pasta`). */
