@@ -48,6 +48,8 @@ export interface GroupingOptions extends FilterOptions {
   order?: (id: string) => SortKey;
   /** Leave out the "None" group. */
   hideEmpty?: boolean;
+  /** Groups to put first, in this order (`order: Requested, Confirmed`), by value or name. */
+  first?: readonly string[];
 }
 
 export interface Grouping {
@@ -125,8 +127,16 @@ export function groupRecords(
     return sortValue(g.key, field);
   };
   const ranks = new Map(groups.map((g) => [g, rank(g)]));
+  const first = (o.first ?? []).map((v) => normalizeText(v.trim()));
+  const firstAt = (g: RecordGroup) => {
+    const at = Math.max(first.indexOf(normalizeText(g.key)), first.indexOf(normalizeText(g.label)));
+    return at >= 0 ? at : first.length;
+  };
   groups.sort((a, b) => {
     if (a.key === "" || b.key === "") return a.key === "" ? 1 : -1;
+    const fa = firstAt(a);
+    const fb = firstAt(b);
+    if (fa !== fb) return fa - fb;
     const ra = ranks.get(a) ?? "";
     const rb = ranks.get(b) ?? "";
     return compareValues(ra, rb) || a.label.localeCompare(b.label);

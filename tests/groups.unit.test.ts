@@ -133,3 +133,22 @@ describe("Unit: the table as a board in a segment", () => {
     expect(keys).toEqual(["Title", "Chapter", "Nr", "Status", "Requires", "Required titles"]);
   });
 });
+
+describe("Unit: groups in a given order", () => {
+  test("order: puts the named groups first, by value or name", () => {
+    const db = lessons();
+    const all = [...Array(db.size).keys()];
+    const res = groupRecords(db, all, "Chapter", {
+      ctx: DEFAULT_CONTEXT,
+      first: ["sauces", "Doughs"],
+    });
+    expect(res.groups.map((g) => g.label)).toEqual(["Sauces", "Doughs", "Basics"]);
+    const linked = groupRecords(db, all, "Requires", {
+      ctx: DEFAULT_CONTEXT,
+      relationTitles: () => lessonTitles(db),
+      first: ["Stocks"],
+    });
+    expect(linked.groups[0].label).toBe("Stocks");
+    expect(linked.groups[linked.groups.length - 1].label).toBe("None");
+  });
+});
