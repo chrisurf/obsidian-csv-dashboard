@@ -30,6 +30,7 @@ Text fields now show Markdown the way a note does: \`[[Welcome]]\` opens the not
 
 - 👆 **One click** opens a linked note; **Ctrl/Cmd-click** opens it in a new tab, and hovering shows a preview.
 - 📋 **In the table** a link opens instead of starting to edit the cell.
+- 🔗 **Link from the other side** — on a brand's card, the new **link** icon next to **+** links an existing collaboration: search by name, select it, done. The link is saved in the collaboration; **×** unlinks it again. A relation cell in the table opens the same search. [Link an existing record](${GUIDE}/fields/relations.md#link-an-existing-record-from-the-card)
 - 🗑️ **Delete from the card** — a **Delete** button next to **Edit** removes the record after you confirm.
 - 🎛️ **Clearer filter bar** — conditions are outlined chips, the buttons next to them look like buttons, all at one height, readable with any accent color.
 - 📱 **Fold the filter bar** to one line — count and number of conditions — so a long filter leaves room for your records. On a phone it starts folded.

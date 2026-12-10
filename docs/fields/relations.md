@@ -73,7 +73,9 @@ A relation field shows the linked records as chips. Here a message is linked to 
 
 ### The picker
 
-The picker lists the records of the linked database, for example _Search Collaborations…_. Every record shows its title, its ID and its subtitle — _One-pan summer pasta_, _#104 · Posted_. Type to search: every field counts, accents don't matter and every word must match, so _pasta posted_ finds it. Records already linked to a multiple relation aren't offered again. When no record has exactly the name you typed, the last entry offers to create it: _Create “Golden Crumb Bakery”_.
+The picker lists the records of the linked database, for example _Search Collaborations…_. Every record shows its name — the relation's **Shown field**, or else the title — and its subtitle under it: _One-pan summer pasta_, _Posted_. The ID appears only when two records share a name and have no subtitle to tell them apart. Type to search: every field counts, accents don't matter and every word must match, so _pasta posted_ finds it. Records already linked to a multiple relation aren't offered again. When no record has exactly the name you typed, the last entry offers to create it: _Create “Golden Crumb Bakery”_.
+
+The same picker opens from a relation cell in the [table](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table.md#edit-a-cell) and from the **link** icon on a card, so it works the same everywhere. For a relation with several records, **Shift-click** or **Shift+Enter** links a record and keeps the picker open for the next one; on a phone, turn on **Link several** at the bottom.
 
 ## Create a linked record from the form
 
@@ -111,6 +113,23 @@ The same works everywhere: a package's card lists the collaborations that booked
 Each section on the card has a **+**. Select it to create a new record that is already linked to this one. On the card of _Little Green Grocer_, **+** next to _Collaborations_ opens a new collaboration with _Brand_ set to _Little Green Grocer_ — you only fill in the rest. **+** next to _Messages_ does the same for a new message.
 
 The new record opens in the form as a draft: it's saved when it's valid, or when you select **Save**. See [The form](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md).
+
+## Link an existing record from the card
+
+Often you think from the brand's side: _which collaborations belong here?_ You don't have to open each collaboration to set its brand. Next to **+**, each section on the card has a **link** icon:
+
+1. On the card of _Bloom Oat Drinks_, select the **link** icon next to _Collaborations_.
+2. Type a few letters, such as _sunday_, and select _Sunday sourdough_.
+
+That's it: _Sunday sourdough_ now lists _Bloom Oat Drinks_ as its brand.
+
+- **The change is saved in the other database.** The relation field belongs to _Collaborations_, so the brand's ID is written into the _Brand_ of _Sunday sourdough_. _Brands.csv_ doesn't change.
+- **Records already linked here aren't offered.** A record that is linked somewhere else says so: _Posted · Linked to Golden Crumb Bakery_.
+- **A single link is never replaced silently.** _Brand_ holds one brand, so linking _Sunday sourdough_ asks first: _Link “Sunday sourdough” here instead?_ A relation with several links just gets one more.
+- **Several in a row:** **Shift-click** or **Shift+Enter**, or **Link several** on a phone, keeps the search open.
+- **Not there yet?** With nothing typed, the first entry is _New collaboration_; with a name typed and no exact match, the last one is _Create “…”_. Both open a small form with the name and the link filled in.
+
+To unlink, point at a record in the section and select its **×**. Only the link is removed — the collaboration itself stays.
 
 ## Show values of the linked record
 

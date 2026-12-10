@@ -49,7 +49,9 @@ Under the fields, the card lists the records of other databases that link to thi
 - Each record shows its title, a date, its subtitle and an amount when it has them, and its status as a colored chip — for a collaboration: _Farmers' market salad · 16 Aug 2026 · €650.00_ and _Posted_.
 - Select a record to open it as a card.
 - Select **+** to create a new record that is already linked to this one. On the card of _Little Green Grocer_, **+** next to _Messages_ opens a new message with _Little Green Grocer_ filled in as the brand.
-- A list with nothing in it says _Nothing linked yet_, and its **+** is still there.
+- Select the **link** icon next to **+** to link a record that already exists. See [Link an existing record](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#link-an-existing-record-from-the-card).
+- Point at a record and select its **×** to unlink it (on a phone the **×** is always there). The record stays; only its link to this card is removed.
+- A list with nothing in it says _Nothing linked yet_, and its **link** and **+** are still there.
 
 Up to 50 linked records are listed per database. This only works when the database has an ID field.
 

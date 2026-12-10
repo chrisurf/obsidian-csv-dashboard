@@ -187,8 +187,28 @@
   --icon-size: 14px;
 }
 
-.csvd-backlinks-add {
+/* Link an existing record, or add a new one. */
+.csvd-backlinks-tools {
+  display: inline-flex;
+  gap: 2px;
   margin-left: auto;
+}
+
+/* Unlink: shows on hover, always on touch. */
+.csvd-backlink-unlink.clickable-icon {
+  color: var(--text-faint);
+  opacity: 0;
+  --icon-size: 14px;
+}
+
+.csvd-backlink:hover .csvd-backlink-unlink,
+.csvd-backlink-unlink:focus-visible,
+.is-mobile .csvd-backlink-unlink.clickable-icon {
+  opacity: 1;
+}
+
+.csvd-backlink-unlink.clickable-icon:hover {
+  color: var(--text-error);
 }
 
 .csvd-backlinks-list {

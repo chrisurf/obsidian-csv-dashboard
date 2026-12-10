@@ -37,7 +37,8 @@ To see Mia's next posts first, sort the collaborations by _Post date_.
 - Type the new value and press **Enter**, or click elsewhere. **Escape** cancels.
 - Choices open a list to pick from, ratings show stars, dates a date picker.
 - Yes/no fields are checkboxes you tick directly, such as _Paid_.
-- Long text, multiple choice, media and relation fields have more room in the form: editing one of them opens the record in the form.
+- A relation cell opens the [record picker](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#the-picker): type a name and select the record to link.
+- Long text, multiple choice and media fields have more room in the form: editing one of them opens the record in the form.
 - Invalid values aren't saved: the cell stays open and tells you what's wrong, until you fix it or press **Escape** (see [Validation and formats](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/validation-and-formats.md)).
 
 ID fields and fields that are [read-only](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#rules) can't be edited here.

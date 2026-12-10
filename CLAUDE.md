@@ -84,6 +84,10 @@ glue** (views, modals, settings, the store).
   of a record, lookups included. `filterKeys(db)` = columns + lookups (pass it
   to `cleanFilter`, not `db.header`).
   `filterLabels.ts` — operators per field type and chip texts.
+- `linkRecords.ts` — **pure** linking from the other side (a brand's card
+  links an existing collaboration): `linkState` (linked / free / elsewhere for
+  a single link), `withLink` / `withoutLink`. The value is written into the
+  linking record, never into the open one.
 - `lookup.ts` — **pure** lookup fields (values from the linked record; virtual,
   never a CSV column); `lookupResolver` (targets indexed by ID once, for
   filters and dashboards), `lookupFilterField` (the lookup typed like its
@@ -112,6 +116,9 @@ glue** (views, modals, settings, the store).
   editor** (SortableJS: drag fields within/between sections, widths ¼–Full,
   hidden tray, add/rename/reorder/remove sections). Container queries make it
   pair up / stack on narrow panes.
+- `linkFromCard.ts` — the card's "Records linking here": **link** icon
+  (search and link an existing record, asks before replacing a single link)
+  and **×** (unlink), saved in the other database's file.
 - `context.ts` — `ViewContext` shared by the renderers (db, file, format
   context, related lookups); `standaloneContext.ts` for forms outside a view.
 - `FilterPopover.ts` / `FilterBar.ts` — the column filter of the table and the
@@ -128,7 +135,9 @@ glue** (views, modals, settings, the store).
 
 `fieldInput.ts` (one input per type), `display.ts` (values as chips, links,
 stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
-`suggest.ts` (record and file pickers), `SearchBar.ts`, `RecordNavigator.ts`,
+`suggest.ts` (file picker and `RecordPickerModal` — the one record
+search used by the form's relation input, relation cells of the table and
+the card's link icon), `SearchBar.ts`, `RecordNavigator.ts`,
 `ConfirmModal.ts`, `NameModal.ts`, `ColumnPickerModal.ts` (tick and drag
 table columns), `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
 ("Show only when…" for a form section; the pure rules live in `schema/conditions.ts`).

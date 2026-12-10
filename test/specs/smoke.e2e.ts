@@ -1105,6 +1105,96 @@ describe("CSV Dashboard smoke test", () => {
     await browser.$(`${DB}[data-mode="card"] .csvd-card-delete`).waitForExist({ timeout: 5000 });
   });
 
+  it("links an existing record from the card and unlinks it", async () => {
+    const brandOf = (id: string): Promise<string> =>
+      obsidian(
+        `
+        const f = app.vault.getAbstractFileByPath(args[0]);
+        const db = await plugin.store.load(f);
+        return db.get(db.rowById(args[1]), "Brand");
+      `,
+        `${FOLDER}/Collaborations.csv`,
+        id,
+      );
+    const brandsText = (): Promise<string> =>
+      obsidian(
+        `return await app.vault.read(app.vault.getAbstractFileByPath(args[0]));`,
+        `${FOLDER}/Brands.csv`,
+      );
+    expect(await brandOf("102")).toBe("2");
+    const brandsBefore = await brandsText();
+
+    // Bloom Oat Drinks: link "Sunday sourdough", which belongs to another brand.
+    await open("Brands.csv", "card", "1");
+    const section = async () => {
+      const all = await browser.$$(`${DB} .csvd-backlinks`);
+      for (const s of all)
+        if (/collaborations/i.test(await s.$(".csvd-backlinks-head").getText())) return s;
+      throw new Error("no Collaborations section");
+    };
+    await (await section()).$(".csvd-backlinks-link").click();
+    const input = browser.$(".csvd-record-picker input");
+    await input.waitForExist({ timeout: 5000 });
+    await input.setValue("sunday sour");
+    await browser.pause(300);
+    const texts: string[] = await browser.execute(() =>
+      [...document.querySelectorAll(".csvd-record-picker .suggestion-item")].map(
+        (el) => el.textContent ?? "",
+      ),
+    );
+    const hit = texts.findIndex((t) => t.includes("Sunday sourdough"));
+    expect(hit).toBeGreaterThan(-1);
+    expect(texts[hit]).toContain("Linked to Golden Crumb Bakery");
+    await shot("card-link-existing");
+    await browser.$$(".csvd-record-picker .suggestion-item")[hit].click();
+
+    // A single link is never replaced without asking.
+    const move = browser.$(".csvd-confirm button.mod-cta");
+    await move.waitForExist({ timeout: 5000 });
+    await move.click();
+    await browser.pause(800);
+    expect(await brandOf("102")).toBe("1");
+    expect(await brandsText()).toBe(brandsBefore);
+    // Unlink keeps the collaboration, only its Brand is emptied.
+    const marked: boolean = await browser.execute((sel: string) => {
+      const row = [...document.querySelectorAll(`${sel} .csvd-backlink`)].find(
+        (el) => el.querySelector(".csvd-backlink-title")?.textContent === "Sunday sourdough",
+      );
+      row?.setAttribute("data-test", "linked");
+      return !!row;
+    }, DB);
+    expect(marked).toBe(true);
+    const linked = browser.$(`${DB} .csvd-backlink[data-test="linked"]`);
+    await linked.moveTo();
+    await linked.$(".csvd-backlink-unlink").click();
+    await browser.pause(800);
+    expect(await brandOf("102")).toBe("");
+    expect(await brandsText()).toBe(brandsBefore);
+
+    // The table's relation cell opens the same search.
+    await open("Collaborations.csv", "table");
+    await browser.execute((sel: string) => {
+      const tr = [...document.querySelectorAll(`${sel} tr.csvd-tr`)].find((el) =>
+        el.textContent?.includes("Sunday sourdough"),
+      );
+      tr?.querySelector('td[data-key="Brand"]')?.setAttribute("data-test", "brand");
+    }, DB);
+    await browser.$(`${DB} td[data-test="brand"]`).doubleClick();
+    const tableInput = browser.$(".csvd-record-picker input");
+    await tableInput.waitForExist({ timeout: 5000 });
+    await tableInput.setValue("golden crumb");
+    await browser.pause(300);
+    await browser.keys("Enter");
+    await browser.pause(300);
+    await expect(browser.$(`${DB} td[data-test="brand"]`)).toHaveText(
+      expect.stringContaining("Golden Crumb Bakery"),
+    );
+    // Save now instead of waiting for Obsidian's delayed save.
+    await obsidian(`await app.workspace.activeLeaf.view.save(); return true;`);
+    await browser.pause(300);
+    expect(await brandOf("102")).toBe("2");
+  });
+
   it("has no errors in the console", async () => {
     const logs: any[] = await browser.getLogs("browser").catch(() => []);
     const errors = logs.filter((l) => l.level === "SEVERE" && !/favicon|net::/.test(l.message));
