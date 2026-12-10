@@ -36,6 +36,12 @@ A status picked by mistake while scrolling, a wrong date, a deleted record — t
 
 [Undo changes](${GUIDE}/views/undo.md)
 
+## 🧭 The guide, step by step
+
+New pages in the User Guide show how to use CSV Dashboard, not just what it can do: plan your databases, set one up, link two of them, build a dashboard, and the moves of everyday work — with pictures from Mia's Kitchen.
+
+[Step by step](${GUIDE}/step-by-step/README.md)
+
 ## 🔗 Clickable links in your records
 
 Text fields now show Markdown the way a note does: \`[[Welcome]]\` opens the note, a web link opens the page, and **bold**, _italic_ and #tags look right — in the card and in the table.
@@ -43,7 +49,7 @@ Text fields now show Markdown the way a note does: \`[[Welcome]]\` opens the not
 - 👆 **One click** opens a linked note; **Ctrl/Cmd-click** opens it in a new tab, and hovering shows a preview.
 - 📋 **In the table** a link opens instead of starting to edit the cell.
 - 🔗 **Link from the other side** — on a brand's card, the new **link** icon next to **+** links an existing collaboration: search by name, select it, done. The link is saved in the collaboration; **×** unlinks it again. A relation cell in the table opens the same search. [Link an existing record](${GUIDE}/fields/relations.md#link-an-existing-record-from-the-card)
-- 🗑️ **Delete from the card** — a **Delete** button next to **Edit** removes the record after you confirm.
+- 🗑️ **Delete from the card** — a **Delete** button next to **Edit** removes the record; **Undo** brings it back.
 - 🎛️ **Clearer filter bar** — conditions are outlined chips, the buttons next to them look like buttons, all at one height, readable with any accent color.
 - 📱 **Fold the filter bar** to one line — count and number of conditions — so a long filter leaves room for your records. On a phone it starts folded.
 

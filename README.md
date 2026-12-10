@@ -8,7 +8,7 @@ Everyone keeps lists: the books on the shelf, the plants on the balcony, the rec
 
 Your list stays a simple CSV file in your vault — the kind every spreadsheet app can open. No account, no cloud, no lock-in.
 
-**[📖 Read the User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md)** · **[⚡ Get started in 5 minutes](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/install.md)** · **[🆘 Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/troubleshooting.md)**
+**[📖 Read the User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md)** · **[⚡ Get started in 5 minutes](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/install.md)** · **[🧭 Step by step](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/step-by-step/README.md)** · **[🆘 Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/troubleshooting.md)**
 
 <p align="center">
   <a href="https://www.buymeacoffee.com/chrisurf" target="_blank">
@@ -79,7 +79,7 @@ Already have a list somewhere else? Save it as CSV from Excel, Google Sheets or 
 ## How it works
 
 1. **Open a list.** Click a CSV file in your vault — or create a new one from a ready-made template such as _Contacts_, _Clients_, _Offers_, _Orders_ or _Requests_. [Your first database →](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/first-database.md)
-2. **Make it yours.** Tell each column what it holds — a date, a price, a choice, a picture — and arrange the form the way you like. [Fields →](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md)
+2. **Make it yours.** Tell each column what it holds — a date, a price, a choice, a picture — and arrange the form the way you like. [Set up a database →](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/step-by-step/set-up-a-database.md)
 3. **Use it.** Browse the cards, add entries with **+**, search, and put a dashboard on top. [Views →](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md)
 
 ## See it in action: Mia's Kitchen
@@ -97,7 +97,7 @@ Open a brand, and everything that belongs to it is listed right under its card:
 
 ![The card of Little Green Grocer with its collaborations and messages listed underneath](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/card-related.png)
 
-The same idea works for any pair of lists: **authors and books**, **trips and photos**, **plants and where they grow**, **teams and players**.
+The same idea works for any pair of lists: **authors and books**, **trips and photos**, **plants and where they grow**, **teams and players**. [Link two databases →](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/step-by-step/link-two-databases.md)
 
 ## Dashboards, written as a note
 
@@ -123,7 +123,7 @@ csv-dashboard: true
 
 ![The dashboard of Mia's Kitchen with her lists, earnings, open payments and new messages](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard.png)
 
-Swap the names and the same note counts _books read this year_, _plants that need water_ or _countries visited_. Don't feel like writing it? Right-click a folder and CSV Dashboard writes a starter dashboard for you. [Dashboards →](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/overview.md)
+Swap the names and the same note counts _books read this year_, _plants that need water_ or _countries visited_. Don't feel like writing it? Right-click a folder and CSV Dashboard writes a starter dashboard for you. [Build a dashboard →](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/step-by-step/build-a-dashboard.md)
 
 ## On your phone, too
 

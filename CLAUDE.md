@@ -368,6 +368,11 @@ use-case-led entry that links into the guide.
   personal data. Images go straight into `docs/images/`; check the diff
   before committing. `python3 scripts/hero.py` rebuilds `assets/hero.png`
   from them.
+- **Two kinds of pages.** _Step by step_ (`docs/step-by-step/`) is task-led:
+  how to plan, set up, link, build a dashboard and work every day, in
+  numbered steps with screenshots. The other sections are the reference:
+  one feature per page, every option. A new feature goes into the reference;
+  when it changes how people set things up, also adjust the step-by-step page.
 - Style: short sentences, sentence-case headings, second person, bold UI
   names, italic command names, made-up examples.
 - **The guide is written in English** — every page, heading and example.

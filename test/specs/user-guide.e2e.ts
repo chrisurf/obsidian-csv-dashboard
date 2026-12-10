@@ -52,6 +52,7 @@ async function shot(name: string, selector = ROOT, out = OUT): Promise<void> {
 }
 
 async function open(file: string, mode: string, record?: string, folder = FOLDER): Promise<void> {
+  await closeModals();
   await obsidian(
     `const f = app.vault.getAbstractFileByPath(args[0]); await plugin.openDatabase(f, { mode: args[1], record: args[2] });`,
     `${folder}/${file}`,
@@ -64,7 +65,7 @@ async function open(file: string, mode: string, record?: string, folder = FOLDER
 
 async function closeModals(): Promise<void> {
   for (let i = 0; i < 3; i++) {
-    if (!(await browser.$(".modal").isExisting())) return;
+    if (!(await browser.$(".modal-container").isExisting())) return;
     await browser.keys("Escape");
     await pause(300);
   }
@@ -232,6 +233,109 @@ describe("User Guide screenshots", () => {
     } else console.log("Settings window not found; skipping that screenshot.");
     await browser.switchToWindow(main);
     await obsidian(`app.setting.close(); return true;`);
+  });
+
+  // The step-by-step guides: setting up a relation and a lookup, the record
+  // picker, linking from the card, a fresh starter dashboard, the undo notice.
+  it("step by step: link two databases", async () => {
+    if (mobile) return;
+    await obsidian(
+      `await plugin.configureFields(app.vault.getAbstractFileByPath(args[0])); return true;`,
+      `${FOLDER}/Collaborations.csv`,
+    );
+    await pause(800);
+    await obsidian(`
+      const row = [...document.querySelectorAll(".modal .csvd-se-row[data-uid]")]
+        .find((r) => r.querySelector(".csvd-se-row-label")?.textContent.trim() === "Brand");
+      row?.click();
+      await new Promise((r) => setTimeout(r, 400));
+      const heading = [...document.querySelectorAll(".modal .setting-item-heading")]
+        .find((h) => h.textContent.trim() === "Relation");
+      heading?.scrollIntoView({ block: "start" });
+      document.activeElement?.blur();
+      return true;`);
+    await pause(500);
+    await shot("relation-setup", ".modal");
+    await obsidian(`
+      const name = document.querySelector(".modal .csvd-se-add-name");
+      name.value = "Brand email";
+      name.dispatchEvent(new Event("input"));
+      const type = document.querySelector(".modal .csvd-se-add-type");
+      type.value = "lookup";
+      type.dispatchEvent(new Event("change"));
+      document.querySelector(".modal .csvd-se-add-button").click();
+      await new Promise((r) => setTimeout(r, 500));
+      const pick = async (label, value) => {
+        const item = [...document.querySelectorAll(".modal .setting-item")]
+          .find((s) => s.querySelector(".setting-item-name")?.textContent.trim() === label);
+        const sel = item?.querySelector("select");
+        if (!sel) return;
+        sel.value = value;
+        sel.dispatchEvent(new Event("change"));
+        await new Promise((r) => setTimeout(r, 600));
+      };
+      await pick("Relation", "Brand");
+      await pick("Field to show", "Email");
+      const heading = [...document.querySelectorAll(".modal .setting-item-heading")]
+        .find((h) => h.textContent.trim() === "Lookup");
+      heading?.scrollIntoView({ block: "start" });
+      return true;`);
+    await pause(500);
+    await shot("lookup-setup", ".modal");
+    // Cancel asks "Discard changes?" — close without saving.
+    await obsidian(`
+      [...document.querySelectorAll(".modal button")].find((b) => b.textContent.trim() === "Cancel")?.click();
+      await new Promise((r) => setTimeout(r, 400));
+      document.querySelector(".modal button.mod-warning")?.click();
+      await new Promise((r) => setTimeout(r, 400));
+      return true;`);
+    await closeModals();
+
+    await open("Messages.csv", "form", "4");
+    await browser
+      .$(`${DB} .csvd-form-field[data-key="Brand"] .csvd-relation-add:not(.csvd-relation-new)`)
+      .click();
+    await browser.$(".prompt").waitForExist();
+    await pause(500);
+    await shot("record-picker", ".prompt");
+    await closeModals();
+
+    await open("Brands.csv", "card", "1");
+    await obsidian(`
+      const sec = [...document.querySelectorAll(".workspace-leaf.mod-active .csvd-backlinks")]
+        .find((x) => x.querySelector(".csvd-backlinks-head")?.textContent.includes("Collaborations"));
+      sec?.querySelector(".csvd-backlinks-link")?.click();
+      return true;`);
+    await browser.$(".prompt").waitForExist();
+    await browser.keys("sun".split(""));
+    await pause(500);
+    await shot("link-existing", ".prompt");
+    await closeModals();
+  });
+
+  it("step by step: a starter dashboard", async () => {
+    if (mobile) return;
+    await open("Brands.csv", "card", "1");
+    await obsidian(
+      `app.commands.executeCommandById("csv-dashboard:create-dashboard"); return true;`,
+    );
+    await browser.$(".modal button.mod-cta").waitForExist();
+    await pause(500);
+    await browser.$(".modal button.mod-cta").click();
+    await browser.$(".csvd-dashboard").waitForExist();
+    await pause(1200);
+    await shot("starter-dashboard");
+  });
+
+  it("step by step: undo", async () => {
+    await open("Brands.csv", "card", "7");
+    await browser.$(`${DB} .csvd-card-delete`).click();
+    await browser.$(".csvd-undo-notice-btn").waitForExist();
+    await pause(300);
+    const file = path.join(OUT, `${mobile ? "mobile-" : ""}undo-notice.png`);
+    await browser.saveScreenshot(file);
+    await browser.$(".csvd-undo-notice-btn").click();
+    await pause(500);
   });
 
   // Sources of the README hero image (python3 scripts/hero.py): an everyday
