@@ -11,6 +11,7 @@ import { displayValue, splitList } from "../schema/format";
 import { FieldSchema, fieldLabel, MEDIA_TYPES } from "../schema/types";
 import { ViewContext } from "./context";
 import { linkExisting, unlink } from "./linkFromCard";
+import { backlinkTitle } from "../data/linkRecords";
 
 export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): void {
   const { db } = ctx;
@@ -110,15 +111,24 @@ export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): 
 function renderBacklinks(ctx: ViewContext, parent: HTMLElement, row: number): void {
   const myId = ctx.db.idOf(row);
   if (!ctx.db.schema.idField) return;
-  for (const link of ctx.backlinks()) {
+  const links = ctx.backlinks();
+  for (const link of links) {
     const { db, field, file } = link;
-    const rows = [...Array(db.size).keys()].filter((r) =>
-      splitList(db.get(r, field.key)).includes(myId),
+    const self = file.path === ctx.file.path;
+    const rows = [...Array(db.size).keys()].filter(
+      (r) => !(self && r === row) && splitList(db.get(r, field.key)).includes(myId),
     );
     const sec = parent.createDiv({ cls: "csvd-card-section csvd-backlinks" });
     const head = sec.createDiv({ cls: "csvd-section-title csvd-backlinks-head" });
     setIcon(head.createSpan({ cls: "csvd-backlinks-icon" }), db.schema.icon ?? "link-2");
-    head.createSpan({ text: db.schema.name ?? file.basename });
+    const several = links.filter((l) => l.file.path === file.path).length > 1;
+    head.createSpan({
+      text: backlinkTitle(db.schema.name ?? file.basename, fieldLabel(field), {
+        inverse: field.relation?.inverse,
+        self,
+        several,
+      }),
+    });
     head.createSpan({ cls: "csvd-count", text: String(rows.length) });
     const theirs = db.schema.recordName?.toLowerCase() ?? "record";
     const mine = ctx.db.schema.recordName?.toLowerCase() ?? "record";

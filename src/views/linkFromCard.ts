@@ -118,7 +118,9 @@ export function linkExisting(ctx: ViewContext, link: Backlink, row: number): voi
     db,
     fmt: ctx.fmt,
     placeholder: `Search ${db.schema.name ?? file.basename} to link…`,
-    hide: (r) => linkState(db, r, field, myId).kind === "linked",
+    // A record never links to itself (a relation within the same database).
+    hide: (r) =>
+      (file.path === ctx.file.path && r === row) || linkState(db, r, field, myId).kind === "linked",
     note: (r) => {
       const state = linkState(db, r, field, myId);
       return state.kind === "elsewhere" ? `Linked to ${namesOf(ctx, state.ids)}` : undefined;

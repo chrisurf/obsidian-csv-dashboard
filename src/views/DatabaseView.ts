@@ -395,6 +395,14 @@ export class DatabaseView extends TextFileView {
     const me = this.file;
     if (!me) return [];
     const out: Backlink[] = [];
+    // Relations within this database (a lesson requires another lesson):
+    // the other direction shows on the linked record's card too.
+    if (this.db)
+      for (const field of this.db.schema.fields) {
+        const target = field.type === "relation" ? field.relation?.target : undefined;
+        if (target && this.plugin.store.resolveRelation(me, target)?.path === me.path)
+          out.push({ file: me, db: this.db, field });
+      }
     for (const { file, db } of this.related.values()) {
       for (const field of db.schema.fields) {
         const target = field.type === "relation" ? field.relation?.target : undefined;

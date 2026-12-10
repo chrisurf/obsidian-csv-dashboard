@@ -58,6 +58,11 @@ export interface RelationOptions {
   displayField?: string;
   /** Link to several records (IDs separated by ", "). */
   multiple?: boolean;
+  /**
+   * Name of the other direction, the heading on the linked record's card
+   * (“Required by” for a field “Requires”).
+   */
+  inverse?: string;
 }
 
 export interface FieldSchema {

@@ -561,7 +561,10 @@ function relationInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput
       db: target.db,
       fmt: ctx.fmt,
       displayField: field.relation?.displayField,
-      hide: (row) => multiple && ids.includes(target.db.idOf(row)),
+      // A record never links to itself (a relation within the same database).
+      hide: (row) =>
+        (multiple && ids.includes(target.db.idOf(row))) ||
+        (target.file.path === ctx.file.path && row === opts.row),
       onPick: (row) => link(target.db.idOf(row)),
       onCreate: canCreate() ? (query) => void createRecord(query) : undefined,
       several: multiple,
