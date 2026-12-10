@@ -91,6 +91,7 @@ describe("CSV Dashboard smoke test", () => {
       "Books.csv",
       "Brands.csv",
       "Collaborations.csv",
+      "Lessons.csv",
       "Messages.csv",
       "Packages.csv",
     ]);
@@ -596,7 +597,8 @@ describe("CSV Dashboard smoke test", () => {
       return true;
     `);
     await browser.pause(300);
-    expect(await heads()).toBe(2);
+    // Cooking Class, Home Library and Mia's Kitchen.
+    expect(await heads()).toBe(3);
     await obsidian(`
       [...document.querySelectorAll('[aria-label="Group by folder"]')].find((b) => b.offsetParent).click();
       return true;
