@@ -24,7 +24,19 @@ export const BUY_ME_A_COFFEE_IMAGE_URL =
 export const GUIDE_URL = `${GUIDE}/README.md`;
 
 /** Markdown shown in the modal: the newest changes first, then the basics. */
-export const WHATS_NEW = `## 🔗 Clickable links in your records
+export const WHATS_NEW = `## ↩️ Undo any change
+
+A status picked by mistake while scrolling, a wrong date, a deleted record — take it back with one tap.
+
+- 🔔 **Undo right away** — after every change a notice says what changed, with **Undo**.
+- ⏪ **Undo and redo in the toolbar** — press and hold to see the latest changes; **Ctrl/Cmd+Z** and **Ctrl/Cmd+Shift+Z** on a computer.
+- ✏️ **Reset a field** — **Escape** (or the toolbar's round arrow) puts back what a field had before you started typing.
+- 🛡️ **Safe** — exactly that change is turned back, and a value changed elsewhere in the meantime isn't overwritten without asking. **Delete** no longer asks first: undo brings the record back.
+- 💾 **Save when you leave a record** — a new setting between saving right away and only with **Save**.
+
+[Undo changes](${GUIDE}/views/undo.md)
+
+## 🔗 Clickable links in your records
 
 Text fields now show Markdown the way a note does: \`[[Welcome]]\` opens the note, a web link opens the page, and **bold**, _italic_ and #tags look right — in the card and in the table.
 

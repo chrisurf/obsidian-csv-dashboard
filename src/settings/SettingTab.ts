@@ -25,6 +25,7 @@ type ControlKey =
   | "defaultView"
   | "openDashboards"
   | "autoSave"
+  | "saveOnLeave"
   | "storeSchemaOnSave"
   | "autoStoreSchemaInAllFiles"
   | "locale"
@@ -92,6 +93,11 @@ export class CsvDashboardSettingTab extends PluginSettingTab {
             name: "Save automatically",
             desc: "Every valid change is written to the CSV right away. Off: the form shows save and discard buttons, and checks the whole record before saving.",
             control: { type: "toggle", key: "autoSave" },
+          },
+          {
+            name: "Save when leaving a record",
+            desc: "With saving automatically off: changes in the form are kept while you edit a record and saved when you go to another record or close it — valid changes only. Off: nothing is saved until you select Save.",
+            control: { type: "toggle", key: "saveOnLeave" },
           },
           {
             name: "Store the configuration in the CSV",
@@ -166,6 +172,7 @@ export class CsvDashboardSettingTab extends PluginSettingTab {
         break;
       case "openDashboards":
       case "autoSave":
+      case "saveOnLeave":
       case "storeSchemaOnSave":
       case "autoStoreSchemaInAllFiles":
         s[key as "openDashboards"] = value === true;

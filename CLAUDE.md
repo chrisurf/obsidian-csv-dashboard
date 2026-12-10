@@ -84,6 +84,11 @@ glue** (views, modals, settings, the store).
   of a record, lookups included. `filterKeys(db)` = columns + lookups (pass it
   to `cleanFilter`, not `db.header`).
   `filterLabels.ts` — operators per field type and chip texts.
+- `history.ts` — **pure** undo/redo: `History` (steps per action, limit
+  100, session only; one per file via `store.history(path)`), `conflicts`
+  (a value changed meanwhile), `applyStep`. Every write in `DatabaseView`
+  records a step (`record` / `recordSet`); undo applies exactly that change
+  and saves as usual.
 - `linkRecords.ts` — **pure** linking from the other side (a brand's card
   links an existing collaboration): `linkState` (linked / free / elsewhere for
   a single link), `withLink` / `withoutLink`. The value is written into the

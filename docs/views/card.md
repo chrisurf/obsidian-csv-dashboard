@@ -69,7 +69,7 @@ The card can't be edited — that keeps it calm to read. Select **Edit** at the 
 
 ## Delete a record
 
-Select **Delete** next to **Edit** at the end of the card. After you confirm, the record is removed from the CSV file and the card shows the next one. This can't be undone.
+Select **Delete** next to **Edit** at the end of the card. The record is removed from the CSV file and the card shows the next one. Changed your mind? Select **Undo** in the notice or in the toolbar, and the record is back at its place. See [Undo changes](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/undo.md).
 
 ## An empty database
 

@@ -85,7 +85,7 @@ The commands _Show as card_, _Show as table_, _Show as form_, _Add a new record_
 
 <table><tr>
 <td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form-layout.md"><b>Form layout</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/mobile.md"><b>On iPhone, iPad and Android</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/undo.md"><b>Undo changes</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

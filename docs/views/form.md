@@ -60,7 +60,9 @@ An invalid value is never written to the file. The input keeps what you typed, s
 
 **With _Save automatically_ off**, a bar appears at the bottom as soon as you change something: _Unsaved changes_, with **Discard** and **Save**. **Save** checks the whole record and writes it only when every field is valid. Otherwise you get a note such as _Please fix 2 fields before saving._, the fields that need attention are marked, and the first one gets the focus.
 
-If you leave a record that has unsaved changes — step to another record, switch to the card or the table, or select **+** — CSV Dashboard asks what to do: **Keep editing**, **Discard** or **Save**.
+If you leave a record that has unsaved changes — step to another record, switch to the card or the table, or select **+** — CSV Dashboard asks what to do: **Keep editing**, **Discard** or **Save**. With **Save when leaving a record** on, it saves them instead, as long as they are valid.
+
+Every saved change can be undone, and **Escape** resets a field before it's saved. See [Undo changes](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/undo.md).
 
 The setting is under [Settings → Saving](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md#saving).
 

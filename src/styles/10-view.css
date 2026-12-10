@@ -93,6 +93,43 @@
   background: var(--csvd-accent-soft);
 }
 
+/* Undo / redo: dimmed while there's nothing to do; accent while resetting a field. */
+.csvd-action.is-disabled {
+  opacity: 0.35;
+}
+
+.csvd-action-undo.is-reset {
+  color: var(--text-accent);
+}
+
+/*
+ * Phones: redo only shows when there is something to redo, and the
+ * database's name gives way to the buttons (the header above shows it).
+ */
+.is-phone .csvd-action-redo.is-disabled,
+.is-phone .csvd-toolbar-name {
+  display: none;
+}
+
+/* "Status changed · Undo" in a notice. */
+.csvd-undo-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.csvd-undo-notice-text {
+  flex: 1 1 auto;
+}
+
+.csvd-undo-notice-btn.csvd-undo-notice-btn {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 14px;
+  color: var(--text-on-accent);
+  background: var(--interactive-accent);
+}
+
 .csvd-action-primary.csvd-action-primary {
   color: var(--text-on-accent);
   background: var(--interactive-accent);

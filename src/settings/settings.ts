@@ -5,6 +5,11 @@ export interface CsvDashboardSettings {
   defaultView: ViewMode;
   /** Write valid changes immediately; off shows Save / Discard in the form. */
   autoSave: boolean;
+  /**
+   * With `autoSave` off: changes to a record are kept while it is open and
+   * saved when the user leaves it (another record, mode or file, or closing).
+   */
+  saveOnLeave: boolean;
   /** Write the schema line into a CSV whenever CSV Dashboard saves it. */
   storeSchemaOnSave: boolean;
   /** Write the detected schema into every CSV of the vault on start. */
@@ -30,6 +35,7 @@ export interface CsvDashboardSettings {
 export const DEFAULT_SETTINGS: CsvDashboardSettings = {
   defaultView: "card",
   autoSave: true,
+  saveOnLeave: false,
   storeSchemaOnSave: true,
   autoStoreSchemaInAllFiles: false,
   openDashboards: true,

@@ -19,6 +19,7 @@ Every database opens in one view and switches between three at the top: **Card**
 - **[Form view](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md)** — Enter and edit one record, with validation and automatic saving.
 - **[Form layout](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form-layout.md)** — Arrange fields in sections, set widths and hide what you don't need.
 - **[Search and navigation](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/search-and-navigation.md)** — Find records across all fields and step through them.
+- **[Undo changes](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/undo.md)** — Take back any change with one tap: a field, a ticked box, a deleted record.
 - **[On iPhone, iPad and Android](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/mobile.md)** — Every view on a phone, made for touch.
 
 <!-- /guide:pages -->

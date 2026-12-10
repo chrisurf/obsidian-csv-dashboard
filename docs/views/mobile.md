@@ -104,7 +104,7 @@ Tiles and widgets stack into one column. Switch between the dashboard and the no
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/search-and-navigation.md"><b>Search and navigation</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/undo.md"><b>Undo changes</b></a></td>
 <td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md"><b>Fields and relations</b></a></td>
 </tr></table>
 

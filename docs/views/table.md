@@ -50,7 +50,7 @@ Right-click a row for:
 - **Open as card** — show the record in the card view.
 - **Edit in form** — show the record in the form.
 - **Duplicate** — add a copy of the record right below it. The copy gets a new ID; unique fields are left empty. Handy when a brand books the same package again.
-- **Delete** — remove the record, after you confirm. This can't be undone.
+- **Delete** — remove the record. **Undo** in the notice or in the toolbar brings it back. See [Undo changes](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/undo.md).
 
 The menu names the record, for example _Duplicate brand_, when the database has a [record name](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#the-database-entry).
 

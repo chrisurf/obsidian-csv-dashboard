@@ -76,6 +76,11 @@
           "description": "Find records across all fields and step through them."
         },
         {
+          "file": "undo.md",
+          "title": "Undo changes",
+          "description": "Take back any change with one tap: a field, a ticked box, a deleted record."
+        },
+        {
           "file": "mobile.md",
           "title": "On iPhone, iPad and Android",
           "description": "Every view on a phone, made for touch."
