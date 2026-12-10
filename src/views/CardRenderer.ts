@@ -10,6 +10,7 @@ import { hiddenFieldKeys, sectionVisible } from "../schema/conditions";
 import { displayValue, splitList } from "../schema/format";
 import { FieldSchema, fieldLabel, MEDIA_TYPES } from "../schema/types";
 import { ViewContext } from "./context";
+import { linkExisting, unlink } from "./linkFromCard";
 
 export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): void {
   const { db } = ctx;
@@ -119,12 +120,18 @@ function renderBacklinks(ctx: ViewContext, parent: HTMLElement, row: number): vo
     setIcon(head.createSpan({ cls: "csvd-backlinks-icon" }), db.schema.icon ?? "link-2");
     head.createSpan({ text: db.schema.name ?? file.basename });
     head.createSpan({ cls: "csvd-count", text: String(rows.length) });
-    const add = head.createEl("button", {
+    const theirs = db.schema.recordName?.toLowerCase() ?? "record";
+    const mine = ctx.db.schema.recordName?.toLowerCase() ?? "record";
+    const tools = head.createDiv({ cls: "csvd-backlinks-tools" });
+    const linkBtn = tools.createEl("button", {
+      cls: "clickable-icon csvd-backlinks-link",
+      attr: { "aria-label": `Link an existing ${theirs} to this ${mine}`, type: "button" },
+    });
+    setIcon(linkBtn, "link-2");
+    linkBtn.addEventListener("click", () => linkExisting(ctx, link, row));
+    const add = tools.createEl("button", {
       cls: "clickable-icon csvd-backlinks-add",
-      attr: {
-        "aria-label": `New ${db.schema.recordName?.toLowerCase() ?? "record"} for this ${ctx.db.schema.recordName?.toLowerCase() ?? "record"}`,
-        type: "button",
-      },
+      attr: { "aria-label": `New ${theirs} for this ${mine}`, type: "button" },
     });
     setIcon(add, "plus");
     add.addEventListener("click", () => ctx.newLinkedRecord(file, { [field.key]: myId }));
@@ -160,6 +167,18 @@ function renderBacklinks(ctx: ViewContext, parent: HTMLElement, row: number): vo
         const v = db.get(r, status.key).trim();
         if (v) renderChip(item, v, status.options?.find((o) => o.value === v)?.color);
       }
+      const x = item.createEl("button", {
+        cls: "clickable-icon csvd-backlink-unlink",
+        attr: {
+          "aria-label": `Unlink “${db.title(r, ctx.fmt)}” (keeps the ${theirs})`,
+          type: "button",
+        },
+      });
+      setIcon(x, "x");
+      x.addEventListener("click", (e) => {
+        e.stopPropagation();
+        void unlink(ctx, link, r, row);
+      });
       setIcon(item.createSpan({ cls: "csvd-backlink-go" }), "chevron-right");
       item.addEventListener("click", () => ctx.openRecord(file, db.idOf(r), "card"));
     }

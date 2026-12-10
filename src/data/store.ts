@@ -17,6 +17,7 @@ import {
 } from "../schema/relations";
 import { DatabaseSchema } from "../schema/types";
 import { Database } from "./database";
+import { History } from "./history";
 
 type Listener = (path: string) => void;
 
@@ -27,6 +28,8 @@ export class DatabaseStore {
   /** Relation targets stored in a file's schema line, for finding linking databases. */
   private targetCache = new Map<string, { mtime: number; targets: string[] }>();
   private listeners = new Set<Listener>();
+  /** Undo histories by file path, for this session only. */
+  private histories = new Map<string, History>();
 
   constructor(private plugin: CsvDashboardPlugin) {
     const { vault } = plugin.app;
@@ -38,15 +41,33 @@ export class DatabaseStore {
     };
     plugin.registerEvent(vault.on("modify", changed));
     plugin.registerEvent(vault.on("create", changed));
-    plugin.registerEvent(vault.on("delete", changed));
+    plugin.registerEvent(
+      vault.on("delete", (f) => {
+        this.histories.delete(f.path);
+        changed(f);
+      }),
+    );
     plugin.registerEvent(
       vault.on("rename", (f, old) => {
+        const history = this.histories.get(old);
+        this.histories.delete(old);
+        if (history) this.histories.set(f.path, history);
         this.cache.delete(old);
         this.targetCache.delete(old);
         changed(f);
         if (f instanceof TFile && isCsv(f)) void this.relinkAfterRename(f, old);
       }),
     );
+  }
+
+  /** The undo history of a database, kept while Obsidian runs (it follows renames). */
+  history(path: string): History {
+    let h = this.histories.get(path);
+    if (!h) {
+      h = new History();
+      this.histories.set(path, h);
+    }
+    return h;
   }
 
   get app() {

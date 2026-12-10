@@ -79,6 +79,15 @@ export default class CsvDashboardPlugin extends Plugin {
       );
     }
 
+    // Page previews of links in databases and dashboards (Settings → Page preview).
+    this.registerHoverLinkSource(VIEW_TYPE_DATABASE, {
+      display: "CSV Dashboard",
+      defaultMod: true,
+    });
+    this.registerHoverLinkSource(VIEW_TYPE_DASHBOARD, {
+      display: "CSV Dashboard dashboards",
+      defaultMod: true,
+    });
     registerDashboards(this);
     registerCatalogs(this);
     this.registerMenus();

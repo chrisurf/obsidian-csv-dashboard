@@ -5,7 +5,14 @@
 
 import { MarkdownRenderer, setIcon } from "obsidian";
 import { lookupProblemText } from "../data/lookup";
-import { displayValue, fieldBoolean, fieldNumber, isUrl, splitList } from "../schema/format";
+import {
+  displayValue,
+  fieldBoolean,
+  fieldNumber,
+  hasInlineMarkdown,
+  isUrl,
+  splitList,
+} from "../schema/format";
 import { FieldSchema, MEDIA_TYPES } from "../schema/types";
 import { ViewContext } from "../views/context";
 import { renderMedia } from "./media";
@@ -99,11 +106,21 @@ export function renderValue(
       return false;
     case "longtext":
       if (opts.compact) {
-        parent.createSpan({ cls: "csvd-clamp", text: value.replace(/\s*\n\s*/g, " ") });
+        const line = value.replace(/\s*\n\s*/g, " ");
+        if (hasInlineMarkdown(line)) renderInlineMarkdown(ctx, parent, line, true);
+        else parent.createSpan({ cls: "csvd-clamp", text: line });
       } else {
         const md = parent.createDiv({ cls: "csvd-markdown markdown-rendered" });
         void MarkdownRenderer.render(ctx.app, value, md, ctx.file.path, ctx.component);
       }
+      return true;
+    case "text":
+      // Links and other Markdown in a text field: rendered and clickable.
+      if (hasInlineMarkdown(value)) {
+        renderInlineMarkdown(ctx, parent, value, !!opts.compact);
+        return true;
+      }
+      parent.createSpan({ text: displayValue(value, field, ctx.fmt) });
       return true;
     case "currency":
     case "number":
@@ -123,6 +140,23 @@ export function renderValue(
       parent.createSpan({ text: displayValue(value, field, ctx.fmt) });
       return true;
   }
+}
+
+/**
+ * Markdown of a text value as Obsidian renders it — wikilinks, links, tags,
+ * emphasis — on one line in the table (`compact`). Internal links are
+ * opened by the view (see DatabaseView), like in a note.
+ */
+export function renderInlineMarkdown(
+  ctx: ViewContext,
+  parent: HTMLElement,
+  value: string,
+  compact: boolean,
+): void {
+  const md = parent.createDiv({
+    cls: `csvd-markdown csvd-inline-md markdown-rendered${compact ? " csvd-clamp" : ""}`,
+  });
+  void MarkdownRenderer.render(ctx.app, value, md, ctx.file.path, ctx.component);
 }
 
 /**

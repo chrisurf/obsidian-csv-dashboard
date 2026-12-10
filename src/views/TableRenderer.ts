@@ -4,12 +4,14 @@
  * in chunks so large files stay fast.
  */
 
-import { Menu, Platform, setIcon } from "obsidian";
-import { compareValues, fieldBoolean, sortValue, storeBoolean } from "../schema/format";
+import { Menu, Notice, Platform, setIcon } from "obsidian";
+import { compareValues, fieldBoolean, sortValue, splitList, storeBoolean } from "../schema/format";
 import { FieldSchema, fieldLabel, TYPE_INFO } from "../schema/types";
+import { withLink } from "../data/linkRecords";
 import { lookupSortValue } from "../data/lookup";
 import { renderLookup, renderValue } from "../ui/display";
 import { createFieldInput } from "../ui/fieldInput";
+import { RecordPickerModal } from "../ui/suggest";
 import { ViewContext } from "./context";
 
 const CHUNK = 150;
@@ -253,8 +255,40 @@ export class TableRenderer {
     td.addClass("is-selected");
   }
 
+  /**
+   * A relation cell opens the record search right away — the same one as
+   * the form's. False when the linked database isn't loaded.
+   */
+  private pickRelation(td: HTMLElement, row: number, f: FieldSchema): boolean {
+    const target = f.relation?.target ? this.ctx.related(f.relation.target) : null;
+    if (!target) return false;
+    const multiple = !!f.relation?.multiple;
+    const ids = () => splitList(this.ctx.db.get(row, f.key));
+    const link = (id: string) => {
+      const err = this.host.edit(row, f.key, withLink(this.ctx.db.get(row, f.key), id, multiple));
+      if (err) new Notice(err);
+      else this.paintCell(td, row, f);
+    };
+    new RecordPickerModal(this.ctx.app, {
+      db: target.db,
+      fmt: this.ctx.fmt,
+      displayField: f.relation?.displayField,
+      hide: (r) => ids().includes(target.db.idOf(r)),
+      onPick: (r) => link(target.db.idOf(r)),
+      onCreate: target.db.schema.idField
+        ? (query) =>
+            void this.ctx.createLinkedRecord(target, query).then((id) => {
+              if (id) link(id);
+            })
+        : undefined,
+      several: multiple,
+    }).open();
+    return true;
+  }
+
   private startEdit(td: HTMLElement, row: number, f: FieldSchema): void {
     if (f.readonly || f.type === "id" || f.type === "boolean" || f.type === "lookup") return;
+    if (f.type === "relation" && this.pickRelation(td, row, f)) return;
     if (!INLINE.has(f.type)) {
       this.host.open(row, "form");
       return;

@@ -14,6 +14,7 @@ import {
 import { Database } from "../data/database";
 import { FormatContext, displayValue, mediaKind, normalizeText } from "../schema/format";
 import { ChoiceOption } from "../schema/types";
+import { hasExactName } from "../data/linkRecords";
 import { MediaKind } from "./media";
 
 interface ChoiceItem {
@@ -64,43 +65,88 @@ export class ChoiceSuggest extends AbstractInputSuggest<ChoiceItem> {
   }
 }
 
-/** Stands for "Create “…”" in the record picker. */
+/** Stands for "Create “…”" / "New …" in the record picker. */
 const CREATE = -1;
 
+export interface RecordPickerOptions {
+  db: Database;
+  fmt: FormatContext;
+  /** The field shown as a record's name (a relation's "Shown field"); default: the title. */
+  displayField?: string;
+  /** Records not offered (already linked). Asked again after every pick. */
+  hide?: (row: number) => boolean;
+  /** A note under a record's name, such as "Linked to Fizz Lab". */
+  note?: (row: number) => string | undefined;
+  onPick(row: number): void | Promise<void>;
+  /** Offers to create a record: "New …" on top, or the typed name last when nothing matches exactly. */
+  onCreate?: (query: string) => void;
+  /** The create item while nothing is typed ("New collaboration"); none when unset. */
+  newLabel?: string;
+  /**
+   * Several in a row: Shift-click or Shift+Enter links and keeps the search
+   * open; on touch, a "Link several" switch does the same.
+   */
+  several?: boolean;
+  placeholder?: string;
+}
+
 /**
- * Picks a record of a database (relations). With `onCreate`, a typed name
- * without an exact match offers to create a record with it.
+ * The one record picker — the relation input of the form, a relation cell
+ * of the table and "Link existing" on a card all use it, so it behaves the
+ * same everywhere: search across all fields, the shown name (never the ID,
+ * unless two records share a name and nothing else tells them apart), the
+ * subtitle under it, and creating a record from the typed name.
  */
-export class RecordSuggestModal extends SuggestModal<number> {
+export class RecordPickerModal extends SuggestModal<number> {
   private query = "";
+  private keepOpen = false;
 
   constructor(
     app: App,
-    private db: Database,
-    private fmt: FormatContext,
-    private onPick: (row: number) => void,
-    private displayField?: string,
-    private exclude: Set<string> = new Set(),
-    private onCreate?: (query: string) => void,
+    private o: RecordPickerOptions,
   ) {
     super(app);
-    this.setPlaceholder(`Search ${db.schema.name ?? "records"}…`);
+    this.setPlaceholder(o.placeholder ?? `Search ${o.db.schema.name ?? "records"}…`);
+    this.modalEl.addClass("csvd-record-picker");
+    if (o.several) {
+      this.setInstructions([
+        { command: "↵", purpose: "to link" },
+        { command: "shift ↵", purpose: "to link and keep searching" },
+        { command: "esc", purpose: "to close" },
+      ]);
+      this.scope.register(["Shift"], "Enter", (evt) => {
+        evt.preventDefault();
+        this.resultContainerEl
+          .querySelector(".suggestion-item.is-selected")
+          ?.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+        return false;
+      });
+      const label = this.modalEl.createEl("label", { cls: "csvd-picker-several" });
+      const box = label.createEl("input", { type: "checkbox" });
+      label.createSpan({ text: "Link several" });
+      box.addEventListener("change", () => (this.keepOpen = box.checked));
+    }
+  }
+
+  private name(row: number): string {
+    return this.o.db.title(row, this.o.fmt, this.o.displayField);
   }
 
   getSuggestions(query: string): number[] {
+    const db = this.o.db;
     this.query = query.trim();
-    const rows = [...Array(this.db.size).keys()].filter((r) => !this.exclude.has(this.db.idOf(r)));
+    const rows = [...Array(db.size).keys()].filter((r) => !this.o.hide?.(r));
     let found = rows.slice(0, 100);
     if (this.query) {
-      const hits = new Set(this.db.search(query, this.fmt).map((h) => h.row));
+      const hits = new Set(db.search(query, this.o.fmt).map((h) => h.row));
       found = rows.filter((r) => hits.has(r)).slice(0, 100);
     }
-    if (this.onCreate && this.query) {
-      const q = normalizeText(this.query);
-      const exact = [...Array(this.db.size).keys()].some(
-        (r) => normalizeText(this.db.title(r, this.fmt, this.displayField)) === q,
-      );
-      if (!exact) found.push(CREATE);
+    if (this.o.onCreate) {
+      const names = [...Array(db.size).keys()].map((r) => this.name(r));
+      // Nothing typed: "New …" on top. Typed: matches first (Enter picks the
+      // best one), "Create “…”" last, and only without an exact match.
+      if (!this.query && this.o.newLabel) found.unshift(CREATE);
+      else if (this.query && !hasExactName(names, this.query)) found.push(CREATE);
     }
     return found;
   }
@@ -109,25 +155,46 @@ export class RecordSuggestModal extends SuggestModal<number> {
     if (row === CREATE) {
       el.addClass("csvd-choice-suggestion", "csvd-record-create");
       setIcon(el.createSpan({ cls: "csvd-choice-create-icon" }), "plus");
-      el.createSpan({ text: `Create “${this.query}”` });
+      el.createSpan({ text: this.query ? `Create “${this.query}”` : (this.o.newLabel ?? "") });
       return;
     }
+    const db = this.o.db;
     el.addClass("csvd-record-suggestion");
-    el.createDiv({
-      cls: "csvd-record-suggestion-title",
-      text: this.db.title(row, this.fmt, this.displayField),
-    });
-    const sub = this.db.schema.subtitleField;
-    const subField = sub ? this.db.field(sub) : undefined;
-    const meta = [`#${this.db.idOf(row)}`];
-    if (subField && subField.type !== "relation")
-      meta.push(displayValue(this.db.get(row, subField.key), subField, this.fmt));
-    el.createDiv({ cls: "csvd-record-suggestion-meta", text: meta.filter(Boolean).join(" · ") });
+    const name = this.name(row);
+    el.createDiv({ cls: "csvd-record-suggestion-title", text: name });
+    const sub = db.schema.subtitleField;
+    const subField = sub ? db.field(sub) : undefined;
+    const meta: string[] = [];
+    if (subField && subField.type !== "relation" && subField.key !== this.o.displayField)
+      meta.push(displayValue(db.get(row, subField.key), subField, this.o.fmt));
+    if (!meta.some(Boolean) && this.sharesName(row, name)) meta.push(`#${db.idOf(row)}`);
+    const note = this.o.note?.(row);
+    if (note) meta.push(note);
+    const text = meta.filter(Boolean).join(" · ");
+    if (text) el.createDiv({ cls: "csvd-record-suggestion-meta", text });
+  }
+
+  /** Another record has the same name: then the ID is the only way to tell them apart. */
+  private sharesName(row: number, name: string): boolean {
+    for (let r = 0; r < this.o.db.size; r++) if (r !== row && this.name(r) === name) return true;
+    return false;
+  }
+
+  selectSuggestion(row: number, evt: MouseEvent | KeyboardEvent): void {
+    if (row !== CREATE && this.o.several && (evt.shiftKey || this.keepOpen)) {
+      void Promise.resolve(this.o.onPick(row)).then(() => {
+        this.inputEl.value = "";
+        this.inputEl.dispatchEvent(new Event("input"));
+        this.inputEl.focus();
+      });
+      return;
+    }
+    super.selectSuggestion(row, evt);
   }
 
   onChooseSuggestion(row: number): void {
-    if (row === CREATE) this.onCreate?.(this.query);
-    else this.onPick(row);
+    if (row === CREATE) this.o.onCreate?.(this.query);
+    else void this.o.onPick(row);
   }
 }
 

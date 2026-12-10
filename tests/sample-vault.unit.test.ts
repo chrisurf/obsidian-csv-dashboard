@@ -221,7 +221,7 @@ describe("Unit: sample vault", () => {
   });
 
   it("keeps phone numbers and codes out of the number types", () => {
-    expect(detectField("Contact", ["+1 555 0110", "+44 20 5550114", "+1 555 0117"]).type).toBe(
+    expect(detectField("Contact", ["+1 555 0110", "+44 20 7946 0114", "+1 555 0117"]).type).toBe(
       "phone",
     );
     expect(detectField("Code", ["MIA10", "NONNA15", "GREEN10", "MIA10"]).type).not.toMatch(

@@ -64,3 +64,15 @@
 .csvd-new-record .modal-button-container {
   flex-wrap: wrap;
 }
+
+/* "Link several": keeps the record search open after a pick. */
+.csvd-picker-several {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: var(--size-4-2) var(--size-4-3);
+  border-top: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  cursor: pointer;
+}

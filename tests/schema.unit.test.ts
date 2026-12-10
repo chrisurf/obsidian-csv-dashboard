@@ -201,7 +201,7 @@ describe("Unit: validation", () => {
   it("validates by type, range, pattern and uniqueness", () => {
     expect(validateValue("", field({ required: true }))).toMatch(/required/);
     expect(validateValue("nope", field({ type: "email" }))).toMatch(/email/);
-    expect(validateValue("+49 30 123456", field({ type: "phone" }))).toBeNull();
+    expect(validateValue("+49 30 23125 123", field({ type: "phone" }))).toBeNull();
     expect(validateValue("12a", field({ type: "phone" }))).toMatch(/phone/);
     expect(validateValue("2024-13-01", field({ type: "date" }))).toMatch(/date/);
     expect(validateValue("5", field({ type: "number", max: 3 }))).toMatch(/at most 3/);

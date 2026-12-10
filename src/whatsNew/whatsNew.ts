@@ -24,7 +24,38 @@ export const BUY_ME_A_COFFEE_IMAGE_URL =
 export const GUIDE_URL = `${GUIDE}/README.md`;
 
 /** Markdown shown in the modal: the newest changes first, then the basics. */
-export const WHATS_NEW = `## 🎯 Dashboards open your saved views
+export const WHATS_NEW = `## ↩️ Undo any change
+
+A status picked by mistake while scrolling, a wrong date, a deleted record — take it back with one tap.
+
+- 🔔 **Undo right away** — after every change a notice says what changed, with **Undo**.
+- ⏪ **Undo and redo in the toolbar** — press and hold to see the latest changes; **Ctrl/Cmd+Z** and **Ctrl/Cmd+Shift+Z** on a computer.
+- ✏️ **Reset a field** — **Escape** (or the toolbar's round arrow) puts back what a field had before you started typing.
+- 🛡️ **Safe** — exactly that change is turned back, and a value changed elsewhere in the meantime isn't overwritten without asking. **Delete** no longer asks first: undo brings the record back.
+- 💾 **Save when you leave a record** — a new setting between saving right away and only with **Save**.
+
+[Undo changes](${GUIDE}/views/undo.md)
+
+## 🧭 The guide, step by step
+
+New pages in the User Guide show how to use CSV Dashboard, not just what it can do: plan your databases, set one up, link two of them, build a dashboard, and the moves of everyday work — with pictures from Mia's Kitchen.
+
+[Step by step](${GUIDE}/step-by-step/README.md)
+
+## 🔗 Clickable links in your records
+
+Text fields now show Markdown the way a note does: \`[[Welcome]]\` opens the note, a web link opens the page, and **bold**, _italic_ and #tags look right — in the card and in the table.
+
+- 👆 **One click** opens a linked note; **Ctrl/Cmd-click** opens it in a new tab, and hovering shows a preview.
+- 📋 **In the table** a link opens instead of starting to edit the cell.
+- 🔗 **Link from the other side** — on a brand's card, the new **link** icon next to **+** links an existing collaboration: search by name, select it, done. The link is saved in the collaboration; **×** unlinks it again. A relation cell in the table opens the same search. [Link an existing record](${GUIDE}/fields/relations.md#link-an-existing-record-from-the-card)
+- 🗑️ **Delete from the card** — a **Delete** button next to **Edit** removes the record; **Undo** brings it back.
+- 🎛️ **Clearer filter bar** — conditions are outlined chips, the buttons next to them look like buttons, all at one height, readable with any accent color.
+- 📱 **Fold the filter bar** to one line — count and number of conditions — so a long filter leaves room for your records. On a phone it starts folded.
+
+[Links and Markdown in text](${GUIDE}/fields/field-types.md#links-and-markdown-in-text)
+
+## 🎯 Dashboards open your saved views
 
 A widget or tile on a dashboard can now name a **saved table view** — \`view: Open deals\`. One click takes you straight to the records that matter.
 

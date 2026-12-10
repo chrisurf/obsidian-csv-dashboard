@@ -8,8 +8,11 @@
  */
 
 import {
+  Keymap,
   Menu,
   Notice,
+  Platform,
+  requireApiVersion,
   Scope,
   setIcon,
   TextFileView,
@@ -30,6 +33,7 @@ import {
   sameFilter,
   setColumnCondition,
 } from "../data/filter";
+import { applyStep, Change, conflicts, Direction, History, rowAfter } from "../data/history";
 import { lookupResolver } from "../data/lookup";
 import { isCsv } from "../data/store";
 import {
@@ -51,7 +55,7 @@ import { folderOf } from "../schema/relations";
 import { createRecordInModal } from "../ui/NewRecordModal";
 import { askViewDefaults } from "../ui/ViewDefaultsModal";
 import type CsvDashboardPlugin from "../plugin";
-import { displayValue, FormatContext } from "../schema/format";
+import { displayValue, FormatContext, splitList } from "../schema/format";
 import {
   FieldSchema,
   fieldLabel,
@@ -90,6 +94,11 @@ interface DatabaseViewState {
   /** The form is the selected view's group form. */
   group?: boolean;
 }
+
+/** Per device: whether the filter bar is folded (local storage of the vault). */
+const FILTERBAR_COLLAPSED = "csv-dashboard-filterbar-collapsed";
+/** The choice once made, shared by every open database (null: not chosen yet). */
+let filterbarCollapsed: boolean | null = null;
 
 const MODES: { mode: ViewMode; icon: string; label: string }[] = [
   { mode: "card", icon: "id-card", label: "Card" },
@@ -140,6 +149,12 @@ export class DatabaseView extends TextFileView {
   private form: FormRenderer | null = null;
   private table: TableRenderer | null = null;
   private unsubscribe: (() => void) | null = null;
+  /** Undo and redo in the toolbar; updated without a full render. */
+  private undoBtn: HTMLButtonElement | null = null;
+  private redoBtn: HTMLButtonElement | null = null;
+  /** The text field being edited and its value before, for "Reset field" and Escape. */
+  private fieldStart: { el: HTMLInputElement | HTMLTextAreaElement; value: string } | null = null;
+  private undoNotice: Notice | null = null;
 
   private toolbarEl!: HTMLElement;
   private viewEl!: HTMLElement;
@@ -159,6 +174,14 @@ export class DatabaseView extends TextFileView {
       this.openSearch();
       return false;
     });
+    // Undo / redo of saved changes; inside a text field, the field's own undo.
+    const undoKey = (dir: Direction) => () => {
+      if (this.isTyping()) return true;
+      void this.undo(dir);
+      return false;
+    };
+    this.scope.register(["Mod"], "z", undoKey("undo"));
+    this.scope.register(["Mod", "Shift"], "z", undoKey("redo"));
   }
 
   getViewType(): string {
@@ -189,7 +212,64 @@ export class DatabaseView extends TextFileView {
       void this.onStoreChange(path);
     });
     this.contentEl.addEventListener("keydown", (e) => this.onKey(e));
+    this.registerLinks();
+    this.trackFields();
     await super.onOpen();
+  }
+
+  /**
+   * Links in rendered Markdown (text fields, long text) work like in a note:
+   * a click opens an internal link (Ctrl/Cmd: in a new tab), hovering shows
+   * the page preview. A click on any link never starts editing a cell.
+   */
+  private registerLinks(): void {
+    const linkOf = (evt: Event) => {
+      const a = (evt.target as HTMLElement | null)?.closest?.("a");
+      return a && this.contentEl.contains(a) ? a : null;
+    };
+    const internal = (a: HTMLAnchorElement) =>
+      a.hasClass("internal-link") ? (a.getAttribute("data-href") ?? a.getAttribute("href")) : null;
+    this.registerDomEvent(
+      this.contentEl,
+      "click",
+      (evt) => {
+        const a = linkOf(evt);
+        if (!a) return;
+        evt.stopPropagation();
+        const href = internal(a);
+        if (!href) return; // External links open in the browser as usual.
+        evt.preventDefault();
+        void this.app.workspace.openLinkText(href, this.file?.path ?? "", Keymap.isModEvent(evt));
+      },
+      { capture: true },
+    );
+    this.registerDomEvent(
+      this.contentEl,
+      "dblclick",
+      (evt) => {
+        if (linkOf(evt)) evt.stopPropagation();
+      },
+      { capture: true },
+    );
+    this.registerDomEvent(this.contentEl, "mouseover", (evt) => {
+      const a = linkOf(evt);
+      const href = a ? internal(a) : null;
+      if (!a || !href) return;
+      this.app.workspace.trigger("hover-link", {
+        event: evt,
+        source: VIEW_TYPE_DATABASE,
+        hoverParent: this,
+        targetEl: a,
+        linktext: href,
+        sourcePath: this.file?.path ?? "",
+      });
+    });
+  }
+
+  /** Closing the tab or opening another file: save a valid draft first, when that's the setting. */
+  async onUnloadFile(file: TFile): Promise<void> {
+    this.saveDraftOnLeave();
+    await super.onUnloadFile(file);
   }
 
   async onClose(): Promise<void> {
@@ -545,6 +625,9 @@ export class DatabaseView extends TextFileView {
       b.addEventListener("click", fn);
       return b;
     };
+    this.undoBtn = this.historyButton(actions, "undo");
+    this.redoBtn = this.historyButton(actions, "redo");
+    this.updateUndoButtons();
     action(
       "search",
       "Search records (Mod+F)",
@@ -647,8 +730,16 @@ export class DatabaseView extends TextFileView {
     }
     const wrap = this.bodyEl.createDiv({ cls: "csvd-page" });
     renderCard(ctx, wrap, this.row);
-    const edit = wrap.createDiv({ cls: "csvd-card-actions" });
-    const b = edit.createEl("button", { cls: "csvd-card-edit", attr: { type: "button" } });
+    const actions = wrap.createDiv({ cls: "csvd-card-actions" });
+    const row = this.row;
+    const del = actions.createEl("button", {
+      cls: "csvd-card-edit csvd-card-delete",
+      attr: { type: "button" },
+    });
+    setIcon(del.createSpan(), "trash-2");
+    del.createSpan({ text: "Delete" });
+    del.addEventListener("click", () => this.deleteRecord(row));
+    const b = actions.createEl("button", { cls: "csvd-card-edit", attr: { type: "button" } });
     setIcon(b.createSpan(), "pencil");
     b.createSpan({ text: "Edit" });
     b.addEventListener("click", () => this.setMode("form"));
@@ -712,7 +803,11 @@ export class DatabaseView extends TextFileView {
     const bar = this.footerEl.createDiv({ cls: "csvd-savebar" });
     bar.createSpan({
       cls: "csvd-savebar-text",
-      text: this.draftIsNew ? "Not saved yet" : "Unsaved changes",
+      text: this.draftIsNew
+        ? "Not saved yet"
+        : this.savesOnLeave
+          ? "Unsaved changes — saved when you leave this record"
+          : "Unsaved changes",
     });
     const discard = bar.createEl("button", { text: "Discard" });
     discard.addEventListener("click", () => this.discardDraft());
@@ -759,25 +854,32 @@ export class DatabaseView extends TextFileView {
         if (!db) return null;
         const err = db.validate(row, key, value);
         if (err) return err;
-        if (db.get(row, key) !== value) {
+        const before = db.get(row, key);
+        if (before !== value) {
           db.set(row, key, value);
           this.keepRow(row);
           this.changed();
+          this.recordSet(row, key, before, value);
         }
         return null;
       },
       open: (row, mode) => void this.showRecord(row, mode),
       duplicate: (row) => {
         const r = this.db?.duplicateRow(row);
-        if (r !== undefined) {
+        if (r !== undefined && this.db) {
           this.shiftKept(row + 1, 1);
           this.keepRow(r);
+          const db = this.db;
+          this.record(
+            [{ kind: "insert", row: r, id: this.idFor(r), values: db.rows[r].slice() }],
+            `“${db.title(row, this.plugin.formatContext())}” duplicated`,
+          );
         }
         this.changed();
         this.focusRow = r ?? null;
         this.render();
       },
-      remove: (row) => void this.deleteRecord(row),
+      remove: (row) => this.deleteRecord(row),
       add: () => this.newRecord(),
     });
     this.table.render(this.bodyEl);
@@ -830,15 +932,19 @@ export class DatabaseView extends TextFileView {
 
     if (this.plugin.settings.autoSave && !this.draftIsNew) {
       if (err) return err;
-      if (db.get(this.row, key) !== value) {
+      const before = db.get(this.row, key);
+      if (before !== value) {
         db.set(this.row, key, value);
         this.keepRow(this.row);
         this.changed();
+        this.recordSet(this.row, key, before, value);
       }
       return null;
     }
 
-    // Draft: a new record, or manual saving.
+    // Draft: a new record, or manual saving. A value that didn't change
+    // (a field reset with Escape) doesn't start one.
+    if (!this.draft && !this.draftIsNew && db.get(this.row, key) === value) return err;
     const hadDraft = !!this.draft;
     if (!this.draft) this.draft = (db.rows[this.row] ?? db.blankRecord()).slice();
     this.draft[c] = value;
@@ -863,8 +969,29 @@ export class DatabaseView extends TextFileView {
   private commitDraft(): void {
     const db = this.db;
     if (!db || !this.draft) return;
-    if (this.draftIsNew) this.row = db.addRow(this.draft);
-    else db.rows[this.row] = this.draft;
+    const fmt = this.plugin.formatContext();
+    if (this.draftIsNew) {
+      this.row = db.addRow(this.draft);
+      this.record(
+        [{ kind: "insert", row: this.row, id: this.idFor(this.row), values: this.draft.slice() }],
+        `“${db.title(this.row, fmt)}” added`,
+      );
+    } else {
+      const before = (db.rows[this.row] ?? []).slice();
+      db.rows[this.row] = this.draft;
+      this.record(
+        [
+          {
+            kind: "replace",
+            row: this.row,
+            id: this.idFor(this.row),
+            before,
+            after: this.draft.slice(),
+          },
+        ],
+        `“${db.title(this.row, fmt)}” saved`,
+      );
+    }
     this.keepRow(this.row);
     this.draft = null;
     this.draftIsNew = false;
@@ -898,6 +1025,21 @@ export class DatabaseView extends TextFileView {
     this.render();
   }
 
+  /** Manual saving that saves a record's changes when the user leaves it. */
+  private get savesOnLeave(): boolean {
+    return !this.plugin.settings.autoSave && this.plugin.settings.saveOnLeave;
+  }
+
+  /** Saves the draft without asking, when it is valid and saving on leave is on. */
+  private saveDraftOnLeave(): boolean {
+    const db = this.db;
+    if (!db || !this.draft || !this.savesOnLeave) return false;
+    const errors = db.validateRecord(this.draftIsNew ? -1 : this.row, this.draft);
+    if (Object.keys(errors).length > 0) return false;
+    this.commitDraft();
+    return true;
+  }
+
   /** Asks what to do with unsaved values; false = stay. */
   private async leaveDraft(): Promise<boolean> {
     if (!this.draft) return true;
@@ -905,6 +1047,7 @@ export class DatabaseView extends TextFileView {
       this.draft = null;
       return true;
     }
+    if (this.saveDraftOnLeave()) return true;
     const choice = await confirm(
       this.app,
       "Unsaved changes",
@@ -1070,26 +1213,271 @@ export class DatabaseView extends TextFileView {
     }
   }
 
-  private async deleteRecord(row: number): Promise<void> {
+  private deleteRecord(row: number): void {
     const db = this.db;
     if (!db) return;
+    // No question first: the notice offers Undo, and so does the toolbar.
     const name = db.title(row, this.plugin.formatContext());
-    const ok = await confirm(
-      this.app,
-      `Delete “${name}”?`,
-      "The record is removed from the CSV file. This can't be undone.",
-      [
-        { id: "cancel", label: "Cancel" },
-        { id: "delete", label: "Delete", warning: true },
-      ],
-    );
-    if (ok !== "delete") return;
+    const values = (db.rows[row] ?? []).slice();
+    const id = this.idFor(row);
     db.deleteRow(row);
+    this.record([{ kind: "delete", row, id, values }], `“${name}” deleted`);
     this.keep.delete(row);
     this.shiftKept(row + 1, -1);
     this.clampRow();
     this.changed();
     this.render();
+  }
+
+  // --- Undo and redo ---------------------------------------------------------------
+
+  private get history(): History | null {
+    return this.file ? this.plugin.store.history(this.file.path) : null;
+  }
+
+  /** ID of a record for the history ("" without an ID field: then by position). */
+  private idFor(row: number): string {
+    return this.db?.schema.idField ? this.db.idOf(row) : "";
+  }
+
+  /** A saved change: into the history, with a notice that offers to undo it. */
+  private record(changes: Change[], label: string, detail = label): void {
+    const h = this.history;
+    if (!h || changes.length === 0) return;
+    h.record({ label, detail, time: Date.now(), changes });
+    this.updateUndoButtons();
+    this.showUndoNotice(label);
+  }
+
+  /** One field of one record changed. */
+  private recordSet(row: number, key: string, before: string, after: string): void {
+    const db = this.db;
+    if (!db) return;
+    const f = db.field(key);
+    const name = f ? fieldLabel(f) : key;
+    const fmt = this.searchContext();
+    const show = (v: string) => {
+      if (!v.trim()) return "empty";
+      if (f?.type === "relation")
+        return splitList(v)
+          .map((id) => fmt.relationTitle?.(f, id) ?? id)
+          .join(", ");
+      return f ? displayValue(v, f, fmt) : v;
+    };
+    this.record(
+      [{ kind: "set", row, id: this.idFor(row), key, before, after }],
+      `${name} changed`,
+      `${db.title(row, fmt)} · ${name}: ${show(before)} → ${show(after)}`,
+    );
+  }
+
+  /** "Status changed · Undo" for a few seconds — at the top, never over the keyboard. */
+  private showUndoNotice(label: string): void {
+    this.undoNotice?.hide();
+    const frag = createFragment();
+    const wrap = frag.createDiv({ cls: "csvd-undo-notice" });
+    wrap.createSpan({ cls: "csvd-undo-notice-text", text: label });
+    const b = wrap.createEl("button", { cls: "csvd-undo-notice-btn", text: "Undo" });
+    const notice = new Notice(frag, 5000);
+    this.undoNotice = notice;
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      notice.hide();
+      void this.undo("undo");
+    });
+  }
+
+  /** The text field being edited differs from its value before: undo resets it. */
+  private fieldDirty(): boolean {
+    const s = this.fieldStart;
+    return !!s && s.el.isConnected && s.el.value !== s.value;
+  }
+
+  /** Puts the field being edited back to its value before; nothing is saved. */
+  private resetField(): boolean {
+    const s = this.fieldStart;
+    if (!s || !this.fieldDirty()) return false;
+    s.el.value = s.value;
+    s.el.dispatchEvent(new Event("input", { bubbles: true }));
+    this.fieldStart = null;
+    s.el.blur();
+    this.updateUndoButtons();
+    return true;
+  }
+
+  /** Remembers a text field's value when editing starts (form and table). */
+  private trackFields(): void {
+    const isText = (el: EventTarget | null): el is HTMLInputElement | HTMLTextAreaElement =>
+      (el instanceof HTMLTextAreaElement ||
+        (el instanceof HTMLInputElement &&
+          !["checkbox", "radio", "range", "file", "button"].includes(el.type))) &&
+      !el.closest(".csvd-search-slot, .csvd-filter-pop");
+    this.registerDomEvent(this.contentEl, "focusin", (e) => {
+      if (!isText(e.target)) return;
+      if (this.fieldStart?.el !== e.target)
+        this.fieldStart = { el: e.target, value: e.target.value };
+      this.updateUndoButtons();
+    });
+    this.registerDomEvent(this.contentEl, "input", () => this.updateUndoButtons());
+    this.registerDomEvent(this.contentEl, "focusout", () => {
+      window.setTimeout(() => {
+        if (this.fieldStart && activeDocument.activeElement !== this.fieldStart.el) {
+          this.fieldStart = null;
+          this.updateUndoButtons();
+        }
+      }, 0);
+    });
+    // Escape in a form field: back to the value before, nothing saved.
+    this.registerDomEvent(
+      this.contentEl,
+      "keydown",
+      (e) => {
+        if (e.key !== "Escape" || this.mode !== "form" || !this.fieldDirty()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.resetField();
+      },
+      { capture: true },
+    );
+  }
+
+  /** Undo or redo in the toolbar: a click acts, a long press or right-click lists the changes. */
+  private historyButton(parent: HTMLElement, dir: Direction): HTMLButtonElement {
+    const b = parent.createEl("button", {
+      cls: `clickable-icon csvd-action csvd-action-${dir}`,
+      attr: { type: "button" },
+    });
+    // Keep the focus in a field being edited, so undo can reset it.
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    let timer = 0;
+    let long = false;
+    const cancel = () => window.clearTimeout(timer);
+    b.addEventListener("pointerdown", () => {
+      long = false;
+      cancel();
+      timer = window.setTimeout(() => {
+        long = true;
+        this.historyMenu(b, dir);
+      }, 500);
+    });
+    b.addEventListener("pointerup", cancel);
+    b.addEventListener("pointerleave", cancel);
+    b.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      cancel();
+      if (!long) this.historyMenu(b, dir);
+      long = true;
+    });
+    b.addEventListener("click", () => {
+      if (long) {
+        long = false;
+        return;
+      }
+      void this.undo(dir);
+    });
+    return b;
+  }
+
+  private updateUndoButtons(): void {
+    const h = this.history;
+    const reset = this.fieldDirty();
+    const paint = (b: HTMLButtonElement | null, dir: Direction) => {
+      if (!b) return;
+      const step = h?.next(dir);
+      const can = dir === "undo" ? reset || !!step : !!step;
+      b.empty();
+      setIcon(b, dir === "undo" ? (reset ? "rotate-ccw" : "undo-2") : "redo-2");
+      b.toggleClass("is-disabled", !can);
+      b.toggleClass("is-reset", dir === "undo" && reset);
+      b.setAttr("aria-disabled", String(!can));
+      const key = dir === "undo" ? "Mod+Z" : "Mod+Shift+Z";
+      b.setAttr(
+        "aria-label",
+        dir === "undo" && reset
+          ? "Reset field (Esc)"
+          : step
+            ? `${dir === "undo" ? "Undo" : "Redo"}: ${step.detail} (${key})`
+            : dir === "undo"
+              ? "Nothing to undo"
+              : "Nothing to redo",
+      );
+    };
+    paint(this.undoBtn, "undo");
+    paint(this.redoBtn, "redo");
+  }
+
+  /** The latest changes; selecting one undoes (or redoes) everything down to it. */
+  private historyMenu(anchor: HTMLElement, dir: Direction): void {
+    const steps = this.history?.steps(dir, 10) ?? [];
+    const menu = new Menu();
+    if (steps.length === 0)
+      menu.addItem((i) =>
+        i.setTitle(dir === "undo" ? "Nothing to undo" : "Nothing to redo").setDisabled(true),
+      );
+    steps.forEach((step, n) =>
+      menu.addItem((i) =>
+        i
+          .setTitle(step.detail)
+          .setIcon(dir === "undo" ? "undo-2" : "redo-2")
+          .onClick(async () => {
+            for (let k = 0; k <= n; k++) if (!(await this.undo(dir))) break;
+          }),
+      ),
+    );
+    const r = anchor.getBoundingClientRect();
+    menu.showAtPosition({ x: r.left, y: r.bottom });
+  }
+
+  /**
+   * Turns the last change back (or repeats it): exactly that change, checked
+   * like any edit, then saved as usual. A value that changed meanwhile — on
+   * another device, or outside Obsidian — is not overwritten without asking.
+   */
+  async undo(dir: Direction): Promise<boolean> {
+    if (dir === "undo" && this.resetField()) return true;
+    const db = this.db;
+    const h = this.history;
+    const step = h?.next(dir);
+    if (!db || !h || !step) return false;
+    if (!(await this.leaveDraft())) return false;
+    const verb = dir === "undo" ? "Undo" : "Redo";
+    if (conflicts(db, step, dir).length > 0) {
+      const answer = await confirm(
+        this.app,
+        "Changed since",
+        `${step.detail}. The record changed since — on another device or outside Obsidian. ${verb} anyway?`,
+        [
+          { id: "cancel", label: "Cancel" },
+          { id: "apply", label: `${verb} anyway`, warning: true },
+        ],
+      );
+      if (answer !== "apply") return false;
+    }
+    for (const change of step.changes) {
+      if (change.kind !== "set") continue;
+      const value = dir === "undo" ? change.before : change.after;
+      const at = change.id ? db.rowById(change.id) : change.row;
+      const err = at >= 0 ? db.validate(at, change.key, value) : null;
+      if (err) {
+        new Notice(`Can't ${verb.toLowerCase()}: ${err}`);
+        return false;
+      }
+    }
+    applyStep(db, step, dir);
+    h.moved(dir);
+    this.undoNotice?.hide();
+    this.keep.clear();
+    const at = rowAfter(db, step);
+    if (at >= 0) {
+      this.row = at;
+      this.keepRow(at);
+      this.focusRow = this.mode === "table" ? at : null;
+    }
+    this.clampRow();
+    this.changed();
+    this.render();
+    new Notice(`${dir === "undo" ? "Undone" : "Redone"}: ${step.label}`, 2500);
+    return true;
   }
 
   // --- Filter ------------------------------------------------------------------------
@@ -1244,6 +1632,14 @@ export class DatabaseView extends TextFileView {
       total: db.size,
       pinned: sameFilter(filter, view ? this.savedState().filter : db.schema.filter),
       view: view?.name,
+      collapsed: this.filterCollapsed(),
+      toggle: () => {
+        filterbarCollapsed = !this.filterCollapsed();
+        if (requireApiVersion("1.8.7")) {
+          this.app.saveLocalStorage(FILTERBAR_COLLAPSED, filterbarCollapsed);
+        }
+        this.renderFilterBar();
+      },
       edit: (key, anchor) => this.openFilter(key, anchor),
       remove: (index) => {
         const items = filter.items.filter((_, i) => i !== index);
@@ -1258,6 +1654,18 @@ export class DatabaseView extends TextFileView {
       },
       clear: () => this.setFilter(null),
     });
+  }
+
+  /**
+   * Whether the filter bar is folded to one line: the choice last made on
+   * this device, else folded on phones, where room for records is scarce.
+   */
+  private filterCollapsed(): boolean {
+    if (filterbarCollapsed === null && requireApiVersion("1.8.7")) {
+      const saved: unknown = this.app.loadLocalStorage(FILTERBAR_COLLAPSED);
+      if (typeof saved === "boolean") filterbarCollapsed = saved;
+    }
+    return filterbarCollapsed ?? Platform.isPhone;
   }
 
   /** Keeps the active filter in the database's configuration line. */

@@ -36,6 +36,38 @@
       ]
     },
     {
+      "dir": "step-by-step",
+      "title": "Step by step",
+      "description": "Set up your own databases, link them and build a dashboard — one task at a time, from start to finish.",
+      "pages": [
+        {
+          "file": "how-it-fits-together.md",
+          "title": "How it fits together",
+          "description": "Databases, records, fields, relations and dashboards in five minutes — and how to plan your own."
+        },
+        {
+          "file": "set-up-a-database.md",
+          "title": "Set up a database",
+          "description": "From a CSV file to a database with the right fields, names, rules and form."
+        },
+        {
+          "file": "link-two-databases.md",
+          "title": "Link two databases",
+          "description": "Connect brands and collaborations: where the link goes, how to set it up and use it from both sides."
+        },
+        {
+          "file": "build-a-dashboard.md",
+          "title": "Build a dashboard",
+          "description": "Start with a generated dashboard, then add your own numbers, charts and lists."
+        },
+        {
+          "file": "everyday-work.md",
+          "title": "Everyday work",
+          "description": "Add, find, change and undo — the moves you make every day, on the computer and the phone."
+        }
+      ]
+    },
+    {
       "dir": "views",
       "title": "Views",
       "description": "Browse, edit and find records as cards, in a table or in a form.",
@@ -74,6 +106,11 @@
           "file": "search-and-navigation.md",
           "title": "Search and navigation",
           "description": "Find records across all fields and step through them."
+        },
+        {
+          "file": "undo.md",
+          "title": "Undo changes",
+          "description": "Take back any change with one tap: a field, a ticked box, a deleted record."
         },
         {
           "file": "mobile.md",

@@ -142,6 +142,24 @@ export function linkTarget(raw: string): string {
   return v;
 }
 
+/**
+ * True when a text value holds Markdown worth rendering: wikilinks
+ * (`[[Note]]`, `![[image.png]]`), Markdown links (`[label](target)`), bare
+ * web addresses, **bold**, _italic_, ==highlights==, `code` or #tags.
+ * Plain text stays plain (and fast).
+ */
+export function hasInlineMarkdown(v: string): boolean {
+  return (
+    /\[\[[^\]\n]+\]\]/.test(v) ||
+    /\[[^\]\n]*\]\([^)\s]+\)/.test(v) ||
+    /(^|\s)https?:\/\/\S/i.test(v) ||
+    /\*\*[^*\n]+\*\*|__[^_\n]+__|==[^=\n]+==|`[^`\n]+`/.test(v) ||
+    /(^|\s)_[^_\s][^_\n]*_(?=\s|$|[.,;:!?])/.test(v) ||
+    /(^|\s)\*[^*\s][^*\n]*\*(?=\s|$|[.,;:!?])/.test(v) ||
+    /(^|\s)#[\p{L}_][\p{L}\p{N}_/-]*/u.test(v)
+  );
+}
+
 export function isUrl(v: string): boolean {
   return /^https?:\/\//i.test(v.trim());
 }

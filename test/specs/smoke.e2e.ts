@@ -243,6 +243,32 @@ describe("CSV Dashboard smoke test", () => {
     await obsidian(`plugin.settings.autoSave = true; await plugin.saveSettings(); return true;`);
   });
 
+  it("saves when leaving the record, when that's the setting", async () => {
+    await obsidian(
+      `plugin.settings.autoSave = false; plugin.settings.saveOnLeave = true; await plugin.saveSettings(); return true;`,
+    );
+    await open("Brands.csv", "form", "4");
+    const contact = await browser.$(`${DB} .csvd-form-field[data-key="Contact person"] input`);
+    await contact.setValue("Someone at the market");
+    await browser.keys("Tab");
+    await expect(browser.$(`${DB} .csvd-savebar-text`)).toHaveText(
+      "Unsaved changes — saved when you leave this record",
+    );
+    expect(
+      await obsidian(`return plugin.activeDatabaseView().db.get(3, "Contact person");`),
+    ).not.toBe("Someone at the market");
+    // The next record: saved without a question.
+    await browser.$(`${DB} [aria-label="Next record"]`).click();
+    await browser.pause(400);
+    expect(await browser.$(".csvd-confirm").isExisting()).toBe(false);
+    expect(await obsidian(`return plugin.activeDatabaseView().db.get(3, "Contact person");`)).toBe(
+      "Someone at the market",
+    );
+    await obsidian(
+      `plugin.settings.autoSave = true; plugin.settings.saveOnLeave = false; await plugin.saveSettings(); return true;`,
+    );
+  });
+
   it("filters by a column, in every mode, and pins the filter", async () => {
     await open("Messages.csv", "table");
     await browser.execute((sel: string) => {
@@ -286,6 +312,22 @@ describe("CSV Dashboard smoke test", () => {
     await open("Messages.csv", "table");
     await expect(browser.$(`${DB} .csvd-filterbar-pinned`)).toExist();
     await expect(browser.$(`${DB} .csvd-filterbar-count`)).toHaveText("2 of 14 records");
+
+    // Folded to one line: count and number of conditions, no chips; the
+    // choice stays for the next database opened.
+    await browser.$(`${DB} .csvd-filterbar-toggle`).click();
+    await browser.pause(200);
+    await expect(browser.$(`${DB} .csvd-filterbar.is-collapsed`)).toExist();
+    await expect(browser.$(`${DB} .csvd-filterbar-summary`)).toHaveText("1 condition");
+    expect(await browser.$(`${DB} .csvd-fbar-chip`).isExisting()).toBe(false);
+    await shot("table-filter-folded");
+    await obsidian(`app.workspace.getLeaf(false).detach(); return true;`);
+    await open("Messages.csv", "table");
+    await expect(browser.$(`${DB} .csvd-filterbar.is-collapsed`)).toExist();
+    // A tap on the line unfolds it again.
+    await browser.$(`${DB} .csvd-filterbar-count`).click();
+    await browser.pause(200);
+    await expect(browser.$(`${DB} .csvd-fbar-chip`)).toExist();
     await browser.$(`${DB} .csvd-filterbar-btn`).click();
     await browser.$(`${DB} .csvd-filterbar-clear`).click();
     await browser.pause(300);
@@ -1001,6 +1043,264 @@ describe("CSV Dashboard smoke test", () => {
     await browser.$(`${DB}[data-mode="table"]`).waitForExist();
     await browser.pause(500);
     await expect(browser.$(`${DB} .csvd-viewbar-name`)).toHaveText("Open requests");
+  });
+
+  it("renders links in text fields and opens them", async () => {
+    // The notes of a brand get Markdown: a wikilink and a web link.
+    const key: string = await obsidian(
+      `
+      const f = app.vault.getAbstractFileByPath(args[0]);
+      const db = await plugin.store.load(f);
+      const field = db.field("Notes");
+      db.set(0, field.key, "See [[Welcome]] and [the site](https://example.com)");
+      await plugin.store.save(f, db);
+      return field.key;
+    `,
+      `${FOLDER}/Brands.csv`,
+    );
+    await open("Brands.csv", "card", "1");
+    const link = browser.$(`${DB} .csvd-markdown a.internal-link`);
+    await link.waitForExist({ timeout: 5000 });
+    await expect(link).toHaveText("Welcome");
+    expect(await browser.$(`${DB} .csvd-markdown a.external-link`).isExisting()).toBe(true);
+    await shot("card-text-links");
+
+    // The table shows the link on one line, and a click opens the note.
+    await open("Brands.csv", "table");
+    const cellLink = browser.$(`${DB} .csvd-inline-md a.internal-link`);
+    await cellLink.waitForExist({ timeout: 5000 });
+    await cellLink.click();
+    await browser.pause(600);
+    const opened: string = await obsidian(`return app.workspace.getActiveFile()?.path ?? "";`);
+    expect(opened).toBe("Welcome.md");
+    expect(key).not.toBe("");
+
+    // A one-line text field renders its link too.
+    await obsidian(
+      `
+      const f = app.vault.getAbstractFileByPath(args[0]);
+      const db = await plugin.store.load(f);
+      db.field("Notes").type = "text";
+      db.set(0, "Notes", "[[Welcome]]");
+      db.schemaStored = true;
+      await plugin.store.save(f, db);
+      return true;
+    `,
+      `${FOLDER}/Brands.csv`,
+    );
+    await open("Brands.csv", "card", "1");
+    const textLink = browser.$(`${DB} .csvd-inline-md a.internal-link`);
+    await textLink.waitForExist({ timeout: 5000 });
+    await textLink.click();
+    await browser.pause(600);
+    expect(await obsidian(`return app.workspace.getActiveFile()?.path ?? "";`)).toBe("Welcome.md");
+  });
+
+  it("deletes a record from the card and undoes it", async () => {
+    // The file as saved: save the open view first, then read the CSV.
+    const text = (): Promise<string> =>
+      obsidian(
+        `
+        const v = plugin.activeDatabaseView();
+        if (v) await v.save();
+        return await app.vault.read(app.vault.getAbstractFileByPath(args[0]));
+      `,
+        `${FOLDER}/Messages.csv`,
+      );
+    const ids = (): Promise<string[]> =>
+      obsidian(`
+        const db = plugin.activeDatabaseView().db;
+        const out = [];
+        for (let r = 0; r < db.size; r++) out.push(db.get(r, "id"));
+        return out;
+      `);
+    await open("Messages.csv", "card", "1");
+    const original = await text();
+    const before = await ids();
+    const last = before[before.length - 1];
+    await open("Messages.csv", "card", last);
+    const del = browser.$(`${DB} .csvd-card-delete`);
+    await del.waitForExist({ timeout: 5000 });
+    await expect(del).toHaveText("Delete");
+
+    // Deleting asks nothing; the notice offers Undo.
+    await del.click();
+    await browser.pause(300);
+    expect(await ids()).toEqual(before.slice(0, -1));
+    const undo = browser.$(".csvd-undo-notice-btn");
+    await undo.waitForExist({ timeout: 3000 });
+    await shot("card-delete-undo");
+    await undo.click();
+    await browser.pause(300);
+    expect(await ids()).toEqual(before);
+    expect(await text()).toBe(original);
+
+    // Again, with the toolbar: undo, redo, undo.
+    await browser.$(`${DB} .csvd-card-delete`).click();
+    await browser.pause(300);
+    await browser.$(`${DB} .csvd-action-undo`).click();
+    await browser.pause(300);
+    expect(await ids()).toEqual(before);
+    await browser.$(`${DB} .csvd-action-redo`).click();
+    await browser.pause(300);
+    expect(await ids()).toEqual(before.slice(0, -1));
+    await browser.$(`${DB} .csvd-action-undo`).click();
+    await browser.pause(300);
+    expect(await text()).toBe(original);
+  });
+
+  it("undoes a saved change in the form and resets a field with Escape", async () => {
+    const file = `${FOLDER}/Brands.csv`;
+    const text = (): Promise<string> =>
+      obsidian(
+        `
+        const v = plugin.activeDatabaseView();
+        if (v) await v.save();
+        return await app.vault.read(app.vault.getAbstractFileByPath(args[0]));
+      `,
+        file,
+      );
+    const value = (): Promise<string> =>
+      obsidian(`return plugin.activeDatabaseView().db.get(1, "Contact person");`);
+    await open("Brands.csv", "form", "2");
+    const original = await text();
+    const was = await value();
+    const input = browser.$(`${DB} .csvd-form-field[data-key="Contact person"] input`);
+    const MOD = process.platform === "darwin" ? "Meta" : "Control";
+    // Type like a person: select all, then type over it (setValue clears with
+    // a change event of its own, which no person triggers).
+    const typeOver = async (text: string) => {
+      await input.click();
+      await browser.keys([MOD, "a"]);
+      await browser.keys(text.split(""));
+    };
+
+    // Typing, then Escape: the value before comes back and nothing is saved.
+    await typeOver("Someone else");
+    await expect(browser.$(`${DB} .csvd-action-undo.is-reset`)).toExist();
+    await browser.keys("Escape");
+    await browser.pause(300);
+    await expect(input).toHaveValue(was);
+    expect(await value()).toBe(was);
+    expect(await text()).toBe(original);
+
+    // Leaving the field saves; Undo in the toolbar turns exactly that back.
+    await typeOver("Tom Ellery-Brown");
+    await browser.keys("Tab");
+    await browser.pause(300);
+    expect(await value()).toBe("Tom Ellery-Brown");
+    // The notice sits at the top right for a while; use its Undo.
+    await browser.$(".csvd-undo-notice-btn").click();
+    await browser.pause(400);
+    expect(await value()).toBe(was);
+    expect(await text()).toBe(original);
+
+    // Mod+Shift+Z / Mod+Z outside a text field. Sent as key events: the
+    // sandbox's keyboard layout turns WebDriver's "z" into another letter.
+    const press = (key: string, shift: boolean) =>
+      obsidian(
+        `const mac = document.body.hasClass("mod-macos"); document.body.dispatchEvent(new KeyboardEvent("keydown", { key: args[0], code: "KeyZ", metaKey: mac, ctrlKey: !mac, shiftKey: args[1], bubbles: true, cancelable: true })); return true;`,
+        key,
+        shift,
+      );
+    await browser.$(`${DB} .csvd-toolbar-name`).click();
+    await press("Z", true);
+    await browser.pause(400);
+    expect(await value()).toBe("Tom Ellery-Brown");
+    await press("z", false);
+    await browser.pause(400);
+    expect(await value()).toBe(was);
+    expect(await text()).toBe(original);
+  });
+
+  it("links an existing record from the card and unlinks it", async () => {
+    const brandOf = (id: string): Promise<string> =>
+      obsidian(
+        `
+        const f = app.vault.getAbstractFileByPath(args[0]);
+        const db = await plugin.store.load(f);
+        return db.get(db.rowById(args[1]), "Brand");
+      `,
+        `${FOLDER}/Collaborations.csv`,
+        id,
+      );
+    const brandsText = (): Promise<string> =>
+      obsidian(
+        `return await app.vault.read(app.vault.getAbstractFileByPath(args[0]));`,
+        `${FOLDER}/Brands.csv`,
+      );
+    expect(await brandOf("102")).toBe("2");
+    const brandsBefore = await brandsText();
+
+    // Bloom Oat Drinks: link "Sunday sourdough", which belongs to another brand.
+    await open("Brands.csv", "card", "1");
+    const section = async () => {
+      const all = await browser.$$(`${DB} .csvd-backlinks`);
+      for (const s of all)
+        if (/collaborations/i.test(await s.$(".csvd-backlinks-head").getText())) return s;
+      throw new Error("no Collaborations section");
+    };
+    await (await section()).$(".csvd-backlinks-link").click();
+    const input = browser.$(".csvd-record-picker input");
+    await input.waitForExist({ timeout: 5000 });
+    await input.setValue("sunday sour");
+    await browser.pause(300);
+    const texts: string[] = await browser.execute(() =>
+      [...document.querySelectorAll(".csvd-record-picker .suggestion-item")].map(
+        (el) => el.textContent ?? "",
+      ),
+    );
+    const hit = texts.findIndex((t) => t.includes("Sunday sourdough"));
+    expect(hit).toBeGreaterThan(-1);
+    expect(texts[hit]).toContain("Linked to Golden Crumb Bakery");
+    await shot("card-link-existing");
+    await browser.$$(".csvd-record-picker .suggestion-item")[hit].click();
+
+    // A single link is never replaced without asking.
+    const move = browser.$(".csvd-confirm button.mod-cta");
+    await move.waitForExist({ timeout: 5000 });
+    await move.click();
+    await browser.pause(800);
+    expect(await brandOf("102")).toBe("1");
+    expect(await brandsText()).toBe(brandsBefore);
+    // Unlink keeps the collaboration, only its Brand is emptied.
+    const marked: boolean = await browser.execute((sel: string) => {
+      const row = [...document.querySelectorAll(`${sel} .csvd-backlink`)].find(
+        (el) => el.querySelector(".csvd-backlink-title")?.textContent === "Sunday sourdough",
+      );
+      row?.setAttribute("data-test", "linked");
+      return !!row;
+    }, DB);
+    expect(marked).toBe(true);
+    const linked = browser.$(`${DB} .csvd-backlink[data-test="linked"]`);
+    await linked.moveTo();
+    await linked.$(".csvd-backlink-unlink").click();
+    await browser.pause(800);
+    expect(await brandOf("102")).toBe("");
+    expect(await brandsText()).toBe(brandsBefore);
+
+    // The table's relation cell opens the same search.
+    await open("Collaborations.csv", "table");
+    await browser.execute((sel: string) => {
+      const tr = [...document.querySelectorAll(`${sel} tr.csvd-tr`)].find((el) =>
+        el.textContent?.includes("Sunday sourdough"),
+      );
+      tr?.querySelector('td[data-key="Brand"]')?.setAttribute("data-test", "brand");
+    }, DB);
+    await browser.$(`${DB} td[data-test="brand"]`).doubleClick();
+    const tableInput = browser.$(".csvd-record-picker input");
+    await tableInput.waitForExist({ timeout: 5000 });
+    await tableInput.setValue("golden crumb");
+    await browser.pause(300);
+    await browser.keys("Enter");
+    await browser.pause(300);
+    await expect(browser.$(`${DB} td[data-test="brand"]`)).toHaveText(
+      expect.stringContaining("Golden Crumb Bakery"),
+    );
+    // Save now instead of waiting for Obsidian's delayed save.
+    await obsidian(`await app.workspace.activeLeaf.view.save(); return true;`);
+    await browser.pause(300);
+    expect(await brandOf("102")).toBe("2");
   });
 
   it("has no errors in the console", async () => {

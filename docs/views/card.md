@@ -1,6 +1,6 @@
 <!-- guide:header -->
 
-[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md) · **[Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md)** · [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
+[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md) · [Step by step](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/step-by-step/README.md) · **[Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md)** · [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
 
 📍 [User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) › [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md) › **Card view**
 
@@ -33,7 +33,7 @@ Below the header, the fields are grouped in the same sections and order as the f
 - dates, amounts and percentages are formatted for your language, such as _12 Mar 2025_ or _€650.00_,
 - yes/no fields show ✓ _Yes_ or – _No_, ratings show stars,
 - multiple choices show one chip per value, such as _Instagram_ and _TikTok_,
-- long text is rendered as Markdown, so line breaks, lists and links work,
+- long text is rendered as Markdown, so line breaks, lists and links work — and so is Markdown in a short text, such as `[[Welcome]]`: links to notes open the note (Ctrl/Cmd: in a new tab, hover for a preview). See [Links and Markdown in text](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md#links-and-markdown-in-text),
 - [relation](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md) fields show the linked record's name as a chip. Select it to open that record,
 - [images, audio and video](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/media.md) take the full width and play right on the card. A link that points nowhere shows a clear **File not found** placeholder with the path, so you can fix it.
 
@@ -49,7 +49,9 @@ Under the fields, the card lists the records of other databases that link to thi
 - Each record shows its title, a date, its subtitle and an amount when it has them, and its status as a colored chip — for a collaboration: _Farmers' market salad · 16 Aug 2026 · €650.00_ and _Posted_.
 - Select a record to open it as a card.
 - Select **+** to create a new record that is already linked to this one. On the card of _Little Green Grocer_, **+** next to _Messages_ opens a new message with _Little Green Grocer_ filled in as the brand.
-- A list with nothing in it says _Nothing linked yet_, and its **+** is still there.
+- Select the **link** icon next to **+** to link a record that already exists. See [Link an existing record](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#link-an-existing-record-from-the-card).
+- Point at a record and select its **×** to unlink it (on a phone the **×** is always there). The record stays; only its link to this card is removed.
+- A list with nothing in it says _Nothing linked yet_, and its **link** and **+** are still there.
 
 Up to 50 linked records are listed per database. This only works when the database has an ID field.
 
@@ -64,6 +66,10 @@ Up to 50 linked records are listed per database. This only works when the databa
 ## Edit a record
 
 The card can't be edited — that keeps it calm to read. Select **Edit** at the end of the card, or switch to **Form** at the top.
+
+## Delete a record
+
+Select **Delete** next to **Edit** at the end of the card. The record is removed from the CSV file and the card shows the next one. Changed your mind? Select **Undo** in the notice or in the toolbar, and the record is back at its place. See [Undo changes](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/undo.md).
 
 ## An empty database
 

@@ -1,6 +1,6 @@
 <!-- guide:header -->
 
-[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md) · **[Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md)** · [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
+[🏠 User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) · [Getting started](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/README.md) · [Step by step](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/step-by-step/README.md) · **[Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md)** · [Fields and relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/README.md) · [Dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/README.md) · [Customizing](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/README.md) · [Help](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/help/README.md)
 
 📍 [User Guide](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/README.md) › [Views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/README.md) › **Table view**
 
@@ -23,6 +23,8 @@ The table shows all records at once, like a spreadsheet. Use it to scan, sort an
 
 ![Collaborations in the table: the Brand and Package columns show linked names as chips, next to status and dates](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/table-relations.png)
 
+Links in text fields — `[[Welcome]]` or `[a shop](https://example.com)` — are clickable in the table too: a click opens the link instead of editing the cell. See [Links and Markdown in text](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md#links-and-markdown-in-text).
+
 ## Sort
 
 Click a column header to sort by it; an arrow shows the direction. Click again to reverse the order, a third time to go back to the order of the file. Dates sort as dates, amounts and ratings as numbers, text and choices from A to Z. Sorting only changes what you see; the file keeps its order.
@@ -35,7 +37,8 @@ To see Mia's next posts first, sort the collaborations by _Post date_.
 - Type the new value and press **Enter**, or click elsewhere. **Escape** cancels.
 - Choices open a list to pick from, ratings show stars, dates a date picker.
 - Yes/no fields are checkboxes you tick directly, such as _Paid_.
-- Long text, multiple choice, media and relation fields have more room in the form: editing one of them opens the record in the form.
+- A relation cell opens the [record picker](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#the-picker): type a name and select the record to link.
+- Long text, multiple choice and media fields have more room in the form: editing one of them opens the record in the form.
 - Invalid values aren't saved: the cell stays open and tells you what's wrong, until you fix it or press **Escape** (see [Validation and formats](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/validation-and-formats.md)).
 
 ID fields and fields that are [read-only](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#rules) can't be edited here.
@@ -47,7 +50,7 @@ Right-click a row for:
 - **Open as card** — show the record in the card view.
 - **Edit in form** — show the record in the form.
 - **Duplicate** — add a copy of the record right below it. The copy gets a new ID; unique fields are left empty. Handy when a brand books the same package again.
-- **Delete** — remove the record, after you confirm. This can't be undone.
+- **Delete** — remove the record. **Undo** in the notice or in the toolbar brings it back. See [Undo changes](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/undo.md).
 
 The menu names the record, for example _Duplicate brand_, when the database has a [record name](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#the-database-entry).
 

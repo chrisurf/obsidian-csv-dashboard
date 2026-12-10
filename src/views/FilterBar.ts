@@ -2,7 +2,8 @@
  * The bar above the records while a filter is active: one removable chip per
  * condition (tap to change it), match all / any, “12 of 340 records”, pin
  * and clear. Shown in every mode, so records hidden by a filter never look
- * lost.
+ * lost. It folds to a single line — count, segment and the number of
+ * conditions — so a long filter doesn't push the records off a phone screen.
  */
 
 import { setIcon } from "obsidian";
@@ -29,6 +30,9 @@ export interface FilterBarOptions {
    * instead of pinned, so the bar names the view and has no pin.
    */
   view?: string;
+  /** Folded to one line: the conditions and buttons hide behind the toggle. */
+  collapsed: boolean;
+  toggle(): void;
   edit(key: string, anchor: HTMLElement): void;
   remove(index: number): void;
   setJoin(join: "and" | "or"): void;
@@ -39,10 +43,14 @@ export interface FilterBarOptions {
 
 export function renderFilterBar(parent: HTMLElement, o: FilterBarOptions): void {
   const bar = parent.createDiv({
-    cls: "csvd-filterbar",
+    cls: `csvd-filterbar${o.collapsed ? " is-collapsed" : ""}`,
     attr: { role: "region", "aria-label": "Active filter" },
   });
   const lead = bar.createDiv({ cls: "csvd-filterbar-lead" });
+  lead.addEventListener("click", (evt) => {
+    const target = evt.target as Element | null;
+    if (!target?.closest("button")) o.toggle();
+  });
   setIcon(lead.createSpan({ cls: "csvd-filterbar-icon" }), "filter");
   lead.createSpan({
     cls: "csvd-filterbar-count",
@@ -57,16 +65,38 @@ export function renderFilterBar(parent: HTMLElement, o: FilterBarOptions): void 
     );
   } else if (o.pinned) lead.createSpan({ cls: "csvd-filterbar-pinned", text: "Pinned" });
 
+  const n = o.filter.items.length;
+  const toggle = (into: HTMLElement): void => {
+    const b = into.createEl("button", {
+      cls: "csvd-filterbar-toggle clickable-icon",
+      attr: {
+        type: "button",
+        "aria-expanded": String(!o.collapsed),
+        "aria-label": o.collapsed ? "Show the filter's conditions" : "Fold the filter to one line",
+      },
+    });
+    setIcon(b, o.collapsed ? "chevron-down" : "chevron-up");
+    b.addEventListener("click", () => o.toggle());
+  };
+  if (o.collapsed) {
+    lead.createSpan({
+      cls: "csvd-filterbar-summary",
+      text: `${n} ${n === 1 ? "condition" : "conditions"}`,
+    });
+    toggle(bar);
+    return;
+  }
+
   const chips = bar.createDiv({ cls: "csvd-filterbar-chips" });
   const field = o.field ?? ((key: string) => o.db.field(key));
   o.filter.items.forEach((node, i) => {
     if (i > 0) {
       chips.createSpan({ cls: "csvd-filterbar-join", text: o.filter.join === "or" ? "or" : "and" });
     }
-    const chip = chips.createDiv({ cls: "csvd-filter-chip" });
+    const chip = chips.createDiv({ cls: "csvd-fbar-chip" });
     const text = describeFilter(node, field, o.fmt, o.title);
     const label = chip.createEl("button", {
-      cls: "csvd-filter-chip-label",
+      cls: "csvd-fbar-chip-label",
       text: isGroup(node) && node.items.length > 1 ? `(${text})` : text,
       attr: { type: "button", "aria-label": `Change filter: ${text}` },
     });
@@ -74,7 +104,7 @@ export function renderFilterBar(parent: HTMLElement, o: FilterBarOptions): void 
       label.addEventListener("click", () => o.edit(node.key, chip));
     } else label.setAttr("disabled", "true");
     const x = chip.createEl("button", {
-      cls: "csvd-filter-chip-remove clickable-icon",
+      cls: "csvd-fbar-chip-remove clickable-icon",
       attr: { type: "button", "aria-label": `Remove filter: ${text}` },
     });
     setIcon(x, "x");
@@ -112,4 +142,5 @@ export function renderFilterBar(parent: HTMLElement, o: FilterBarOptions): void 
     attr: { type: "button" },
   });
   clear.addEventListener("click", () => o.clear());
+  toggle(actions);
 }

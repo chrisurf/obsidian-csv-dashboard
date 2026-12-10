@@ -139,7 +139,17 @@
 .csvd-card-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
   margin-top: 12px;
+}
+
+.csvd-card-actions .csvd-card-delete {
+  color: var(--text-error);
+}
+
+.csvd-card-actions .csvd-card-delete:hover {
+  color: var(--text-on-accent);
+  background-color: var(--background-modifier-error);
 }
 
 .csvd-card-edit {
@@ -177,8 +187,28 @@
   --icon-size: 14px;
 }
 
-.csvd-backlinks-add {
+/* Link an existing record, or add a new one. */
+.csvd-backlinks-tools {
+  display: inline-flex;
+  gap: 2px;
   margin-left: auto;
+}
+
+/* Unlink: shows on hover, always on touch. */
+.csvd-backlink-unlink.clickable-icon {
+  color: var(--text-faint);
+  opacity: 0;
+  --icon-size: 14px;
+}
+
+.csvd-backlink:hover .csvd-backlink-unlink,
+.csvd-backlink-unlink:focus-visible,
+.is-mobile .csvd-backlink-unlink.clickable-icon {
+  opacity: 1;
+}
+
+.csvd-backlink-unlink.clickable-icon:hover {
+  color: var(--text-error);
 }
 
 .csvd-backlinks-list {
@@ -438,4 +468,21 @@
 /* The tray's items become full cells when dropped into a grid. */
 .csvd-form-grid > .csvd-tray-item {
   grid-column: span 6;
+}
+
+/* Markdown in a text field: links and emphasis inline, no paragraph gaps. */
+.csvd-inline-md > p {
+  display: inline;
+  margin: 0;
+}
+
+.csvd-inline-md.csvd-clamp {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-inline-md.csvd-clamp > p {
+  white-space: nowrap;
 }

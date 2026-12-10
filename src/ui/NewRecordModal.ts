@@ -18,6 +18,7 @@ export async function createRecordInModal(
   file: TFile,
   db: Database,
   title: string,
+  prefill: Record<string, string> = {},
 ): Promise<string | null> {
   if (!db.schema.idField) {
     new Notice(`${file.basename} has no ID field, so its records can't be linked.`);
@@ -28,7 +29,7 @@ export async function createRecordInModal(
   try {
     const ctx = await standaloneContext(plugin, component, file, db);
     return await new Promise<string | null>((resolve) => {
-      new NewRecordModal(plugin, file, db, title, resolve, ctx).open();
+      new NewRecordModal(plugin, file, db, title, resolve, ctx, prefill).open();
     });
   } finally {
     component.unload();
@@ -49,9 +50,14 @@ class NewRecordModal extends Modal {
     title: string,
     private resolve: (id: string | null) => void,
     private ctx: Awaited<ReturnType<typeof standaloneContext>>,
+    prefill: Record<string, string>,
   ) {
     super(plugin.app);
     this.values = prefilledRecord(db, title);
+    for (const [key, value] of Object.entries(prefill)) {
+      const c = db.col(key);
+      if (c >= 0) this.values[c] = value;
+    }
   }
 
   private get recordName(): string {

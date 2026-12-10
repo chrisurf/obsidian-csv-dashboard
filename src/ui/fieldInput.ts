@@ -23,7 +23,7 @@ import { FieldSchema, MEDIA_TYPES } from "../schema/types";
 import { ViewContext } from "../views/context";
 import { renderChip, choiceColor } from "./display";
 import { renderMedia, MediaKind } from "./media";
-import { ChoiceSuggest, FilePickModal, RecordSuggestModal } from "./suggest";
+import { ChoiceSuggest, FilePickModal, RecordPickerModal } from "./suggest";
 
 export interface FieldInputOptions {
   ctx: ViewContext;
@@ -557,15 +557,15 @@ function relationInput(parent: HTMLElement, opts: FieldInputOptions): FieldInput
   add.addEventListener("click", () => {
     const target = related();
     if (!target) return;
-    new RecordSuggestModal(
-      ctx.app,
-      target.db,
-      ctx.fmt,
-      (row) => link(target.db.idOf(row)),
-      field.relation?.displayField,
-      new Set(multiple ? ids : []),
-      canCreate() ? (query) => void createRecord(query) : undefined,
-    ).open();
+    new RecordPickerModal(ctx.app, {
+      db: target.db,
+      fmt: ctx.fmt,
+      displayField: field.relation?.displayField,
+      hide: (row) => multiple && ids.includes(target.db.idOf(row)),
+      onPick: (row) => link(target.db.idOf(row)),
+      onCreate: canCreate() ? (query) => void createRecord(query) : undefined,
+      several: multiple,
+    }).open();
   });
   create.addEventListener("click", () => void createRecord(""));
   paint();
