@@ -98,8 +98,9 @@ describe("User Guide screenshots", () => {
     await open("Brands.csv", "card", "1");
     await shot("card");
     await open("Brands.csv", "card", "5");
+    // The linked records, not the graph under them.
     await obsidian(
-      `document.querySelector(".workspace-leaf.mod-active .csvd-body").scrollTop = 10000; return true;`,
+      `document.querySelector(".workspace-leaf.mod-active .csvd-backlinks")?.scrollIntoView({ block: "start" }); return true;`,
     );
     await shot("card-related");
     await open("Brands.csv", "card", "6");
@@ -378,6 +379,41 @@ describe("User Guide screenshots", () => {
     await shot("dashboard-search");
     await browser.keys("Escape");
     await pause(500);
+  });
+
+  // The example dashboards and the graph (0.5).
+  it("example dashboards and the graph", async () => {
+    if (mobile) return;
+    const note = async (p: string) => {
+      await closeModals();
+      await obsidian(
+        `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+        p,
+      );
+      await browser.$(".csvd-dashboard").waitForExist();
+      await pause(1500);
+    };
+    const scrollTo = async (selector: string) => {
+      await obsidian(
+        `document.querySelector(args[0])?.scrollIntoView({ block: "start" }); return true;`,
+        selector,
+      );
+      await pause(600);
+    };
+    await note("Mia's Kitchen/Deal pipeline.md");
+    await scrollTo(".csvd-dashboard .csvd-widget-filter");
+    await shot("dashboard-pipeline");
+    await note("Mia's Kitchen/Network.md");
+    await scrollTo(".csvd-dashboard .csvd-widget-graph");
+    await shot("dashboard-graph");
+    await note("Home Library/Reading room.md");
+    await shot("dashboard-reading-room");
+    await open("Brands.csv", "card", "1");
+    await obsidian(
+      `document.querySelector(".workspace-leaf.mod-active .csvd-card-graph")?.scrollIntoView({ block: "center" }); return true;`,
+    );
+    await pause(800);
+    await shot("card-graph");
   });
 
   // Sources of the README hero image (python3 scripts/hero.py): an everyday

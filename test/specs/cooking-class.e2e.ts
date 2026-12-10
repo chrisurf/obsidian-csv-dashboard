@@ -144,8 +144,9 @@ describe("Cooking Class: features of 0.5", () => {
     await openDashboard();
     const groups = await texts(`${DASH} .csvd-widget-list .csvd-list-group-title`);
     expect(groups).toEqual(["Basics", "Doughs", "Sauces", "Dinner party"]);
+    // order: Next, In progress, Done puts those first; Later follows.
     const board = await texts(`${DASH} .csvd-widget-board .csvd-board-title`);
-    expect(board).toEqual(["Done", "In progress", "Next", "Later"]);
+    expect(board).toEqual(["Next", "In progress", "Done", "Later"]);
     const flows = await obsidian<number[]>(
       `return [...document.querySelectorAll(".workspace-leaf.mod-active .csvd-widget-flow")].map((w) => w.querySelectorAll(".csvd-flow-node").length);`,
     );
@@ -206,7 +207,7 @@ describe("Cooking Class: features of 0.5", () => {
     expect(fit.scale).toBeLessThan(1);
     expect(fit.inside).toBe(true);
     await obsidian(`
-      document.querySelector('.workspace-leaf.mod-active .csvd-widget-flow .csvd-flow-node[aria-label="Open Lasagne"]')
+      document.querySelector('.workspace-leaf.mod-active .csvd-widget-flow .csvd-flow-node[data-label="Lasagne"]')
         .dispatchEvent(new MouseEvent("click", { bubbles: true }));
       return true;
     `);

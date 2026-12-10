@@ -33,6 +33,11 @@ A home cooking course in four chapters. Some lessons need others first — the p
 > - source: [[Lessons.csv]]
 > - field: Status
 
+> [!filter] Chapter
+>
+> - source: [[Lessons.csv]]
+> - field: Chapter
+
 > [!list] Course plan
 >
 > - source: [[Lessons.csv]]
@@ -44,6 +49,7 @@ A home cooking course in four chapters. Some lessons need others first — the p
 >
 > - source: [[Lessons.csv]]
 > - group: Status
+> - order: Next, In progress, Done
 > - sort: Chapter, Nr
 > - show: Chapter, Minutes
 
@@ -61,3 +67,8 @@ A home cooking course in four chapters. Some lessons need others first — the p
 > - start: Lasagne
 > - depth: 2
 > - color: Chapter
+
+> [!graph] How the lessons connect
+>
+> - source: [[Lessons.csv]]
+> - labels: always
