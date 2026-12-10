@@ -1,6 +1,13 @@
 import type { App, Component, TFile } from "obsidian";
 import type { Database } from "../data/database";
-import { lookupFilterField, LookupResult, lookupRelation, lookupValues } from "../data/lookup";
+import {
+  lookupFilterField,
+  LookupResult,
+  lookupRelation,
+  lookupSortValue,
+  lookupValues,
+} from "../data/lookup";
+import { sortValue, splitList } from "../schema/format";
 import type CsvDashboardPlugin from "../plugin";
 import type { FormatContext } from "../schema/format";
 import type { FieldSchema, ViewMode } from "../schema/types";
@@ -64,6 +71,8 @@ export interface ViewContext {
   related(target: string): RelatedDatabase | null;
   /** Databases with relations to this one (this folder, and others that target it). */
   backlinks(): Backlink[];
+  /** Every database loaded next to this one (its folder, its targets, those linking here). */
+  relatedAll(): RelatedDatabase[];
   /** Values of a lookup field for a record (`values` in header order). */
   lookup(field: FieldSchema, values: string[]): ShownLookup;
   /**
@@ -75,4 +84,26 @@ export interface ViewContext {
   openRecord(file: TFile, id: string, mode?: ViewMode): void;
   /** Starts a new record in another database, with some values filled in. */
   newLinkedRecord(file: TFile, prefill: Record<string, string>): void;
+}
+
+/**
+ * What a record's field sorts by in a view: a lookup by its first value, a
+ * relation by the name of its first linked record (so "Lesson 2" comes
+ * before "Lesson 10"), anything else by its value.
+ */
+export function recordSortValue(ctx: ViewContext, row: number, key: string): number | string {
+  const { db } = ctx;
+  const field = db.field(key);
+  if (!field) return "";
+  if (field.type === "lookup") return lookupSortValue(ctx.lookup(field, db.rows[row] ?? []));
+  const raw = db.get(row, key);
+  if (field.type === "relation") {
+    const first = splitList(raw)[0];
+    if (!first) return "";
+    const target = field.relation?.target ? ctx.related(field.relation.target) : null;
+    const r = target ? target.db.rowById(first) : -1;
+    if (!target || r < 0) return first.toLowerCase();
+    return target.db.title(r, ctx.fmt, field.relation?.displayField).toLowerCase();
+  }
+  return sortValue(raw, field);
 }

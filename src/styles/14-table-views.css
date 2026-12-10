@@ -77,6 +77,53 @@
   font-variant-numeric: tabular-nums;
 }
 
+.csvd-viewbar-sort.csvd-viewbar-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  padding: 3px 6px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.csvd-viewbar-sort.is-active {
+  color: var(--text-accent);
+}
+
+/* --- Sort --- */
+.csvd-sort-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.csvd-sort-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.csvd-sort-rank {
+  min-width: 56px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.csvd-sort-field {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.csvd-sort-add {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+}
+
 /* The filter bar names the view whose filter is active. */
 .csvd-filterbar-view.is-modified {
   background: transparent;

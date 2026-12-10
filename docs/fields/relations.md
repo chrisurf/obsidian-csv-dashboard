@@ -38,11 +38,25 @@ Often you don't have to: a column named after a CSV in the same folder — _Bran
 
 To set one up by hand, open [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md), add a field or select an existing one, and choose the type **Relation**. Then pick:
 
-- **Linked database** — any CSV file of the vault, such as _Brands_. Files in the same folder come first; files in other folders show their folder, such as _Authors — People_.
+- **Linked database** — any CSV file of the vault, such as _Brands_, or **This database** to link records of the same list (see [below](#link-records-of-the-same-database)). Files in the same folder come first; files in other folders show their folder, such as _Authors — People_.
 - **Link to several records** — off for one (the brand of a collaboration), on for many (say, all brands that share a joint campaign).
 - **Shown field** — what the picker, the chips and the card show for a linked record. Leave it on **Title field** to show the brand's name, or pick another field, such as the _Contact person_.
+- **Name of the other direction** — optional: the heading of this relation on the linked record's card, such as _Needed for_ for a field _Requires_. Empty, the card names the linking database.
 
-If the linked database has no ID field yet, CSV Dashboard warns you and offers **Add ID column to …**, which adds an `id` column and numbers the records. If there is no other CSV in the vault, it tells you that too.
+If the linked database has no ID field yet, CSV Dashboard warns you and offers **Add ID column to …**, which adds an `id` column and numbers the records.
+
+## Link records of the same database
+
+Records often point to other records of the same list: a lesson requires another lesson, a task waits for another task, a person knows another person. You don't need a second table for that. Choose **This database** as the linked database.
+
+In the sample vault's _Cooking Class_, the lessons have a relation _Requires_ to _Lessons_ itself, with several links: _Fresh pasta_ requires _Bread dough_, and _Lasagne_ requires _Fresh pasta_, _Tomato sauce_ and _Béchamel_.
+
+- **The picker never offers the record itself.** A lesson can't require itself.
+- **The other direction has its own section on the card.** _Fresh pasta_ shows its own field _Requires: Bread dough_, and further down a section _Needed for (2)_ with _Lasagne_ and _Ravioli with sage butter_ — named in **Name of the other direction**. Without a name, the section is called _Linked here as Requires_.
+- **+ and the link icon** in that section work as with two databases: **+** starts a new lesson that requires this one, the link icon picks an existing one.
+- **The card shows a [flow](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md#flow)**: the lessons this one builds on and the ones that build on it, two steps each way. A [flow widget](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#flow--the-way-along-dependencies) shows the whole way on a dashboard.
+- **Lookups, filters and dashboards** work as with any relation: a lookup _Requires chapter_ shows the chapter of the required lessons, `where: Requires = Knife skills` finds the lessons that need knife skills.
+- **Circles are fine.** Two lessons that require each other don't make anything loop; the flow marks them.
 
 ## Databases in other folders
 
@@ -101,7 +115,7 @@ A collaboration stores its brand. But the brand's card shows its collaborations 
 
 ![The card of Little Green Grocer with Collaborations (2) — Farmers' market salad and Autumn grocery haul — and Messages (2)](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/card-related.png)
 
-- Each section has the name and icon of the other database, with the number of linked records in a small badge — _Collaborations_ and _Messages_, two each.
+- Each section has the name and icon of the other database, with the number of linked records in a small badge — _Collaborations_ and _Messages_, two each. A relation with a **Name of the other direction** uses that name instead; a database that links here through two fields shows each with its field, such as _Books · Editor_.
 - Each record shows its title, a date, its subtitle and an amount when it has them, and its status as a colored chip.
 - Select a record to open it.
 - _Nothing linked yet._ means no record links here so far.
@@ -138,6 +152,8 @@ A **Lookup** field shows a value of the linked record next to your own fields: t
 Lookups work everywhere values are used: you can [filter the table](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md#lookup-columns) by _Author country_ with the funnel in its header, sort by it, and on a dashboard group a chart by it or write `where: Author country = Italy`. A lookup compares like the field it shows — a number as a number, a date as a date, a choice by its choices. Through a relation with several links it has several values and behaves like a multiple choice.
 
 ## Relations on dashboards
+
+A [graph](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#graph--who-is-linked-to-whom) draws records and their links as dots and lines — many-to-many too, with a connections table such as _Collaborations_ shown as lines between brands and packages. Every card shows a [graph](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md#graph) of what is linked around it.
 
 [Charts and lists](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) on a dashboard show the linked record's name, not its ID. The chart _Earnings by brand_ groups the collaborations by _Brand_ and lists _Nonna Rosa Pasta_, _Bloom Oat Drinks_ …, and the list _Next posts_ shows the brand and the package of each upcoming post. A relation that links several records counts once for each of them. [Lookups](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#lookups) let a widget group or filter by a value of the linked record, such as the author's country.
 

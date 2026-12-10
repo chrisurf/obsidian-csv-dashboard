@@ -15,6 +15,7 @@ import {
   sameFilter,
 } from "./filter";
 import { joinList, normalizeText, splitList } from "../schema/format";
+import { sameSortLevels, SortLevel, viewSortLevels } from "./sort";
 import {
   DatabaseSchema,
   FieldSchema,
@@ -22,15 +23,17 @@ import {
   FilterNode,
   isVirtualField,
   RecordFilter,
-  TableSort,
   TableView,
 } from "../schema/types";
 
-/** What the table shows right now: columns in order, the active filter, the sort. */
+/** What the table shows right now: columns in order, the active filter, the sort levels. */
 export interface TableViewState {
   columns: string[];
   filter: RecordFilter | null;
-  sort: TableSort | null;
+  /** Sort levels, first one first; empty when unsorted. */
+  sort: SortLevel[];
+  /** The field the table is shown as a board by; null for rows. */
+  board: string | null;
 }
 
 /** Name of the built-in view. */
@@ -202,22 +205,21 @@ export function viewState(schema: DatabaseSchema, view: TableView | null): Table
     return {
       columns: defaultColumns(schema),
       filter: schema.filter ? cleanFilter(cloneFilter(schema.filter), keys) : null,
-      sort: null,
+      sort: [],
+      board: null,
     };
   }
   const columns = cleanColumns(schema, view.columns);
   return {
     columns: columns.length ? columns : defaultColumns(schema),
     filter: view.filter ? cleanFilter(cloneFilter(view.filter), keys) : null,
-    sort: view.sort && keys.includes(view.sort.key) ? { ...view.sort } : null,
+    sort: viewSortLevels(view.sort, view.thenBy).filter((l) => keys.includes(l.key)),
+    board: view.board && keys.includes(view.board) ? view.board : null,
   };
 }
 
 const sameColumns = (a: string[], b: string[]) =>
   a.length === b.length && a.every((k, i) => k === b[i]);
-
-const sameSort = (a: TableSort | null | undefined, b: TableSort | null | undefined) =>
-  (a?.key ?? null) === (b?.key ?? null) && (a?.dir ?? null) === (b?.dir ?? null);
 
 /**
  * True when the table differs from what the view stores. For “All fields”
@@ -235,7 +237,9 @@ export function isModified(
   if (!view) return false;
   const keys = fieldKeys(schema);
   return (
-    !sameFilter(cleanFilter(state.filter, keys), saved.filter) || !sameSort(state.sort, saved.sort)
+    !sameFilter(cleanFilter(state.filter, keys), saved.filter) ||
+    !sameSortLevels(state.sort, saved.sort) ||
+    (state.board ?? null) !== saved.board
   );
 }
 
@@ -249,9 +253,19 @@ export function captureView(
   const view: TableView = { id, name: name.trim(), columns: cleanColumns(schema, state.columns) };
   const filter = cleanFilter(state.filter, fieldKeys(schema));
   if (filter) view.filter = cloneFilter(filter);
-  if (state.sort && schema.fields.some((f) => f.key === state.sort?.key))
-    view.sort = { ...state.sort };
+  const levels = state.sort.filter((l) => schema.fields.some((f) => f.key === l.key));
+  setViewSort(view, levels);
+  if (state.board && schema.fields.some((f) => f.key === state.board)) view.board = state.board;
   return view;
+}
+
+/** Stores sort levels in a view: the first as `sort`, the rest as `thenBy`. */
+export function setViewSort(view: TableView, levels: readonly SortLevel[]): void {
+  const [first, ...rest] = levels;
+  if (first) view.sort = { key: first.key, dir: first.dir };
+  else delete view.sort;
+  if (rest.length) view.thenBy = rest.map((l) => ({ key: l.key, dir: l.dir }));
+  else delete view.thenBy;
 }
 
 /** A short id that no view of the schema uses yet. */
@@ -301,6 +315,8 @@ export function renameInViews(schema: DatabaseSchema, from: string, to: string):
     v.columns = v.columns.map((k) => (k === from ? to : k));
     renameFilterKey(v.filter, from, to);
     if (v.sort?.key === from) v.sort.key = to;
+    for (const t of v.thenBy ?? []) if (t.key === from) t.key = to;
+    if (v.board === from) v.board = to;
     if (v.defaults && from in v.defaults) {
       const next: Record<string, string> = {};
       for (const [k, val] of Object.entries(v.defaults)) next[k === from ? to : k] = val;
@@ -339,8 +355,13 @@ export function cleanViews(schema: DatabaseSchema): {
     };
     const filter = v.filter ? cleanFilter(v.filter, keys) : null;
     if (filter) view.filter = filter;
-    if (v.sort && keys.includes(v.sort.key) && (v.sort.dir === "asc" || v.sort.dir === "desc"))
-      view.sort = { key: v.sort.key, dir: v.sort.dir };
+    setViewSort(
+      view,
+      viewSortLevels(v.sort, Array.isArray(v.thenBy) ? v.thenBy : undefined).filter((l) =>
+        keys.includes(l.key),
+      ),
+    );
+    if (typeof v.board === "string" && keys.includes(v.board)) view.board = v.board;
     const defaults = cleanDefaults(schema, v.defaults);
     if (defaults) view.defaults = defaults;
     // What makes a saved view a segment: optional looks and a pin.

@@ -19,24 +19,19 @@ export function renderRelationEditor(host: EditorHost, el: HTMLElement, df: Draf
   const others = store
     .allCsvFiles()
     .filter((f) => f.path !== here.path && f.parent?.path !== here.parent?.path);
+  // The database itself first: records that point to records of the same
+  // list (a lesson that requires another lesson).
   const options = [
+    { file: here, label: `This database (${here.basename})` },
     ...siblings.map((f) => ({ file: f, label: f.basename })),
     ...others.map((f) => ({ file: f, label: `${f.basename} — ${f.parent?.path || "/"}` })),
   ].map((o) => ({ ...o, value: relationTargetFor(here.path, o.file.path) }));
   const current = rel.target ? store.resolveRelation(here, rel.target) : null;
 
-  if (options.length === 0) {
-    notice(
-      el,
-      "warning",
-      "There are no other CSV files in this vault yet. A relation links to the records of another database.",
-    );
-  }
-
   new Setting(el)
     .setName("Linked database")
     .setDesc(
-      "The CSV file whose records this field links to. Files in this folder come first; others show their folder.",
+      "The database whose records this field links to: this one, a file in this folder, or one elsewhere (shown with its folder).",
     )
     .addDropdown((d) => {
       d.addOption("", "Choose a file…");
@@ -61,6 +56,22 @@ export function renderRelationEditor(host: EditorHost, el: HTMLElement, df: Draf
         else delete rel.multiple;
         host.changed();
       }),
+    );
+
+  new Setting(el)
+    .setName("Name of the other direction")
+    .setDesc(
+      "The heading on the linked record's card, e.g. “Required by” for a field “Requires”. Empty: the database's name, or for links within this database “Linked here as …”.",
+    )
+    .addText((t) =>
+      t
+        .setPlaceholder("Required by")
+        .setValue(rel.inverse ?? "")
+        .onChange((v) => {
+          if (v.trim()) rel.inverse = v.trim();
+          else delete rel.inverse;
+          host.changed();
+        }),
     );
 
   const targetEl = el.createDiv("csvd-se-relation-target");

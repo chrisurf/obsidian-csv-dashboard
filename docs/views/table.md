@@ -27,9 +27,34 @@ Links in text fields — `[[Welcome]]` or `[a shop](https://example.com)` — ar
 
 ## Sort
 
-Click a column header to sort by it; an arrow shows the direction. Click again to reverse the order, a third time to go back to the order of the file. Dates sort as dates, amounts and ratings as numbers, text and choices from A to Z. Sorting only changes what you see; the file keeps its order.
+Click a column header to sort by it; an arrow shows the direction. Click again to reverse the order, a third time to go back to the order of the file. Dates sort as dates, amounts and ratings as numbers, text from A to Z, and choices in the order of their options (_High, Medium, Low_). Empty values always come last. Sorting only changes what you see; the file keeps its order.
 
 To see Mia's next posts first, sort the collaborations by _Post date_.
+
+### Sort by several fields
+
+Lessons by chapter, then by number; tasks by priority, then by due date:
+
+- **Shift-click** another column header to sort by it too, as the next step. Shift-click it again for the other direction, a third time to drop it.
+- The headers show the direction and the step: _Chapter ↑1_, _Nr ↑2_.
+- The **sort button** (↑↓) above the table sets up to three fields with their direction — the way to do it on a phone. Its number says how many fields sort the table.
+- A plain click on a header sorts by that column alone again.
+- [Linked records](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md) sort by the linked record's name, [lookups](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/field-types.md#lookup) by their value.
+
+A [segment](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) keeps the whole sort.
+
+## Show the table as a board
+
+The **board button** above the table shows the records as cards in columns, one column per value of a field — lessons per _Status_, tasks per stage, recipes per category. Pick the field from its menu; **Rows** goes back to the table.
+
+- Every value of the field is a column; records without one are in _None_ at the end. Choices come in the order of their options.
+- The cards show the title and the first few columns of the table, in the table's sort order. Click a card to open it.
+- **Drag a card to another column** to change its value, like editing the cell. **Undo** takes it back.
+- The filter, the search and the sort of the table apply to the board too.
+- Fold a column with a click on its heading. On a narrow pane the board scrolls sideways.
+- A [segment](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md) keeps the board, so _Progress board_ always opens as one.
+
+![The lessons of the Cooking Class as a board by Status: Done, In progress and Next side by side, each card with its chapter and minutes](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/table-board.png)
 
 ## Edit a cell
 

@@ -1,0 +1,203 @@
+/* --- Grouped lists and boards (dashboard widgets and the table as a board) --- */
+
+/* A board, a flow and a search take the whole width of the dashboard. */
+.csvd-widgets > .csvd-widget-board,
+.csvd-widgets > .csvd-widget-flow,
+.csvd-widgets > .csvd-widget-graph,
+.csvd-widgets > .csvd-widget-search {
+  grid-column: 1 / -1;
+}
+
+.csvd-list-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-1);
+}
+
+.csvd-list-group-head,
+.csvd-board-head {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+  width: 100%;
+  height: auto;
+  padding: var(--size-4-1) var(--size-4-2);
+  border: none;
+  border-radius: var(--radius-s);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.csvd-list-group-head:hover,
+.csvd-board-head:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.csvd-list-group-chevron,
+.csvd-board-chevron {
+  display: inline-flex;
+  --icon-size: 14px;
+  color: var(--text-faint);
+}
+
+.csvd-list-group-dot,
+.csvd-board-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(var(--csvd-chip-rgb, 128, 128, 128), 0.9);
+}
+
+.csvd-list-group:not([data-color]) .csvd-list-group-dot,
+.csvd-board-column:not([data-color]) .csvd-board-dot {
+  display: none;
+}
+
+.csvd-list-group-title,
+.csvd-board-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csvd-list-group > .csvd-list {
+  margin-left: 0;
+}
+
+.csvd-list-more,
+.csvd-board-more {
+  align-self: flex-start;
+  height: auto;
+  padding: 2px var(--size-4-2);
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-accent);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+
+.csvd-list-more:hover,
+.csvd-board-more:hover {
+  text-decoration: underline;
+}
+
+/* Columns side by side; on a narrow pane the board scrolls sideways. */
+.csvd-board {
+  display: flex;
+  gap: var(--size-4-3);
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: var(--size-4-2);
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.csvd-board-column {
+  flex: 0 0 min(260px, 78%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  min-width: 0;
+  padding: var(--size-4-2);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+  scroll-snap-align: start;
+}
+
+.csvd-board-column[data-color] {
+  box-shadow: inset 0 3px 0 rgba(var(--csvd-chip-rgb), 0.8);
+}
+
+.csvd-board-column.is-collapsed {
+  flex-basis: auto;
+  max-width: 220px;
+}
+
+.csvd-board-column.is-empty-group .csvd-board-title {
+  font-style: italic;
+}
+
+.csvd-board-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  min-height: 32px;
+}
+
+.csvd-board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--size-4-2) var(--size-4-3);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+  cursor: pointer;
+}
+
+.csvd-board-card:hover {
+  border-color: var(--background-modifier-border-hover);
+}
+
+.csvd-board-card:focus-visible {
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.can-move .csvd-board-card {
+  cursor: grab;
+}
+
+.csvd-board-card.is-ghost {
+  opacity: 0.4;
+}
+
+.csvd-board-card.is-chosen {
+  box-shadow: var(--shadow-s);
+}
+
+.csvd-board-card-title {
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-medium);
+  overflow-wrap: anywhere;
+}
+
+.csvd-board-card-field {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The table shown as a board fills the view; columns scroll on their own. */
+.csvd-body.csvd-board-body > .csvd-board {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--size-4-3);
+  overflow: auto;
+}
+
+.csvd-board-body .csvd-board-column {
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.csvd-board-card.is-match {
+  border-color: var(--interactive-accent);
+}
+
+.csvd-board-card-field .csvd-chips {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}

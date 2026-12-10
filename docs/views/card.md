@@ -43,9 +43,9 @@ Empty fields are left out, so a card only shows what you know. Yes/no fields are
 
 ## Records linking here
 
-Under the fields, the card lists the records of other databases that link to this one. A brand's card lists its collaborations and its messages; a package's card lists the collaborations that booked it; a collaboration's card lists the messages about it. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
+Under the fields, the card lists the records of other databases that link to this one — and of its own database, when it [links to itself](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#link-records-of-the-same-database). A brand's card lists its collaborations and its messages; a package's card lists the collaborations that booked it; a collaboration's card lists the messages about it. See [Relations](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md).
 
-- Each list has the linked database's icon, its name and how many records link here, such as _Collaborations 2_.
+- Each list has the linked database's icon, its name and how many records link here, such as _Collaborations 2_. A relation can name this direction itself: the lessons a lesson is needed for show under _Needed for_.
 - Each record shows its title, a date, its subtitle and an amount when it has them, and its status as a colored chip — for a collaboration: _Farmers' market salad · 16 Aug 2026 · €650.00_ and _Posted_.
 - Select a record to open it as a card.
 - Select **+** to create a new record that is already linked to this one. On the card of _Little Green Grocer_, **+** next to _Messages_ opens a new message with _Little Green Grocer_ filled in as the brand.
@@ -56,6 +56,33 @@ Under the fields, the card lists the records of other databases that link to thi
 Up to 50 linked records are listed per database. This only works when the database has an ID field.
 
 ![The card of Little Green Grocer, scrolled down: two collaborations and two messages, each list with a + button](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/card-related.png)
+
+## Flow
+
+When a database [links to itself](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#link-records-of-the-same-database) — lessons that require other lessons — the card shows a **Flow** for that field: the record outlined in the middle, what it builds on to the left and what builds on it to the right, two steps each way.
+
+- Each box shows the record's title and its first choice field, such as its chapter, in that choice's color.
+- Click a box to open that record.
+- Drag the flow to move it; zoom with the buttons in its corner, with **Ctrl/Cmd + wheel** or with two fingers.
+- Click the heading to fold the flow. It stays folded for that database (on this device).
+- Records that require each other are marked with ⟳ and a red outline.
+
+![The card of Bread dough in the Cooking Class: its flow goes from Seasoning to taste to Bread dough, then to Fresh pasta and Pizza night, then to Lasagne and Ravioli with sage butter; under it, Needed for lists Fresh pasta and Pizza night](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/card-flow.png)
+
+The whole way, with a start and a depth of your choice, is the [flow widget](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#flow--the-way-along-dependencies) on a dashboard.
+
+## Graph
+
+At the bottom, the card shows a **Graph** of everything linked to the record — and what is linked to those — across all the databases next to it. On the card of _Bloom Oat Drinks_: the brand in the middle, its three collaborations and three messages around it, and the packages the collaborations booked.
+
+- Each database has its own color; the legend names them. Click a legend entry to hide or show that database.
+- Point at a dot to see its neighbours; click it to open that record.
+- Drag dots or the background, zoom with the buttons, **Ctrl/Cmd + wheel** or two fingers.
+- The graph shows when there are at least two records around. Click its heading to fold it; it stays folded for that database (on this device).
+
+![The card of Bloom Oat Drinks with its graph: the brand in the middle, collaborations, messages and packages around it in their colors](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/card-graph.png)
+
+A [graph widget](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md#graph--who-is-linked-to-whom) on a dashboard shows the same for whole databases.
 
 ## Move between records
 

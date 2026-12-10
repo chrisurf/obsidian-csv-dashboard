@@ -1,0 +1,141 @@
+/* --- Graph of records ([!graph] and the card's "Graph") --- */
+
+.csvd-graph {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+  min-width: 0;
+}
+
+.csvd-graph-edge {
+  stroke: var(--text-faint);
+  stroke-opacity: 0.45;
+  transition: stroke-opacity 120ms ease;
+}
+
+.csvd-graph-dot {
+  fill: rgba(var(--csvd-chip-rgb, 128, 128, 128), 0.95);
+  stroke: var(--background-secondary);
+  stroke-width: 2;
+  transition: opacity 120ms ease;
+}
+
+.csvd-graph-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.csvd-graph-node.is-start .csvd-graph-dot {
+  stroke: var(--interactive-accent);
+  stroke-width: 3;
+}
+
+.csvd-graph-node:focus-visible .csvd-graph-dot {
+  stroke: var(--interactive-accent);
+}
+
+/* Labels show when there is room (few dots, or zoomed in), and always for
+   the start and the dots near the one you point at. */
+.csvd-graph-label {
+  display: none;
+  fill: var(--text-muted);
+  font-size: var(--csvd-graph-text, 11px);
+  paint-order: stroke;
+  stroke: var(--background-secondary);
+  stroke-width: calc(var(--csvd-graph-text, 11px) / 3.5);
+  pointer-events: none;
+}
+
+.csvd-graph.show-labels .csvd-graph-label,
+.csvd-graph-node.is-start .csvd-graph-label,
+.csvd-graph.is-focusing .csvd-graph-node.is-near .csvd-graph-label {
+  display: block;
+}
+
+.csvd-graph-node.is-start .csvd-graph-label {
+  fill: var(--text-normal);
+  font-weight: var(--font-semibold);
+}
+
+/* Pointing at a dot: it and its neighbours stand out, the rest fades. */
+.csvd-graph.is-focusing .csvd-graph-node:not(.is-near) {
+  opacity: 0.2;
+}
+
+.csvd-graph.is-focusing .csvd-graph-edge {
+  stroke-opacity: 0.08;
+}
+
+.csvd-graph.is-focusing .csvd-graph-edge.is-near {
+  stroke: var(--interactive-accent);
+  stroke-opacity: 0.9;
+}
+
+.csvd-graph.is-focusing .csvd-graph-node.is-near .csvd-graph-label {
+  fill: var(--text-normal);
+}
+
+.csvd-graph-node.is-dimmed,
+.csvd-graph-edge.is-dimmed {
+  opacity: 0.2;
+}
+
+.csvd-graph-node.is-hidden,
+.csvd-graph-edge.is-hidden {
+  display: none;
+}
+
+/* Legend (click to show or hide a database) and the zoom buttons. */
+.csvd-graph-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+}
+
+.csvd-graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-1);
+  min-width: 0;
+}
+
+.csvd-graph-legend-item.csvd-graph-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: auto;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 999px;
+  background: var(--background-modifier-hover);
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+
+.csvd-graph-legend-item.is-off {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.csvd-graph-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(var(--csvd-chip-rgb, 128, 128, 128), 0.95);
+}
+
+.csvd-graph-foot .csvd-flow-tools {
+  margin-left: auto;
+}
+
+.csvd-card-graph .csvd-graph {
+  margin-top: var(--size-4-2);
+}
+
+.csvd-card-flow.is-collapsed .csvd-graph {
+  display: none;
+}

@@ -58,6 +58,11 @@ export interface RelationOptions {
   displayField?: string;
   /** Link to several records (IDs separated by ", "). */
   multiple?: boolean;
+  /**
+   * Name of the other direction, the heading on the linked record's card
+   * (“Required by” for a field “Requires”).
+   */
+  inverse?: string;
 }
 
 export interface FieldSchema {
@@ -190,7 +195,12 @@ export interface TableView {
   columns: string[];
   /** The active filter while the view is selected. */
   filter?: RecordFilter;
+  /** The first sort level (what older versions read). */
   sort?: TableSort;
+  /** Further sort levels, after `sort`: “Chapter, then Nr”. */
+  thenBy?: TableSort[];
+  /** Shows the table as a board, its columns by this field. */
+  board?: string;
   /**
    * Values a new record of this view starts with, by column key — on top of
    * what the filter says (see `prefillFromView`).

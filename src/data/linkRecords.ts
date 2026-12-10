@@ -45,3 +45,19 @@ export function hasExactName(names: string[], query: string): boolean {
   const q = normalizeText(query.trim());
   return q !== "" && names.some((n) => normalizeText(n) === q);
 }
+
+/**
+ * Heading of a "Records linking here" section: the relation's name for the
+ * other direction ("Required by"); else the linking database's name, with
+ * the field when it links here through several fields; for links within
+ * the same database "Linked here as Requires".
+ */
+export function backlinkTitle(
+  database: string,
+  field: string,
+  o: { inverse?: string; self?: boolean; several?: boolean } = {},
+): string {
+  if (o.inverse?.trim()) return o.inverse.trim();
+  if (o.self) return `Linked here as ${field}`;
+  return o.several ? `${database} · ${field}` : database;
+}

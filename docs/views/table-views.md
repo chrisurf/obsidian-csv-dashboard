@@ -39,7 +39,7 @@ Each name can be used once per database; _All records_ is taken by the built-in 
 
 ## Change a segment
 
-Change the columns, the filter or the sort of a segment, and a small dot appears next to its name, with an **Update segment** button. Select it — or **Update this segment** in the list — to keep the changes. **Discard changes** goes back to what the segment saved.
+Change the columns, the filter, the sort or the [board](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table.md#show-the-table-as-a-board) of a segment, and a small dot appears next to its name, with an **Update segment** button. Select it — or **Update this segment** in the list — to keep the changes. **Discard changes** goes back to what the segment saved.
 
 The list also has:
 

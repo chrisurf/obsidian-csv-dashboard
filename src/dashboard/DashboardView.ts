@@ -29,7 +29,7 @@ import {
 } from "../data/segments";
 import { findViewByName } from "../data/tableViews";
 import type CsvDashboardPlugin from "../plugin";
-import { displayValue, FormatContext, splitList } from "../schema/format";
+import { displayValue, FormatContext, normalizeText, splitList } from "../schema/format";
 import { relationTargetPath } from "../schema/relations";
 import { CHOICE_COLORS, FieldSchema, fieldLabel, TableView, ViewMode } from "../schema/types";
 import { VIEW_TYPE_DASHBOARD } from "../settings/settings";
@@ -44,6 +44,7 @@ import {
   goalNumber,
   Group,
   groupBy,
+  recordSortKey,
   topRecords,
   WidgetError,
 } from "./aggregate";
@@ -93,6 +94,35 @@ import {
   showDescription,
 } from "./segmentWidget";
 import { showAsNote } from "./switch";
+import { canMoveBetweenGroups, groupRecords, movedValue, RecordGroup } from "../data/groups";
+import { renderBoard } from "../ui/board";
+import { FlowEdge, layoutFlow, neighborhood } from "../data/flow";
+import { renderFlow } from "../ui/flow";
+import {
+  buildGraph,
+  GraphSource,
+  layoutGraph,
+  neighborhood as graphNeighborhood,
+  nodeId,
+  subgraph,
+  withoutOrphans,
+} from "../data/graph";
+import { renderGraph } from "../ui/graph";
+import { findStart, GRAPH_COLORS, readGraphSettings } from "./graphWidget";
+import { findRecord, readFlowSettings, relationEdges, tableEdges } from "./flowWidget";
+import {
+  buildIndex,
+  isEmptyQuery,
+  matchingRows,
+  parseQuery,
+  search,
+  SearchIndex,
+  Snippet,
+  sourceList,
+} from "./searchWidget";
+import { changeValue } from "../ui/recordChange";
+import { SortKey } from "../data/sort";
+import { FoldedGroups } from "../ui/folded";
 
 const PALETTE = CHOICE_COLORS.filter((c) => c !== "gray");
 
@@ -111,6 +141,24 @@ interface Source {
   name: string;
   /** The saved table view a widget or tile names (`view:`), when it exists. */
   view?: TableView;
+}
+
+/** Text with marked parts (search hits). */
+function paintParts(el: HTMLElement, parts: Snippet["parts"]): void {
+  for (const p of parts) {
+    if (p.mark) el.createEl("mark", { cls: "csvd-search-mark", text: p.text });
+    else el.appendText(p.text);
+  }
+}
+
+/** A search source, ready to search: its index, filters and `show` columns. */
+interface SearchSource {
+  src: Source;
+  opts: AggregateOptions;
+  only?: Set<number>;
+  show: string[];
+  relations: Map<string, Map<string, string> | null>;
+  index: SearchIndex;
 }
 
 function clickable(
@@ -161,6 +209,8 @@ const FILTER_TYPES = new Set(["select", "multiselect", "boolean", "relation"]);
 export class DashboardView extends TextFileView {
   private renderId = 0;
   private renderChild: Component | null = null;
+  /** The component of the render in progress (owns what its widgets set up). */
+  private building: Component | null = null;
   private unsubscribe: (() => void) | null = null;
   /** Databases loaded during one render, by path. */
   private loading = new Map<string, Promise<Database>>();
@@ -172,6 +222,20 @@ export class DashboardView extends TextFileView {
   private defaultsApplied = false;
   /** Filter widgets showing all their values ("More"), by widget id. */
   private expanded = new Set<string>();
+  /** Folded groups of grouped lists and boards, kept per vault. */
+  private folded: FoldedGroups | null = null;
+  /** What each search widget holds, by widget id — kept while the dashboard is open. */
+  private searches = new Map<string, string>();
+  /** Searches with `filter: on` of the current render: they narrow their databases. */
+  private searchFilters: { id: string; paths: Set<string>; fields?: string; text: string }[] = [];
+  /** Search indexes by database path and fields, until the data changes. */
+  private indexes = new Map<string, SearchIndex>();
+  /** Colors of databases in graphs, by path (the same in every graph of the dashboard). */
+  private graphColors = new Map<string, string>();
+  /** Search inputs of the render in progress, by widget id. */
+  private searchInputs = new Map<string, HTMLInputElement>();
+  /** The search input to focus again after a render (with its selection). */
+  private refocus: { id: string; start: number; end: number } | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -228,6 +292,7 @@ export class DashboardView extends TextFileView {
 
   setViewData(data: string, clear: boolean): void {
     if (clear) this.clear();
+    if (this.file) this.folded = new FoldedGroups(this.app, this.file.path);
     this.data = data;
     void this.render();
   }
@@ -237,6 +302,9 @@ export class DashboardView extends TextFileView {
     this.crossFilter = [];
     this.defaultsApplied = false;
     this.expanded.clear();
+    this.searches.clear();
+    this.indexes.clear();
+    this.graphColors.clear();
     this.contentEl.empty();
     if (this.renderChild) this.removeChild(this.renderChild);
     this.renderChild = null;
@@ -244,7 +312,11 @@ export class DashboardView extends TextFileView {
 
   async onOpen(): Promise<void> {
     await super.onOpen();
-    this.unsubscribe = this.plugin.store.onChange(() => void this.render());
+    this.unsubscribe = this.plugin.store.onChange(() => {
+      // The data changed: search again in fresh indexes.
+      this.indexes.clear();
+      void this.render();
+    });
   }
 
   async onClose(): Promise<void> {
@@ -286,6 +358,7 @@ export class DashboardView extends TextFileView {
     this.widgetSources = new Set();
     const child = new Component();
     this.addChild(child);
+    this.building = child;
     const root = createDiv({ cls: "csvd-dashboard" });
     const filterBar = root.createDiv({ cls: "csvd-filter-bar" });
 
@@ -307,6 +380,8 @@ export class DashboardView extends TextFileView {
         }
         this.defaultsApplied = true;
       }
+      this.searchInputs = new Map();
+      await this.collectSearchFilters(blocks, file);
       let grid: HTMLElement | null = null;
       for (const block of blocks) {
         if (block.kind !== "widget") grid = null;
@@ -332,6 +407,7 @@ export class DashboardView extends TextFileView {
     this.contentEl.empty();
     this.contentEl.appendChild(root);
     this.contentEl.scrollTop = scroll;
+    this.focusSearchAgain();
     if (this.renderChild) this.removeChild(this.renderChild);
     this.renderChild = child;
   }
@@ -550,6 +626,14 @@ export class DashboardView extends TextFileView {
         await this.renderSegment(card, w, from);
         return;
       }
+      if (w.type === "search") {
+        await this.renderSearch(card, w, from);
+        return;
+      }
+      if (w.type === "graph") {
+        await this.renderGraphWidget(card, w, from);
+        return;
+      }
       if (w.type === "segments") {
         await this.renderSegments(card, w, from);
         return;
@@ -572,6 +656,12 @@ export class DashboardView extends TextFileView {
           break;
         case "list":
           await this.renderList(card, w, title, src, opts);
+          break;
+        case "board":
+          await this.renderBoardWidget(card, w, title, src, opts);
+          break;
+        case "flow":
+          await this.renderFlowWidget(card, w, title, src, opts);
           break;
         case "progress":
           this.renderProgress(card, w, title, src, opts);
@@ -773,12 +863,385 @@ export class DashboardView extends TextFileView {
         // A database that can't be read narrows nothing.
       }
     }
-    return narrowRows(
+    const narrowing = narrowRows(
       this.crossFilter,
       await this.linked(src),
       (p) => others.get(p),
       own ?? undefined,
     );
+    return this.withSearchFilters(narrowing, src);
+  }
+
+  // --- Search ----------------------------------------------------------------
+
+  /** Searches with `filter: on` and their databases, read before the widgets render. */
+  private async collectSearchFilters(blocks: DashboardBlock[], from: TFile): Promise<void> {
+    const out: typeof this.searchFilters = [];
+    for (const b of blocks) {
+      if (b.kind !== "widget" || b.type !== "search" || b.error) continue;
+      if (!/^(on|yes|true)$/i.test(b.props.filter?.trim() ?? "")) continue;
+      const paths = new Set<string>();
+      for (const link of sourceList(b.props.source)) {
+        const file = this.plugin.store.resolve(from, link);
+        if (file && isCsv(file)) paths.add(file.path);
+      }
+      const id = this.searchId(b);
+      out.push({ id, paths, fields: b.props.fields, text: this.searches.get(id) ?? "" });
+    }
+    this.searchFilters = out;
+  }
+
+  /** Narrows a widget's rows to the records an active search finds in its database. */
+  private async withSearchFilters(n: Narrowing, src: Source): Promise<Narrowing> {
+    let only = n.only;
+    const searches: string[] = [];
+    for (const f of this.searchFilters) {
+      const q = parseQuery(f.text);
+      if (isEmptyQuery(q) || !f.paths.has(src.file.path)) continue;
+      const found = matchingRows(await this.searchIndex(src, f.fields), q);
+      only = new Set([...(only ?? found)].filter((r) => found.has(r)));
+      searches.push(f.text.trim());
+    }
+    return searches.length ? { ...n, only, searches } : n;
+  }
+
+  private searchId(w: WidgetBlock): string {
+    return `search\n${w.title}\n${w.props.source ?? ""}\n${w.props.fields ?? ""}`;
+  }
+
+  /** The fields a search reads: `fields:` or every field shown in the card or the table. */
+  private searchFields(src: Source, names: string | undefined): FieldSchema[] {
+    const db = src.db;
+    if (names?.trim()) {
+      return names
+        .split(",")
+        .map((n) => n.trim())
+        .filter(Boolean)
+        .map((n) => {
+          const key = findField(db, n);
+          const f = key === null ? undefined : db.field(key);
+          if (!f) throw new WidgetError(`Unknown field “${n}” in ${src.name}`);
+          return f;
+        });
+    }
+    return db.schema.fields.filter((f) => f.visible.card || f.visible.table);
+  }
+
+  /** The search index of a database (built once until the data changes). */
+  private async searchIndex(src: Source, names: string | undefined): Promise<SearchIndex> {
+    const key = `${src.file.path}\n${names ?? ""}`;
+    const hit = this.indexes.get(key);
+    if (hit) return hit;
+    const fields = this.searchFields(src, names);
+    const opts = await this.filterOptions(src);
+    const titles = new Map<string, Map<string, string> | null>();
+    for (const f of fields)
+      if (f.type === "relation") titles.set(f.key, await this.relationTitles(f, src));
+    const ctx = this.ctx();
+    const index = buildIndex(
+      [...Array(src.db.size).keys()],
+      fields.map((f) => ({ key: f.key, label: fieldLabel(f) })),
+      (row, k) => {
+        const f = src.db.field(k);
+        return this.cellText(k, f, row, src.db.get(row, k), titles.get(k), opts);
+      },
+      (row) => src.db.title(row, ctx),
+    );
+    this.indexes.set(key, index);
+    return index;
+  }
+
+  /**
+   * `[!search]`: a search field over one or more databases (`source:` with
+   * several links). Hits show as you type, with the found words marked
+   * where they occur; a click opens the card. With `filter: on` the search
+   * also narrows every widget on its databases, like a clickable filter.
+   */
+  private async renderSearch(card: HTMLElement, w: WidgetBlock, from: TFile): Promise<void> {
+    const links = sourceList(w.props.source);
+    if (links.length === 0) throw new WidgetError("Add “source: [[File.csv]]”");
+    const sources: Source[] = [];
+    for (const link of links) sources.push(await this.source(link, from));
+    const id = this.searchId(w);
+    const filtering = /^(on|yes|true)$/i.test(w.props.filter?.trim() ?? "");
+    const limit = Number(w.props.limit) || 10;
+    const ctx = this.ctx();
+    const names = sources.map((x) => x.name);
+    this.header(card, w.title || "Search", w.props.icon ?? "search");
+
+    const field = card.createDiv({ cls: "csvd-search-field" });
+    setIcon(field.createSpan({ cls: "csvd-search-field-icon" }), "search");
+    const input = field.createEl("input", {
+      cls: "csvd-search-input",
+      type: "search",
+      attr: {
+        placeholder: `Search ${names.join(", ").toLowerCase()}…`,
+        "aria-label": `Search ${names.join(", ")}`,
+        enterkeyhint: "search",
+        autocomplete: "off",
+        spellcheck: "false",
+      },
+    });
+    input.value = this.searches.get(id) ?? "";
+    this.searchInputs.set(id, input);
+    const results = card.createDiv({ cls: "csvd-search-results" });
+
+    // Per source: its index, its clickable-filter narrowing (searches aside), its `show` columns.
+    const prepared: SearchSource[] = [];
+    for (const src of sources) {
+      this.widgetSources.add(src.file.path);
+      const opts = await this.filterOptions(src);
+      const n = narrowRows(this.crossFilter, await this.linked(src), () => undefined);
+      const show = (w.props.show ?? "")
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .map((name) => findField(src.db, name))
+        .filter((k): k is string => k !== null);
+      const relations = new Map<string, Map<string, string> | null>();
+      for (const k of show) {
+        const f = src.db.field(k);
+        if (f) relations.set(k, await this.relationTitles(f, src));
+      }
+      prepared.push({
+        src,
+        opts,
+        only: n.only,
+        show,
+        relations,
+        index: await this.searchIndex(src, w.props.fields),
+      });
+    }
+    const total = sources.reduce((s, x) => s + x.db.size, 0);
+
+    const paint = () => {
+      results.empty();
+      const q = parseQuery(input.value);
+      if (isEmptyQuery(q)) {
+        results.createDiv({
+          cls: "csvd-widget-caption",
+          text: `Type to search ${new Intl.NumberFormat(ctx.locale).format(total)} records`,
+        });
+        return;
+      }
+      const hits = prepared.flatMap((p) =>
+        search(p.index, q, p.src.db.schema.titleField)
+          .filter((h) => !p.only || p.only.has(h.row))
+          .map((h) => ({ ...h, p })),
+      );
+      hits.sort((a, b) => b.score - a.score);
+      if (hits.length === 0) {
+        results.createDiv({ cls: "csvd-widget-caption", text: "No matches" });
+        return;
+      }
+      const list = results.createDiv({ cls: "csvd-list csvd-search-hits" });
+      for (const h of hits.slice(0, limit)) {
+        const { src, opts } = h.p;
+        const item = list.createDiv({ cls: "csvd-list-item csvd-search-hit" });
+        clickable(item, `Open ${h.title}`, (evt) =>
+          this.openDatabase(src.file, "card", evt, src.db.idOf(h.row)),
+        );
+        const main = item.createDiv({ cls: "csvd-search-hit-main" });
+        const head = main.createDiv({ cls: "csvd-list-title" });
+        const titleSnippet = h.snippets.find((x) => x.key === src.db.schema.titleField);
+        if (titleSnippet) paintParts(head, titleSnippet.parts);
+        else head.setText(h.title);
+        if (sources.length > 1) main.createSpan({ cls: "csvd-search-source", text: src.name });
+        for (const sn of h.snippets.filter((x) => x !== titleSnippet).slice(0, 2)) {
+          const where = main.createDiv({ cls: "csvd-search-snippet" });
+          where.createSpan({ cls: "csvd-search-snippet-label", text: `${sn.label}: ` });
+          paintParts(where, sn.parts);
+        }
+        if (h.p.show.length) {
+          const cells = item.createDiv({ cls: "csvd-list-cells" });
+          for (const k of h.p.show) {
+            const f = src.db.field(k);
+            const text = this.cellText(
+              k,
+              f,
+              h.row,
+              src.db.get(h.row, k),
+              h.p.relations.get(k),
+              opts,
+            );
+            if (text)
+              cells.createSpan({
+                cls: "csvd-list-cell",
+                text,
+                attr: { title: f ? fieldLabel(f) : k },
+              });
+          }
+        }
+      }
+      const fmt = new Intl.NumberFormat(ctx.locale);
+      results.createDiv({
+        cls: "csvd-widget-caption",
+        text:
+          hits.length > limit
+            ? `${fmt.format(limit)} of ${fmt.format(hits.length)} matches`
+            : `${fmt.format(hits.length)} ${hits.length === 1 ? "match" : "matches"}`,
+      });
+    };
+    paint();
+
+    let timer = 0;
+    const commit = () => {
+      this.searches.set(id, input.value);
+      if (filtering) {
+        // The whole dashboard follows; the field keeps its focus and cursor.
+        this.refocus = {
+          id,
+          start: input.selectionStart ?? input.value.length,
+          end: input.selectionEnd ?? input.value.length,
+        };
+        void this.render();
+      } else paint();
+    };
+    input.addEventListener("input", () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(commit, 200);
+    });
+    input.addEventListener("keydown", (evt) => {
+      if (evt.key === "Escape" && input.value) {
+        evt.preventDefault();
+        input.value = "";
+        window.clearTimeout(timer);
+        commit();
+      }
+      if (evt.key === "Enter") {
+        window.clearTimeout(timer);
+        commit();
+      }
+    });
+    this.building?.register(() => window.clearTimeout(timer));
+  }
+
+  // --- Graph -----------------------------------------------------------------
+
+  /**
+   * `[!graph]`: the records of one or more databases as dots, their links as
+   * lines — across databases, many-to-many through a connections table
+   * (`via:`), around one record (`start:`, `depth:`). Clickable filters dim
+   * the records they leave out (`unmatched: hide`: not shown).
+   */
+  private async renderGraphWidget(card: HTMLElement, w: WidgetBlock, from: TFile): Promise<void> {
+    const s = readGraphSettings(w.props);
+    const ctx = this.ctx();
+    const sources: Source[] = [];
+    for (const link of s.sources) sources.push(await this.source(link, from));
+    const via: string[] = [];
+    for (const link of s.via) {
+      const file = this.plugin.store.resolve(from, link);
+      if (!file || !isCsv(file)) throw new WidgetError(`File not found: ${link}`);
+      if (!sources.some((x) => x.file.path === file.path))
+        sources.push(await this.loadSource(file));
+      via.push(file.path);
+    }
+    const title = w.title || sources.map((x) => x.name).join(", ");
+    const head = this.header(card, title, w.props.icon ?? "git-fork");
+    if (sources.length === 1) this.tableAction(head, sources[0]);
+
+    // What the clickable filters (and a search with filter: on) leave in.
+    const passing = new Map<string, Set<number> | undefined>();
+    const graphSources: GraphSource[] = [];
+    let filtered = false;
+    for (const src of sources) {
+      this.widgetSources.add(src.file.path);
+      const linked = await this.linked(src);
+      const others = new Map<string, LinkedDatabase>();
+      for (const path of filteredPaths(this.crossFilter)) {
+        if (path === src.file.path) continue;
+        const other = sources.find((x) => x.file.path === path);
+        if (other) others.set(path, await this.linked(other));
+      }
+      const n = await this.withSearchFilters(
+        narrowRows(this.crossFilter, linked, (p) => others.get(p)),
+        src,
+      );
+      passing.set(src.file.path, n.only);
+      if (n.only) filtered = true;
+      graphSources.push({
+        path: src.file.path,
+        name: src.name,
+        db: src.db,
+        links: linked.links.map((l) => ({ key: l.key, label: l.label, target: l.target })),
+        ...(n.only && s.unmatched === "hide" ? { rows: [...n.only] } : {}),
+      });
+    }
+
+    let graph = buildGraph(graphSources, via);
+    let start: string | undefined;
+    if (s.start) {
+      const found = findStart(
+        sources.map((x) => ({ path: x.file.path, name: x.name, db: x.db })),
+        s.start,
+      );
+      if (!found)
+        throw new WidgetError(`No record “${s.start}” in ${sources.map((x) => x.name).join(", ")}`);
+      const src = sources.find((x) => x.file.path === found.path);
+      start = nodeId(found.path, src?.db.idOf(found.row).trim() ?? "");
+      graph = graphNeighborhood(graph, start, s.depth, s.limit);
+    } else if (graph.nodes.length > s.limit) {
+      // The busiest records first, when there are too many to draw.
+      const keep = [...graph.nodes].sort((a, b) => b.degree - a.degree).slice(0, s.limit);
+      graph = subgraph(graph, new Set(keep.map((n) => n.id)));
+    }
+    if (s.orphans === "hide") graph = withoutOrphans(graph);
+
+    const byPath = new Map(sources.map((x) => [x.file.path, x]));
+    const legend = sources
+      .filter((x) => !via.includes(x.file.path))
+      .map((x) => ({ source: x.file.path, name: x.name, color: this.graphColor(x.file.path) }));
+    renderGraph(card, {
+      graph,
+      positions: layoutGraph(graph, start),
+      legend,
+      start,
+      labels: s.labels,
+      height: s.height,
+      dot: (id) => {
+        const node = graph.nodes.find((n) => n.id === id);
+        const src = node ? byPath.get(node.source) : undefined;
+        const only = node ? passing.get(node.source) : undefined;
+        return {
+          label: src && node ? src.db.title(node.row, ctx) : id,
+          source: node?.source ?? "",
+          ...(only && node && !only.has(node.row) ? { dimmed: true } : {}),
+        };
+      },
+      open: (id, evt) => {
+        const node = graph.nodes.find((n) => n.id === id);
+        const src = node ? byPath.get(node.source) : undefined;
+        if (src && node) this.openDatabase(src.file, "card", evt, node.recordId);
+      },
+    });
+    if (filtered) {
+      card.addClass("is-filtered");
+      const mark = createSpan({ cls: "csvd-widget-filtered", attr: { "aria-label": "Filtered" } });
+      setIcon(mark.createSpan({ cls: "csvd-widget-filtered-icon" }), "filter");
+      mark.createSpan({ cls: "csvd-widget-filtered-text", text: "Filtered" });
+      head.querySelector(".csvd-widget-title")?.after(mark);
+    }
+  }
+
+  /** One color per database for every graph of the dashboard, in the order they first appear. */
+  private graphColor(path: string): string {
+    let c = this.graphColors.get(path);
+    if (!c) {
+      c = GRAPH_COLORS[this.graphColors.size % GRAPH_COLORS.length];
+      this.graphColors.set(path, c);
+    }
+    return c;
+  }
+
+  /** Focuses the search field the user was typing in, after the dashboard rendered again. */
+  private focusSearchAgain(): void {
+    const r = this.refocus;
+    this.refocus = null;
+    const input = r ? this.searchInputs.get(r.id) : undefined;
+    if (!r || !input) return;
+    input.focus();
+    input.setSelectionRange(r.start, r.end);
   }
 
   /** A database with the files its relation fields point to (across folders too). */
@@ -845,8 +1308,9 @@ export class DashboardView extends TextFileView {
   private renderFilterBar(bar: HTMLElement): void {
     bar.empty();
     const active = this.crossFilter.filter((f) => f.values.length > 0);
-    bar.toggleClass("is-empty", active.length === 0);
-    if (active.length === 0) return;
+    const searching = this.searchFilters.filter((f) => !isEmptyQuery(parseQuery(f.text)));
+    bar.toggleClass("is-empty", active.length === 0 && searching.length === 0);
+    if (active.length === 0 && searching.length === 0) return;
     const withDatabase = this.widgetSources.size > 1 || new Set(active.map((f) => f.path)).size > 1;
     const label = bar.createDiv({ cls: "csvd-filter-bar-label" });
     setIcon(label.createSpan({ cls: "csvd-filter-bar-icon" }), "filter");
@@ -866,8 +1330,25 @@ export class DashboardView extends TextFileView {
         );
       }
     }
+    for (const f of searching) {
+      const text = `Search: “${f.text.trim()}”`;
+      const chip = chips.createEl("button", {
+        cls: "csvd-filter-chip",
+        attr: { "aria-label": `Remove filter ${text}` },
+      });
+      chip.createSpan({ cls: "csvd-filter-chip-text", text });
+      setIcon(chip.createSpan({ cls: "csvd-filter-chip-remove" }), "x");
+      chip.addEventListener("click", () => {
+        this.searches.delete(f.id);
+        void this.render();
+      });
+    }
     const clearAll = bar.createEl("button", { cls: "csvd-filter-clear", text: "Clear all" });
-    clearAll.addEventListener("click", () => this.setFilters([]));
+    clearAll.addEventListener("click", () => {
+      // Clear all empties the search fields with filter: on too.
+      for (const f of this.searchFilters) this.searches.delete(f.id);
+      this.setFilters([]);
+    });
   }
 
   /** Lets `where` filters name linked records (`Brand = Nonna Rosa Pasta`). */
@@ -1077,29 +1558,306 @@ export class DashboardView extends TextFileView {
     opts: AggregateOptions,
   ): Promise<void> {
     const ctx = this.ctx();
-    const { db, file } = src;
+    const { db } = src;
+    const grouped = !!w.props.group?.trim();
+    // A grouped list shows up to 10 records per group, a plain one 5.
+    const limit = Number(w.props.limit) || (grouped ? 10 : 5);
     const res = topRecords(db, {
       ...opts,
       sort: w.props.sort,
-      limit: Number(w.props.limit) || 5,
+      limit: grouped ? Infinity : limit,
       show: w.props.show ?? w.props.columns,
       where: w.props.where,
     });
     const head = this.header(card, title, w.props.icon);
     this.tableAction(head, src);
-    const filtering = filterEnabled(w.props.filter);
 
     if (res.rows.length === 0) {
       card.createDiv({ cls: "csvd-widget-caption", text: "No records" });
       return;
     }
-    const columns = res.columns.map((key) => ({ key, field: db.field(key) }));
+    const item = await this.listItems(w, src, res.columns, opts);
+
+    if (grouped) {
+      const groups = await this.groupsOf(w, src, res.rows, opts);
+      const id = this.widgetId(w, src, title);
+      const wrap = card.createDiv({ cls: "csvd-list-groups" });
+      for (const g of groups) {
+        const gid = `${id}\n${g.key}`;
+        const folded = this.folded?.has(gid) ?? false;
+        const section = wrap.createDiv({ cls: "csvd-list-group" });
+        section.toggleClass("is-collapsed", folded);
+        if (g.color) section.dataset.color = g.color;
+        const toggle = section.createEl("button", {
+          cls: "csvd-list-group-head",
+          attr: { type: "button", "aria-expanded": String(!folded) },
+        });
+        setIcon(
+          toggle.createSpan({ cls: "csvd-list-group-chevron" }),
+          folded ? "chevron-right" : "chevron-down",
+        );
+        toggle.createSpan({ cls: "csvd-list-group-dot" });
+        toggle.createSpan({ cls: "csvd-list-group-title", text: g.label });
+        toggle.createSpan({ cls: "csvd-count", text: String(g.rows.length) });
+        toggle.addEventListener("click", () => {
+          this.folded?.toggle(gid);
+          void this.render();
+        });
+        if (folded) continue;
+        const list = section.createDiv({ cls: "csvd-list" });
+        const all = this.expanded.has(gid);
+        const shown = all ? g.rows : g.rows.slice(0, limit);
+        for (const row of shown) item(list, row);
+        if (shown.length < g.rows.length) {
+          const more = section.createEl("button", {
+            cls: "csvd-list-more",
+            text: `+ ${g.rows.length - shown.length} more`,
+            attr: { type: "button" },
+          });
+          more.addEventListener("click", () => {
+            this.expanded.add(gid);
+            void this.render();
+          });
+        }
+      }
+      return;
+    }
+
+    const list = card.createDiv({ cls: "csvd-list" });
+    for (const row of res.rows) item(list, row);
+    if (res.matched > res.rows.length) {
+      card.createDiv({
+        cls: "csvd-widget-caption",
+        text: `${res.rows.length} of ${new Intl.NumberFormat(ctx.locale).format(res.matched)} ${src.name.toLowerCase()}`,
+      });
+    }
+  }
+
+  /**
+   * `[!board]`: the groups of a field as columns of cards (title and the
+   * `show` fields). Dragging a card to another column changes the field,
+   * unless `move: off` or the field can't change that way (a lookup).
+   */
+  private async renderBoardWidget(
+    card: HTMLElement,
+    w: WidgetBlock,
+    title: string,
+    src: Source,
+    opts: AggregateOptions,
+  ): Promise<void> {
+    const ctx = this.ctx();
+    const { db, file } = src;
+    const res = topRecords(db, {
+      ...opts,
+      sort: w.props.sort,
+      limit: Infinity,
+      show: w.props.show ?? w.props.columns,
+      where: w.props.where,
+    });
+    const head = this.header(card, title, w.props.icon);
+    this.tableAction(head, src);
+    const groups = await this.groupsOf(w, src, res.rows, opts);
+    const key = findField(db, w.props.group ?? "") ?? "";
+    const field = db.field(key);
+    const id = this.widgetId(w, src, title);
+    const columns = res.columns.filter((k) => k !== key);
+    const relations = new Map<string, Map<string, string> | null>();
+    for (const k of columns) {
+      const f = db.field(k);
+      if (f) relations.set(k, await this.relationTitles(f, src));
+    }
+    const movable =
+      !!field &&
+      canMoveBetweenGroups(field) &&
+      !/^(off|no|false)$/i.test(w.props.move?.trim() ?? "");
+    const limit = Number(w.props.limit) || 20;
+    const destroy = renderBoard(card, {
+      groups,
+      limit,
+      expanded: (g) => this.expanded.has(`${id}\n${g}`),
+      onMore: (g) => {
+        this.expanded.add(`${id}\n${g}`);
+        void this.render();
+      },
+      collapsed: (g) => this.folded?.has(`${id}\n${g}`) ?? false,
+      onToggle: (g) => {
+        this.folded?.toggle(`${id}\n${g}`);
+        void this.render();
+      },
+      name: (row) => db.title(row, ctx),
+      card: (row, el) => {
+        el.createDiv({ cls: "csvd-board-card-title", text: db.title(row, ctx) });
+        for (const k of columns) {
+          const f = db.field(k);
+          const text = this.cellText(k, f, row, db.get(row, k), relations.get(k), opts);
+          if (text)
+            el.createDiv({
+              cls: "csvd-board-card-field",
+              text,
+              attr: { title: f ? fieldLabel(f) : k },
+            });
+        }
+      },
+      open: (row, evt) => this.openDatabase(file, "card", evt, db.idOf(row)),
+      move:
+        movable && field
+          ? (row, from, to) => {
+              const value = movedValue(field, db.get(row, key), from, to);
+              if (value === null) return;
+              const target = groups.find((g) => g.key === to)?.label ?? to;
+              void changeValue(
+                this.plugin,
+                file,
+                db,
+                row,
+                key,
+                value,
+                `“${db.title(row, ctx)}” moved to ${target}`,
+              ).then(() => this.render());
+            }
+          : undefined,
+    });
+    this.building?.register(destroy);
+    card.toggleClass("can-move", movable);
+  }
+
+  /**
+   * `[!flow]`: the records as boxes in steps along a relation within the
+   * database (or the rows of a connections table), from `start` when set.
+   * Records the clickable filters leave out are faint (`unmatched: hide`:
+   * not shown).
+   */
+  private async renderFlowWidget(
+    card: HTMLElement,
+    w: WidgetBlock,
+    title: string,
+    src: Source,
+    opts: AggregateOptions,
+  ): Promise<void> {
+    const ctx = this.ctx();
+    const { db, file } = src;
+    const s = readFlowSettings(w.props);
+    const head = this.header(card, title, w.props.icon);
+    this.tableAction(head, src);
+
+    let edges: FlowEdge[];
+    let ids = filterRows(db, s.edges ? undefined : w.props.where, {
+      ...opts,
+      only: undefined,
+    }).map((r) => db.idOf(r));
+    if (s.edges) {
+      const table = await this.source(s.edges, file);
+      const rows = filterRows(table.db, w.props.where, await this.filterOptions(table));
+      edges = tableEdges(db, table.db, rows, s);
+    } else {
+      const key = findField(db, s.relation ?? "");
+      const target = key ? db.field(key)?.relation?.target : undefined;
+      const self = !!target && this.plugin.store.resolveRelation(file, target)?.path === file.path;
+      edges = relationEdges(db, s.relation ?? "", s.reverse, self);
+    }
+    if (s.start) {
+      const row = findRecord(db, s.start);
+      if (row < 0) throw new WidgetError(`No record “${s.start}” in ${src.name}`);
+      const around = neighborhood(edges, db.idOf(row), s.depth);
+      ids = ids.filter((id) => around.has(id));
+    }
+    const only = opts.only;
+    const passes = (id: string) => !only || only.has(db.rowById(id));
+    if (only && s.unmatched === "hide") ids = ids.filter(passes);
+
+    const colorKey = s.color ? findField(db, s.color) : null;
+    if (s.color && colorKey === null) throw new WidgetError(`Unknown field “${s.color}”`);
+    const colorField = colorKey ? db.field(colorKey) : undefined;
+    const showKey = s.show ? findField(db, s.show) : colorKey;
+    if (s.show && showKey === null) throw new WidgetError(`Unknown field “${s.show}”`);
+    const showField = showKey ? db.field(showKey) : undefined;
+    const titles = showField ? await this.relationTitles(showField, src) : null;
+
+    renderFlow(card, {
+      layout: layoutFlow(ids, edges),
+      start: s.start ? db.idOf(findRecord(db, s.start)) : undefined,
+      maxHeight: s.height,
+      box: (id) => {
+        const row = db.rowById(id);
+        const value = colorKey ? db.get(row, colorKey).trim() : "";
+        const color = colorField?.options?.find(
+          (o) => normalizeText(o.value) === normalizeText(value),
+        )?.color;
+        const sub = showKey
+          ? this.cellText(showKey, showField, row, db.get(row, showKey), titles, opts)
+          : "";
+        return {
+          label: db.title(row, ctx),
+          ...(sub ? { sub } : {}),
+          ...(color ? { color } : {}),
+          ...(passes(id) ? {} : { dimmed: true }),
+        };
+      },
+      open: (id, evt) => this.openDatabase(file, "card", evt, id),
+    });
+  }
+
+  /** A stable id of a widget, for its folded and expanded groups. */
+  private widgetId(w: WidgetBlock, src: Source, title: string): string {
+    return `${w.type}\n${src.file.path}\n${title}\n${w.props.group ?? ""}`;
+  }
+
+  /**
+   * The groups of a grouped list or a board (`group:`), with `group-sort:`
+   * ordering groups of linked records by a field of the linked record and
+   * `empty: hide` leaving out records without a value.
+   */
+  private async groupsOf(
+    w: WidgetBlock,
+    src: Source,
+    rows: number[],
+    opts: AggregateOptions,
+  ): Promise<RecordGroup[]> {
+    const name = w.props.group ?? "";
+    if (!name.trim()) throw new WidgetError("Add “group: Field”");
+    const key = findField(src.db, name);
+    if (key === null) throw new WidgetError(`Unknown field “${name.trim()}”`);
+    let order: ((id: string) => SortKey) | undefined;
+    const by = w.props["group-sort"]?.trim();
+    const own = src.db.field(key);
+    const relation = own?.type === "lookup" ? undefined : own;
+    if (by && relation?.type === "relation" && relation.relation?.target) {
+      const target = await this.source(relation.relation.target, src.file);
+      const sortKey = findField(target.db, by);
+      if (sortKey === null) throw new WidgetError(`Unknown field “${by}” in ${target.name}`);
+      const targetOpts = await this.filterOptions(target);
+      order = (id) => {
+        const r = target.db.rowById(id);
+        return r < 0 ? "" : recordSortKey(target.db, r, sortKey, targetOpts);
+      };
+    }
+    return groupRecords(src.db, rows, key, {
+      ...opts,
+      ctx: this.ctx(),
+      order,
+      hideEmpty: /^(hide|no|off|false)$/i.test(w.props.empty?.trim() ?? ""),
+      first: (w.props.order ?? "")
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean),
+    }).groups;
+  }
+
+  /** Renders one record of a list: its title and the `show` columns (choices as filter chips). */
+  private async listItems(
+    w: WidgetBlock,
+    src: Source,
+    columnKeys: string[],
+    opts: AggregateOptions,
+  ): Promise<(list: HTMLElement, row: number) => void> {
+    const ctx = this.ctx();
+    const { db, file } = src;
+    const filtering = filterEnabled(w.props.filter);
+    const columns = columnKeys.map((key) => ({ key, field: db.field(key) }));
     const relations = new Map<string, Map<string, string> | null>();
     for (const c of columns)
       if (c.field) relations.set(c.key, await this.relationTitles(c.field, src));
-
-    const list = card.createDiv({ cls: "csvd-list" });
-    for (const row of res.rows) {
+    return (list, row) => {
       const item = list.createDiv({ cls: "csvd-list-item" });
       const name = db.title(row, ctx);
       clickable(item, `Open ${name}`, (evt) => this.openDatabase(file, "card", evt, db.idOf(row)));
@@ -1112,16 +1870,7 @@ export class DashboardView extends TextFileView {
           this.listFilterValues(cells, src, c.field, raw, titles);
           continue;
         }
-        const lookup = c.field?.type === "lookup" ? opts.lookups?.(c.field, row) : null;
-        const text = lookup
-          ? lookup.values.map((v) => displayValue(v, lookup.field, ctx) || v).join(", ")
-          : titles
-            ? splitList(raw)
-                .map((v) => titles.get(v) ?? v)
-                .join(", ")
-            : c.field
-              ? displayValue(raw, c.field, ctx)
-              : raw;
+        const text = this.cellText(c.key, c.field, row, raw, titles, opts);
         if (!text) continue;
         cells.createSpan({
           cls: "csvd-list-cell",
@@ -1129,13 +1878,26 @@ export class DashboardView extends TextFileView {
           attr: { title: c.field ? fieldLabel(c.field) : c.key },
         });
       }
-    }
-    if (res.matched > res.rows.length) {
-      card.createDiv({
-        cls: "csvd-widget-caption",
-        text: `${res.rows.length} of ${new Intl.NumberFormat(ctx.locale).format(res.matched)} ${src.name.toLowerCase()}`,
-      });
-    }
+    };
+  }
+
+  /** A field of a record as text: lookups' values, linked records' names, formatted values. */
+  private cellText(
+    key: string,
+    field: FieldSchema | undefined,
+    row: number,
+    raw: string,
+    titles: Map<string, string> | null | undefined,
+    opts: AggregateOptions,
+  ): string {
+    const ctx = this.ctx();
+    const lookup = field?.type === "lookup" ? opts.lookups?.(field, row) : null;
+    if (lookup) return lookup.values.map((v) => displayValue(v, lookup.field, ctx) || v).join(", ");
+    if (titles)
+      return splitList(raw)
+        .map((v) => titles.get(v) ?? v)
+        .join(", ");
+    return field ? displayValue(raw, field, ctx) : raw;
   }
 
   /** "Open Orders as table", or "Open “Open orders” as table" with a view. */

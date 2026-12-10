@@ -7,7 +7,7 @@
 
 import { Menu, setIcon } from "obsidian";
 import { ALL_FIELDS } from "../data/tableViews";
-import { TableView } from "../schema/types";
+import { FieldSchema, fieldLabel, TableView } from "../schema/types";
 
 export interface TableViewBarHost {
   views: TableView[];
@@ -24,6 +24,14 @@ export interface TableViewBarHost {
   update(): void;
   revert(): void;
   chooseColumns(): void;
+  /** Number of sort levels now (0: unsorted). */
+  sortLevels: number;
+  chooseSort(): void;
+  /** The field the table is shown as a board by; null for rows. */
+  board: FieldSchema | null;
+  /** Fields a board can group by. */
+  boardFields: FieldSchema[];
+  setBoard(key: string | null): void;
   rename(): void;
   remove(): void;
   setDefault(id: string | null): void;
@@ -64,6 +72,54 @@ export function renderTableViewBar(parent: HTMLElement, h: TableViewBarHost): vo
   setIcon(cols.createSpan({ cls: "csvd-viewbar-icon" }), "columns-3");
   cols.createSpan({ cls: "csvd-viewbar-colcount", text: `${h.shown} / ${h.total}` });
   cols.addEventListener("click", () => h.chooseColumns());
+
+  const sort = bar.createEl("button", {
+    cls: "csvd-viewbar-sort clickable-icon",
+    attr: { type: "button", "aria-label": "Sort by several fields" },
+  });
+  setIcon(sort.createSpan({ cls: "csvd-viewbar-icon" }), "arrow-up-down");
+  if (h.sortLevels > 0)
+    sort.createSpan({ cls: "csvd-viewbar-colcount", text: String(h.sortLevels) });
+  sort.toggleClass("is-active", h.sortLevels > 0);
+  sort.addEventListener("click", () => h.chooseSort());
+
+  const board = bar.createEl("button", {
+    cls: "csvd-viewbar-sort csvd-viewbar-board clickable-icon",
+    attr: {
+      type: "button",
+      "aria-label": h.board ? `Board by ${fieldLabel(h.board)}` : "Show as board",
+      "aria-haspopup": "menu",
+    },
+  });
+  setIcon(board.createSpan({ cls: "csvd-viewbar-icon" }), "kanban");
+  if (h.board) board.createSpan({ cls: "csvd-viewbar-colcount", text: fieldLabel(h.board) });
+  board.toggleClass("is-active", !!h.board);
+  board.addEventListener("click", () => boardMenu(board, h));
+}
+
+/** Rows or a board, and the field the board's columns come from. */
+function boardMenu(anchor: HTMLElement, h: TableViewBarHost): void {
+  const menu = new Menu();
+  menu.addItem((i) =>
+    i
+      .setTitle("Rows")
+      .setIcon("table")
+      .setChecked(!h.board)
+      .onClick(() => h.setBoard(null)),
+  );
+  menu.addSeparator();
+  if (h.boardFields.length === 0)
+    menu.addItem((i) => i.setTitle("No field to group by").setDisabled(true));
+  for (const f of h.boardFields)
+    menu.addItem((i) =>
+      i
+        .setTitle(`Board by ${fieldLabel(f)}`)
+        .setIcon("kanban")
+        .setChecked(h.board?.key === f.key)
+        .onClick(() => h.setBoard(f.key)),
+    );
+  const r = anchor.getBoundingClientRect();
+  menu.showAtPosition({ x: r.left, y: r.bottom });
 }
 
 function viewMenu(anchor: HTMLElement, h: TableViewBarHost): void {
@@ -114,6 +170,12 @@ function viewMenu(anchor: HTMLElement, h: TableViewBarHost): void {
       .setTitle("Choose columns…")
       .setIcon("columns-3")
       .onClick(() => h.chooseColumns()),
+  );
+  menu.addItem((i) =>
+    i
+      .setTitle("Sort…")
+      .setIcon("arrow-up-down")
+      .onClick(() => h.chooseSort()),
   );
   const activeId = h.active?.id;
   if (activeId !== h.defaultView) {

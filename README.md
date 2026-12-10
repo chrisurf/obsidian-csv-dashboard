@@ -65,13 +65,13 @@ Already have a list somewhere else? Save it as CSV from Excel, Google Sheets or 
 ## What you get
 
 - 🪪 **A card for every entry.** A big picture, a clear title, colored labels and every detail laid out neatly — nice to browse, like flipping through a catalogue.
-- 📋 **A table for the overview.** Sort by any column, change a value with a double click, see hundreds of entries at once.
+- 📋 **A table for the overview.** Sort by one column or several — chapter, then lesson — change a value with a double click, see hundreds of entries at once. Or show it as a **board**, one column per status, and drag cards along. [Table →](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table.md)
 - ✏️ **A form for quick entry.** Pick from lists instead of typing, choose a date from a calendar, rate with stars. Typos like a broken email address are caught before they're saved.
-- 🔗 **Lists that know each other.** Link a recipe to its ingredients, a book to its author, a booking to a client. Open the client and you see all of their bookings right on the card.
+- 🔗 **Lists that know each other.** Link a recipe to its ingredients, a book to its author, a booking to a client. Open the client and you see all of their bookings right on the card. A list can link to itself, too: a lesson that requires another lesson, shown as a flow from first step to last. And a graph shows who is linked to whom, like Obsidian's graph view.
 - 🖼️ **Pictures, sound and video.** Show a cover, a photo of the plant, a voice memo or a short clip with every entry — from your vault or from the web.
 - 🔍 **Find anything.** One search box over all fields, with suggestions while you type.
 - ⭐ **Everything in one place.** Two icons in the ribbon list all your databases and dashboards — as tiles or a table, with search, favorites on top, and one click to open or edit. [Overviews →](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/overviews.md)
-- 📊 **A dashboard for the big picture.** Totals, charts, top lists and progress bars — _books read this year_, _money spent on the garden_, _open requests_. Written as an ordinary note, so it stays readable everywhere.
+- 📊 **A dashboard for the big picture.** Totals, charts, top lists and progress bars, lists in groups, boards, a flow along dependencies, a graph of your links and a search field — _books read this year_, _money spent on the garden_, _open requests_. Written as an ordinary note, so it stays readable everywhere. [Widgets →](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) · [Examples →](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/examples.md)
 - 📱 **On every device.** Windows, Mac, Linux, iPhone, iPad and Android, in light and dark mode.
 
 ![A card with a logo, contact details, colored labels and a star rating](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/card.png)

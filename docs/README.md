@@ -84,6 +84,7 @@ An overview of your databases, written as a plain Markdown note.
 
 - [How dashboards work](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/overview.md) — A note that turns into tiles, numbers, charts and lists.
 - [Widget reference](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/widgets.md) — Every widget, value and filter, with examples.
+- [Example dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/examples.md) — Six dashboards from the sample vault — overview, pipeline, network, library, reading room, course plan — and ideas for your own.
 - [Clickable filters](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/clickable-filters.md) — Click a value in a chart, a list or a filter button to see only the matching records — in linked databases too.
 - [Create a dashboard](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/create-a-dashboard.md) — Let CSV Dashboard write a starter dashboard for a folder.
 

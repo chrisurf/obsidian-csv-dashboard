@@ -258,6 +258,22 @@
   color: var(--text-faint);
 }
 
+.csvd-th-sort {
+  align-items: center;
+  gap: 1px;
+}
+
+.csvd-th-sort-icon {
+  display: inline-flex;
+}
+
+/* Rank of a sort level when there are several: ↑1, ↓2. */
+.csvd-th-sort-rank {
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
 .csvd-table td {
   max-width: 320px;
   padding: 0;

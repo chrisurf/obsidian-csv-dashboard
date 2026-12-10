@@ -20,6 +20,11 @@ import {
   ViewStateResult,
   WorkspaceLeaf,
 } from "obsidian";
+import { linkHandlers } from "./links";
+import { SortLevel, sortRows } from "../data/sort";
+import { canMoveBetweenGroups, groupRecords, isGroupable, movedValue } from "../data/groups";
+import { renderBoard } from "../ui/board";
+import { FoldedGroups } from "../ui/folded";
 import { Database } from "../data/database";
 import {
   cleanFilter,
@@ -67,12 +72,21 @@ import {
 import { validateValue } from "../schema/validate";
 import { VIEW_TYPE_DATABASE } from "../settings/settings";
 import { chooseColumns } from "../ui/ColumnPickerModal";
+import { chooseSort } from "../ui/SortModal";
 import { confirm } from "../ui/ConfirmModal";
 import { askName } from "../ui/NameModal";
 import { renderNavigator } from "../ui/RecordNavigator";
 import { SearchBar } from "../ui/SearchBar";
 import { renderCard, renderEmpty } from "./CardRenderer";
-import { Backlink, filterFieldOf, RelatedDatabase, resolveLookup, ViewContext } from "./context";
+import {
+  Backlink,
+  filterFieldOf,
+  recordSortValue,
+  RelatedDatabase,
+  resolveLookup,
+  ViewContext,
+} from "./context";
+import { renderLookup, renderValue } from "../ui/display";
 import { renderFilterBar } from "./FilterBar";
 import { FilterPopover } from "./FilterPopover";
 import { FormRenderer } from "./FormRenderer";
@@ -116,7 +130,14 @@ export class DatabaseView extends TextFileView {
   private draftIsNew = false;
   private errors: Record<string, string> = {};
   private layoutMode = false;
-  private sort: { key: string; dir: "asc" | "desc" } | null = null;
+  /** Sort levels of the table (first one first); empty when unsorted. */
+  private sort: SortLevel[] = [];
+  /** The table shown as a board, grouped by this field; null for rows. */
+  private board: string | null = null;
+  /** Ends dragging on the board shown now. */
+  private boardDestroy: (() => void) | null = null;
+  /** Board columns showing all their cards. */
+  private boardExpanded = new Set<string>();
 
   private searchOpen = false;
   private search: SearchBar | null = null;
@@ -217,53 +238,25 @@ export class DatabaseView extends TextFileView {
     await super.onOpen();
   }
 
-  /**
-   * Links in rendered Markdown (text fields, long text) work like in a note:
-   * a click opens an internal link (Ctrl/Cmd: in a new tab), hovering shows
-   * the page preview. A click on any link never starts editing a cell.
-   */
+  /** Internal links in rendered Markdown work like in a note (see `links.ts`). */
   private registerLinks(): void {
-    const linkOf = (evt: Event) => {
-      const a = (evt.target as HTMLElement | null)?.closest?.("a");
-      return a && this.contentEl.contains(a) ? a : null;
-    };
-    const internal = (a: HTMLAnchorElement) =>
-      a.hasClass("internal-link") ? (a.getAttribute("data-href") ?? a.getAttribute("href")) : null;
-    this.registerDomEvent(
-      this.contentEl,
-      "click",
-      (evt) => {
-        const a = linkOf(evt);
-        if (!a) return;
-        evt.stopPropagation();
-        const href = internal(a);
-        if (!href) return; // External links open in the browser as usual.
-        evt.preventDefault();
-        void this.app.workspace.openLinkText(href, this.file?.path ?? "", Keymap.isModEvent(evt));
-      },
-      { capture: true },
-    );
-    this.registerDomEvent(
-      this.contentEl,
-      "dblclick",
-      (evt) => {
-        if (linkOf(evt)) evt.stopPropagation();
-      },
-      { capture: true },
-    );
-    this.registerDomEvent(this.contentEl, "mouseover", (evt) => {
-      const a = linkOf(evt);
-      const href = a ? internal(a) : null;
-      if (!a || !href) return;
-      this.app.workspace.trigger("hover-link", {
-        event: evt,
-        source: VIEW_TYPE_DATABASE,
-        hoverParent: this,
-        targetEl: a,
-        linktext: href,
-        sourcePath: this.file?.path ?? "",
-      });
+    const sourcePath = () => this.file?.path ?? "";
+    const links = linkHandlers(this.contentEl, {
+      open: (href, evt) =>
+        void this.app.workspace.openLinkText(href, sourcePath(), Keymap.isModEvent(evt)),
+      hover: (href, a, evt) =>
+        this.app.workspace.trigger("hover-link", {
+          event: evt,
+          source: VIEW_TYPE_DATABASE,
+          hoverParent: this,
+          targetEl: a,
+          linktext: href,
+          sourcePath: sourcePath(),
+        }),
     });
+    this.registerDomEvent(this.contentEl, "click", links.click, { capture: true });
+    this.registerDomEvent(this.contentEl, "dblclick", links.dblclick, { capture: true });
+    this.registerDomEvent(this.contentEl, "mouseover", links.mouseover);
   }
 
   /** Closing the tab or opening another file: save a valid draft first, when that's the setting. */
@@ -277,6 +270,7 @@ export class DatabaseView extends TextFileView {
     this.popover?.close();
     this.form?.destroy();
     this.table?.destroy();
+    this.boardDestroy?.();
     await super.onClose();
   }
 
@@ -422,6 +416,14 @@ export class DatabaseView extends TextFileView {
     const me = this.file;
     if (!me) return [];
     const out: Backlink[] = [];
+    // Relations within this database (a lesson requires another lesson):
+    // the other direction shows on the linked record's card too.
+    if (this.db)
+      for (const field of this.db.schema.fields) {
+        const target = field.type === "relation" ? field.relation?.target : undefined;
+        if (target && this.plugin.store.resolveRelation(me, target)?.path === me.path)
+          out.push({ file: me, db: this.db, field });
+      }
     for (const { file, db } of this.related.values()) {
       for (const field of db.schema.fields) {
         const target = field.type === "relation" ? field.relation?.target : undefined;
@@ -446,6 +448,7 @@ export class DatabaseView extends TextFileView {
       fmt: this.plugin.formatContext(),
       related,
       backlinks: () => this.backlinks(),
+      relatedAll: () => [...this.related.values()],
       lookup: (field, values) => resolveLookup(db, related, field, values),
       openRecord: (f, id, mode) => {
         if (f.path === file.path) void this.showRecord(this.db?.rowById(id) ?? -1, mode);
@@ -543,14 +546,17 @@ export class DatabaseView extends TextFileView {
     const ctx = this.context();
     this.form?.destroy();
     this.table?.destroy();
+    this.boardDestroy?.();
     this.form = null;
     this.table = null;
+    this.boardDestroy = null;
     this.computeFilter();
     this.renderToolbar();
     this.renderViewBar();
     this.renderSearch();
     this.renderFilterBar();
     this.bodyEl.empty();
+    this.bodyEl.removeClass("csvd-board-body");
     this.footerEl.empty();
     this.contentEl.dataset.mode = this.mode;
     this.clearMobileNavbar();
@@ -818,6 +824,10 @@ export class DatabaseView extends TextFileView {
   private renderTable(ctx: ViewContext): void {
     const view = this; // eslint-disable-line @typescript-eslint/no-this-alias -- host object below reads live view state
     const columns = columnFields(ctx.db.schema, this.tableState().columns);
+    if (this.board && ctx.db.field(this.board)) {
+      this.renderBoardMode(ctx, this.board, columns);
+      return;
+    }
     this.table = new TableRenderer(ctx, {
       columns,
       get sort() {
@@ -884,6 +894,90 @@ export class DatabaseView extends TextFileView {
     });
     this.table.render(this.bodyEl);
     this.focusRow = null;
+  }
+
+  /**
+   * The table as a board: the records (filtered, searched, sorted) in
+   * columns by the board's field. A card opens the record; dragging it to
+   * another column changes the field, like an edit in the table.
+   */
+  private renderBoardMode(ctx: ViewContext, key: string, columns: FieldSchema[]): void {
+    const db = ctx.db;
+    const fmt = ctx.fmt;
+    const field = db.field(key);
+    if (!field) return;
+    const shown = this.visibleRows() ?? [...Array(db.size).keys()];
+    const found = this.onlyMatches && this.matches ? new Set(this.matches) : null;
+    const rows = sortRows(
+      found ? shown.filter((r) => found.has(r)) : shown,
+      this.sort.filter((l) => db.field(l.key)),
+      (r, k) => recordSortValue(ctx, r, k),
+    );
+    const { groups } = groupRecords(db, rows, key, { ...this.filterOptions(), ctx: fmt });
+    const folded = this.file ? new FoldedGroups(this.app, this.file.path) : null;
+    const gid = (g: string) => `board\n${key}\n${g}`;
+    const titleKey = db.schema.titleField;
+    const extra = columns.filter((f) => f.key !== titleKey && f.key !== key).slice(0, 3);
+    const movable = canMoveBetweenGroups(field);
+    this.bodyEl.addClass("csvd-board-body");
+    this.boardDestroy = renderBoard(this.bodyEl, {
+      groups,
+      limit: 50,
+      expanded: (g) => this.boardExpanded.has(gid(g)),
+      onMore: (g) => {
+        this.boardExpanded.add(gid(g));
+        this.render();
+      },
+      collapsed: (g) => folded?.has(gid(g)) ?? false,
+      onToggle: (g) => {
+        folded?.toggle(gid(g));
+        this.render();
+      },
+      name: (row) => db.title(row, fmt),
+      card: (row, el) => {
+        el.toggleClass("is-match", !!this.matches?.includes(row));
+        el.createDiv({ cls: "csvd-board-card-title", text: db.title(row, fmt) });
+        for (const f of extra) {
+          const value = el.createDiv({
+            cls: "csvd-board-card-field",
+            attr: { title: fieldLabel(f) },
+          });
+          const done =
+            f.type === "lookup"
+              ? renderLookup(ctx, value, f, db.rows[row] ?? [], { compact: true })
+              : renderValue(ctx, value, f, db.get(row, f.key), { compact: true });
+          if (!done) value.remove();
+        }
+      },
+      open: (row) => void this.showRecord(row, "card"),
+      move: movable
+        ? (row, from, to) => {
+            const value = movedValue(field, db.get(row, key), from, to);
+            const before = db.get(row, key);
+            if (value === null || value === before) return this.render();
+            const err = db.validate(row, key, value);
+            if (err) {
+              new Notice(err);
+              this.render();
+              return;
+            }
+            db.set(row, key, value);
+            this.keepRow(row);
+            this.changed();
+            this.recordSet(row, key, before, value);
+            this.render();
+          }
+        : undefined,
+    });
+    const foot = this.bodyEl.createDiv({ cls: "csvd-table-foot" });
+    const add = foot.createEl("button", { cls: "csvd-table-add", attr: { type: "button" } });
+    setIcon(add.createSpan(), "plus");
+    add.createSpan({ text: `New ${db.schema.recordName?.toLowerCase() ?? "record"}` });
+    add.addEventListener("click", () => this.newRecord());
+    foot.createSpan({
+      cls: "csvd-table-count",
+      text: this.filterMatch ? `${rows.length} of ${db.size} records` : `${db.size} records`,
+    });
   }
 
   private renderNav(): void {
@@ -1691,7 +1785,7 @@ export class DatabaseView extends TextFileView {
 
   /** What the selected view stores: columns, filter and sort. */
   private savedState(): TableViewState {
-    if (!this.db) return { columns: [], filter: null, sort: null };
+    if (!this.db) return { columns: [], filter: null, sort: [], board: null };
     return viewState(this.db.schema, this.activeView());
   }
 
@@ -1701,6 +1795,7 @@ export class DatabaseView extends TextFileView {
       columns: this.columns ?? this.savedState().columns,
       filter: this.filter,
       sort: this.sort,
+      board: this.board,
     };
   }
 
@@ -1715,6 +1810,7 @@ export class DatabaseView extends TextFileView {
     const saved = this.savedState();
     this.columns = null;
     this.sort = saved.sort;
+    this.board = saved.board;
     this.filter = cleanFilter(saved.filter, filterKeys(db));
   }
 
@@ -1748,6 +1844,14 @@ export class DatabaseView extends TextFileView {
       update: () => this.updateView(),
       revert: () => this.selectView(this.viewId),
       chooseColumns: () => void this.pickColumns(),
+      sortLevels: state.sort.length,
+      chooseSort: () => void this.pickSort(),
+      board: state.board ? (db.field(state.board) ?? null) : null,
+      boardFields: db.schema.fields.filter(isGroupable),
+      setBoard: (key) => {
+        this.board = key;
+        this.render();
+      },
       rename: () => void this.renameView(),
       remove: () => void this.removeView(),
       setDefault: (id) => this.setDefaultView(id),
@@ -1869,6 +1973,16 @@ export class DatabaseView extends TextFileView {
     const picked = await chooseColumns(this.app, db.schema.fields, this.tableState().columns);
     if (!picked || this.db !== db) return;
     this.columns = picked;
+    this.render();
+  }
+
+  private async pickSort(): Promise<void> {
+    const db = this.db;
+    if (!db) return;
+    const fields = columnFields(db.schema, this.tableState().columns);
+    const picked = await chooseSort(this.app, fields, this.sort);
+    if (!picked || this.db !== db) return;
+    this.sort = picked;
     this.render();
   }
 

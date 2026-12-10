@@ -84,6 +84,26 @@ glue** (views, modals, settings, the store).
   of a record, lookups included. `filterKeys(db)` = columns + lookups (pass it
   to `cleanFilter`, not `db.header`).
   `filterLabels.ts` — operators per field type and chip texts.
+- `sort.ts` — **pure** sorting by up to three levels (`sortRows`, empty
+  values last in every level, ties keep file order), `parseSortLevels`
+  (`Chapter asc, Nr desc`), `clickSort` (plain click / Shift-click on a
+  header), `viewSortLevels` (a segment stores `sort` + `thenBy`, so older
+  versions keep reading the first level). Choices sort by option order
+  (`sortValue` in `schema/format.ts`).
+- `groups.ts` — **pure** records in groups for the grouped `[!list]`, the
+  `[!board]` and the table as a board: order (options / linked name or
+  `order` / value), "None" last, multi-values in each group, `movedValue`
+  for dragging a card, `isGroupable`, `canMoveBetweenGroups`.
+- `graph.ts` — **pure** graph of records across databases: `buildGraph`
+  (edges from every relation, undirected, counted; `via` turns a
+  connections table into many-to-many lines), `distances` /
+  `neighborhood` (start + depth, nearest first), `subgraph`,
+  `withoutOrphans`, `layoutGraph` (deterministic force layout: spiral start,
+  repulsion within reach, springs, gravity, start pinned in the middle).
+- `flow.ts` — **pure** flow along dependencies: `edgesFromLinks`,
+  `neighborhood` (start + depth), `layoutFlow` (steps by longest path over
+  Tarjan's strongly connected parts — cycles share a step and are marked —
+  and barycenter ordering within a step).
 - `history.ts` — **pure** undo/redo: `History` (steps per action, limit
   100, session only; one per file via `store.history(path)`), `conflicts`
   (a value changed meanwhile), `applyStep`. Every write in `DatabaseView`
@@ -121,11 +141,22 @@ glue** (views, modals, settings, the store).
   editor** (SortableJS: drag fields within/between sections, widths ¼–Full,
   hidden tray, add/rename/reorder/remove sections). Container queries make it
   pair up / stack on narrow panes.
+- `links.ts` — the view's link handlers (capture phase on the whole view):
+  internal links in rendered Markdown open like in a note (Ctrl/Cmd: new
+  tab, hover preview); every other `<a>` (relation chips, input actions,
+  external links) keeps its own click. Never stop an event it doesn't handle.
 - `linkFromCard.ts` — the card's "Records linking here": **link** icon
   (search and link an existing record, asks before replacing a single link)
   and **×** (unlink), saved in the other database's file.
 - `context.ts` — `ViewContext` shared by the renderers (db, file, format
-  context, related lookups); `standaloneContext.ts` for forms outside a view.
+  context, related lookups), `recordSortValue` (lookups by first value,
+  relations by linked name); `standaloneContext.ts` for forms outside a view.
+- Relations to the database itself: `backlinks()` in `DatabaseView` adds the
+  own fields that target the own file; pickers hide the record itself; the
+  card's section title comes from `backlinkTitle` (`relation.inverse`, "Linked
+  here as …"); `CardRenderer` draws a "Flow" per self-relation.
+- Table as a board: `TableViewState.board` (a field key, saved in the segment
+  as `view.board`); `DatabaseView.renderBoardMode` uses `ui/board.ts`.
 - `FilterPopover.ts` / `FilterBar.ts` — the column filter of the table and the
   bar of active filters. A filter applies to every mode of the open database;
   a pinned filter is stored as `schema.filter`.
@@ -144,7 +175,16 @@ stars …), `media.ts` (resolve vault paths / wikilinks / URLs, placeholders),
 search used by the form's relation input, relation cells of the table and
 the card's link icon), `SearchBar.ts`, `RecordNavigator.ts`,
 `ConfirmModal.ts`, `NameModal.ts`, `ColumnPickerModal.ts` (tick and drag
-table columns), `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
+table columns), `SortModal.ts` (up to three sort levels, for touch),
+`board.ts` (columns of cards, SortableJS drag between columns), `panZoom.ts`
+(move/zoom an SVG drawing — buttons, Ctrl/Cmd+wheel, pinch — fitting itself
+via ResizeObserver once on screen; shared by flow and graph), `flow.ts`
+(SVG flow: boxes, arrows), `graph.ts` (SVG graph: dots per database color,
+hover highlights neighbours, drag dots, legend toggles databases, labels
+keep their screen size), `folded.ts` (folded groups per vault in
+`app.loadLocalStorage`, guarded by `requireApiVersion("1.8.7")`),
+`recordChange.ts` (an undoable change of one value outside its view, with
+the Undo notice — used by linking from a card and dragging on a board), `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
 ("Show only when…" for a form section; the pure rules live in `schema/conditions.ts`).
 
 ### Field configurator (`src/schemaEditor/`)
@@ -174,12 +214,29 @@ table columns), `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
   passes relation targets resolved by the store, so other folders work.
 - `filterWidget.ts` — **pure**: the `[!filter]` widget — values with
   counts, `default:` start filters (set once per opening), `multiple: no`.
+- `flowWidget.ts` — **pure**: `[!flow]` settings (`relation` or `edges` +
+  `from`/`to`/`where`, `start`, `depth`, `color`, `show`, `unmatched`),
+  `relationEdges`, `tableEdges`, `findRecord`.
+- `graphWidget.ts` — **pure**: `[!graph]` settings (`source` list, `via`,
+  `start` incl. "Database: name", `depth`, `orphans`, `labels`,
+  `unmatched`, `limit`, `height`), `findStart`, `GRAPH_COLORS` (the view
+  keeps one color per database for the whole dashboard). The card's
+  "Graph" (`CardRenderer.renderLocalGraph`) uses `ctx.relatedAll()`.
+- `searchWidget.ts` — **pure**: `[!search]` — `parseQuery` (words and
+  "phrases"), `buildIndex` (accent-folded text with positions, built once
+  per database until the data changes), `search` (all terms, scored,
+  marked snippets), `sourceList` (several sources). With `filter: on` the
+  view intersects every widget's rows with the hits (`withSearchFilters`)
+  and shows it in the filter bar.
 - `segmentWidget.ts` — **pure**: the `[!segment]` / `[!segments]` widgets —
   which segments show (pinned of all databases without `source`), icon,
   color, description, texts and errors.
 - `template.ts` — **pure**: the starter dashboard Markdown.
 - `DashboardView.ts` — renders blocks, updates on store events; header
-  action "Open as note".
+  action "Open as note". The whole dashboard is built off-screen and swapped
+  in; things a widget sets up (board drag, timers) register on `building`,
+  the component of the render in progress. Grouped lists, `[!board]`,
+  `[!flow]` and `[!search]` live here too.
 - `switch.ts` — opens dashboard notes in the dashboard view via a
   monkey-around patch of `setViewState`, remembers when the user chose the
   note; `index.ts` registers the view, the "Open as dashboard" action and the
@@ -390,8 +447,11 @@ use-case-led entry that links into the guide.
 - Unit tests live in `tests/`, named `*.unit.test.ts`; `describe` blocks
   include **"Unit"** so `npm run test:unit` finds them.
 - Obsidian is mocked in `tests/mocks/obsidian.ts`; extend it when a test needs
-  a new API surface. There is no DOM in Jest — favour tests on the pure
-  modules over view tests.
+  a new API surface. Jest runs in Node — favour tests on the pure modules
+  over view tests. A test that needs a DOM starts with the
+  `@jest-environment jsdom` docblock and imports `tests/mocks/dom.ts`
+  (Obsidian's `createEl`, `addClass` … on `HTMLElement`), e.g.
+  `tests/links.unit.test.ts`.
 - End-to-end specs live in `test/specs/` and run against
   `test/vaults/sample` (made-up data).
 - **The sample vault is the product's showcase.** `test/vaults/sample/Mia's Kitchen`
@@ -400,6 +460,15 @@ use-case-led entry that links into the guide.
   examples everyday and non-technical. `tests/sample-vault.unit.test.ts` pins
   what detection and the dashboard must make of it — change both together, then
   rerun `npm run docs:screenshots` and `python3 scripts/hero.py`.
+  **Cooking Class** (`Lessons.csv` with a relation to itself, segments
+  _Course order_ and _Progress board_, and a dashboard with search, grouped
+  list, board and flows) is the example for 0.5's features;
+  `test/specs/cooking-class.e2e.ts` covers it and `tests/helpers/lessons.ts`
+  holds the same lessons for unit tests. Example dashboards beyond the
+  overview: `Mia's Kitchen/Deal pipeline.md`, `Mia's Kitchen/Network.md`,
+  `Home Library/Reading room.md` — `test/specs/dashboards.e2e.ts` renders all
+  six without widget errors and tests the graph; `docs/dashboards/examples.md`
+  walks through them.
   The README hero image is built from the everyday **Home Library** folder
   (`Books`, `Authors`, its dashboard): `npm run docs:screenshots` writes its
   screenshots to `assets/hero-src/`, `python3 scripts/hero.py` assembles them.

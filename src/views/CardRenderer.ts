@@ -11,6 +11,19 @@ import { displayValue, splitList } from "../schema/format";
 import { FieldSchema, fieldLabel, MEDIA_TYPES } from "../schema/types";
 import { ViewContext } from "./context";
 import { linkExisting, unlink } from "./linkFromCard";
+import { backlinkTitle } from "../data/linkRecords";
+import { edgesFromLinks, layoutFlow, neighborhood } from "../data/flow";
+import { renderFlow } from "../ui/flow";
+import {
+  buildGraph,
+  GraphSource,
+  layoutGraph,
+  neighborhood as graphNeighborhood,
+  nodeId,
+} from "../data/graph";
+import { renderGraph } from "../ui/graph";
+import { GRAPH_COLORS } from "../dashboard/graphWidget";
+import { FoldedGroups } from "../ui/folded";
 
 export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): void {
   const { db } = ctx;
@@ -103,22 +116,168 @@ export function renderCard(ctx: ViewContext, parent: HTMLElement, row: number): 
     }
   }
 
+  // --- Flow along relations within this database ---------------------------------
+  renderFlows(ctx, card, row);
+
   // --- Records linking here ------------------------------------------------------
   renderBacklinks(ctx, card, row);
+
+  // --- Graph of everything linked, two links around ------------------------------
+  renderLocalGraph(ctx, card, row);
+}
+
+/**
+ * "Graph": the records linked to this one and the ones linked to those —
+ * across every database loaded next to this one — as dots and lines, like
+ * Obsidian's local graph. Shown when there are at least two links around.
+ */
+function renderLocalGraph(ctx: ViewContext, parent: HTMLElement, row: number): void {
+  if (!ctx.db.schema.idField) return;
+  const store = ctx.plugin.store;
+  const dbs = [{ file: ctx.file, db: ctx.db }, ...ctx.relatedAll()];
+  const sources: GraphSource[] = dbs.map(({ file, db }) => ({
+    path: file.path,
+    name: db.schema.name ?? file.basename,
+    db,
+    links: db.schema.fields.flatMap((f) => {
+      const target = f.type === "relation" ? f.relation?.target : undefined;
+      const to = target ? store.resolveRelation(file, target) : null;
+      return to ? [{ key: f.key, label: fieldLabel(f), target: to.path }] : [];
+    }),
+  }));
+  const start = nodeId(ctx.file.path, ctx.db.idOf(row).trim());
+  const graph = graphNeighborhood(buildGraph(sources), start, 2, 80);
+  if (graph.nodes.length < 3) return;
+
+  const folded = new FoldedGroups(ctx.app, ctx.file.path);
+  const id = "graph";
+  const sec = parent.createDiv({ cls: "csvd-card-section csvd-card-flow csvd-card-graph" });
+  const head = sec.createEl("button", {
+    cls: "csvd-section-title csvd-card-flow-head",
+    attr: { type: "button" },
+  });
+  const chevron = head.createSpan({ cls: "csvd-card-flow-chevron" });
+  head.createSpan({ text: "Graph" });
+  head.createSpan({ cls: "csvd-count", text: String(graph.nodes.length - 1) });
+  const show = (open: boolean) => {
+    sec.toggleClass("is-collapsed", !open);
+    head.setAttr("aria-expanded", String(open));
+    setIcon(chevron, open ? "chevron-down" : "chevron-right");
+  };
+  show(!folded.has(id));
+  head.addEventListener("click", () => {
+    folded.toggle(id);
+    show(!folded.has(id));
+  });
+
+  const present = new Set(graph.nodes.map((n) => n.source));
+  const legend = sources
+    .filter((s) => present.has(s.path))
+    .map((s, i) => ({
+      source: s.path,
+      name: s.name,
+      color: GRAPH_COLORS[i % GRAPH_COLORS.length],
+    }));
+  const byPath = new Map(dbs.map((d) => [d.file.path, d]));
+  renderGraph(sec, {
+    graph,
+    positions: layoutGraph(graph, start),
+    legend,
+    start,
+    height: 340,
+    dot: (x) => {
+      const node = graph.nodes.find((n) => n.id === x);
+      const d = node ? byPath.get(node.source) : undefined;
+      return { label: d && node ? d.db.title(node.row, ctx.fmt) : x, source: node?.source ?? "" };
+    },
+    open: (x) => {
+      const node = graph.nodes.find((n) => n.id === x);
+      const d = node ? byPath.get(node.source) : undefined;
+      if (d && node) ctx.openRecord(d.file, node.recordId, "card");
+    },
+  });
+}
+
+/**
+ * "Flow": for each relation within this database (a lesson requires other
+ * lessons), the records two steps before and after this one, when there
+ * are any. Folded sections stay folded.
+ */
+function renderFlows(ctx: ViewContext, parent: HTMLElement, row: number): void {
+  const { db } = ctx;
+  if (!db.schema.idField) return;
+  const myId = db.idOf(row);
+  const ids = [...Array(db.size).keys()].map((r) => db.idOf(r));
+  const color = db.schema.fields.find((f) => f.type === "select" && f.visible.card);
+  const folded = new FoldedGroups(ctx.app, ctx.file.path);
+  for (const field of db.schema.fields) {
+    const target = field.type === "relation" ? field.relation?.target : undefined;
+    if (!target || ctx.related(target)?.file.path !== ctx.file.path) continue;
+    const edges = edgesFromLinks(ids, (id) => splitList(db.get(db.rowById(id), field.key)));
+    const around = neighborhood(edges, myId, 2);
+    if (around.size < 2) continue;
+    const id = `flow\n${field.key}`;
+    const sec = parent.createDiv({ cls: "csvd-card-section csvd-card-flow" });
+    const head = sec.createEl("button", {
+      cls: "csvd-section-title csvd-card-flow-head",
+      attr: { type: "button" },
+    });
+    const chevron = head.createSpan({ cls: "csvd-card-flow-chevron" });
+    head.createSpan({ text: `Flow · ${fieldLabel(field)}` });
+    head.createSpan({ cls: "csvd-count", text: String(around.size) });
+    const show = (open: boolean) => {
+      sec.toggleClass("is-collapsed", !open);
+      head.setAttr("aria-expanded", String(open));
+      setIcon(chevron, open ? "chevron-down" : "chevron-right");
+    };
+    show(!folded.has(id));
+    head.addEventListener("click", () => {
+      folded.toggle(id);
+      show(!folded.has(id));
+    });
+    renderFlow(sec, {
+      layout: layoutFlow(
+        ids.filter((x) => around.has(x)),
+        edges,
+      ),
+      start: myId,
+      maxHeight: 320,
+      box: (x) => {
+        const r = db.rowById(x);
+        const value = color ? db.get(r, color.key).trim() : "";
+        const c = color?.options?.find((o) => o.value === value)?.color;
+        return {
+          label: db.title(r, ctx.fmt),
+          ...(value ? { sub: value } : {}),
+          ...(c ? { color: c } : {}),
+        };
+      },
+      open: (x) => ctx.openRecord(ctx.file, x, "card"),
+    });
+  }
 }
 
 function renderBacklinks(ctx: ViewContext, parent: HTMLElement, row: number): void {
   const myId = ctx.db.idOf(row);
   if (!ctx.db.schema.idField) return;
-  for (const link of ctx.backlinks()) {
+  const links = ctx.backlinks();
+  for (const link of links) {
     const { db, field, file } = link;
-    const rows = [...Array(db.size).keys()].filter((r) =>
-      splitList(db.get(r, field.key)).includes(myId),
+    const self = file.path === ctx.file.path;
+    const rows = [...Array(db.size).keys()].filter(
+      (r) => !(self && r === row) && splitList(db.get(r, field.key)).includes(myId),
     );
     const sec = parent.createDiv({ cls: "csvd-card-section csvd-backlinks" });
     const head = sec.createDiv({ cls: "csvd-section-title csvd-backlinks-head" });
     setIcon(head.createSpan({ cls: "csvd-backlinks-icon" }), db.schema.icon ?? "link-2");
-    head.createSpan({ text: db.schema.name ?? file.basename });
+    const several = links.filter((l) => l.file.path === file.path).length > 1;
+    head.createSpan({
+      text: backlinkTitle(db.schema.name ?? file.basename, fieldLabel(field), {
+        inverse: field.relation?.inverse,
+        self,
+        several,
+      }),
+    });
     head.createSpan({ cls: "csvd-count", text: String(rows.length) });
     const theirs = db.schema.recordName?.toLowerCase() ?? "record";
     const mine = ctx.db.schema.recordName?.toLowerCase() ?? "record";

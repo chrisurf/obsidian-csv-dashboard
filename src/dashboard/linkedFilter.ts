@@ -65,6 +65,8 @@ export interface Narrowing {
   direct: FieldFilter[];
   /** Filters on linked databases that narrowed it. */
   indirect: IndirectFilter[];
+  /** Searches of the dashboard that narrowed it (`[!search]` with `filter: on`). */
+  searches?: string[];
 }
 
 const samePath = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -152,5 +154,6 @@ export function narrowingText(n: Narrowing): string {
     parts.push(
       `${i.filters.map((f) => `${i.database} · ${filterText(f)}`).join(", ")}, through ${i.via}`,
     );
+  for (const q of n.searches ?? []) parts.push(`Search “${q}”`);
   return parts.join("; ");
 }
