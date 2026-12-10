@@ -286,6 +286,22 @@ describe("CSV Dashboard smoke test", () => {
     await open("Messages.csv", "table");
     await expect(browser.$(`${DB} .csvd-filterbar-pinned`)).toExist();
     await expect(browser.$(`${DB} .csvd-filterbar-count`)).toHaveText("2 of 14 records");
+
+    // Folded to one line: count and number of conditions, no chips; the
+    // choice stays for the next database opened.
+    await browser.$(`${DB} .csvd-filterbar-toggle`).click();
+    await browser.pause(200);
+    await expect(browser.$(`${DB} .csvd-filterbar.is-collapsed`)).toExist();
+    await expect(browser.$(`${DB} .csvd-filterbar-summary`)).toHaveText("1 condition");
+    expect(await browser.$(`${DB} .csvd-fbar-chip`).isExisting()).toBe(false);
+    await shot("table-filter-folded");
+    await obsidian(`app.workspace.getLeaf(false).detach(); return true;`);
+    await open("Messages.csv", "table");
+    await expect(browser.$(`${DB} .csvd-filterbar.is-collapsed`)).toExist();
+    // A tap on the line unfolds it again.
+    await browser.$(`${DB} .csvd-filterbar-count`).click();
+    await browser.pause(200);
+    await expect(browser.$(`${DB} .csvd-fbar-chip`)).toExist();
     await browser.$(`${DB} .csvd-filterbar-btn`).click();
     await browser.$(`${DB} .csvd-filterbar-clear`).click();
     await browser.pause(300);

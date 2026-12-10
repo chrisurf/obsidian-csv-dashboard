@@ -11,6 +11,8 @@ import {
   Keymap,
   Menu,
   Notice,
+  Platform,
+  requireApiVersion,
   Scope,
   setIcon,
   TextFileView,
@@ -91,6 +93,11 @@ interface DatabaseViewState {
   /** The form is the selected view's group form. */
   group?: boolean;
 }
+
+/** Per device: whether the filter bar is folded (local storage of the vault). */
+const FILTERBAR_COLLAPSED = "csv-dashboard-filterbar-collapsed";
+/** The choice once made, shared by every open database (null: not chosen yet). */
+let filterbarCollapsed: boolean | null = null;
 
 const MODES: { mode: ViewMode; icon: string; label: string }[] = [
   { mode: "card", icon: "id-card", label: "Card" },
@@ -1303,6 +1310,14 @@ export class DatabaseView extends TextFileView {
       total: db.size,
       pinned: sameFilter(filter, view ? this.savedState().filter : db.schema.filter),
       view: view?.name,
+      collapsed: this.filterCollapsed(),
+      toggle: () => {
+        filterbarCollapsed = !this.filterCollapsed();
+        if (requireApiVersion("1.8.7")) {
+          this.app.saveLocalStorage(FILTERBAR_COLLAPSED, filterbarCollapsed);
+        }
+        this.renderFilterBar();
+      },
       edit: (key, anchor) => this.openFilter(key, anchor),
       remove: (index) => {
         const items = filter.items.filter((_, i) => i !== index);
@@ -1317,6 +1332,18 @@ export class DatabaseView extends TextFileView {
       },
       clear: () => this.setFilter(null),
     });
+  }
+
+  /**
+   * Whether the filter bar is folded to one line: the choice last made on
+   * this device, else folded on phones, where room for records is scarce.
+   */
+  private filterCollapsed(): boolean {
+    if (filterbarCollapsed === null && requireApiVersion("1.8.7")) {
+      const saved: unknown = this.app.loadLocalStorage(FILTERBAR_COLLAPSED);
+      if (typeof saved === "boolean") filterbarCollapsed = saved;
+    }
+    return filterbarCollapsed ?? Platform.isPhone;
   }
 
   /** Keeps the active filter in the database's configuration line. */

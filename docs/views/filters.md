@@ -48,6 +48,10 @@ While a filter is active, a bar above the records shows:
 
 The toolbar's funnel shows how many filters are active, and the count next to the database's name reads _2 / 14_. So records hidden by a filter never look lost.
 
+### Fold the bar
+
+A long filter can take up much of a small screen. Select the **arrow** at the end of the bar, or tap the line with the count, to fold the bar to one line: _6 of 16 records · 3 conditions_. Select it again to see the chips. On a phone the bar starts folded; once you fold or unfold it, every database keeps your choice on that device.
+
 ## Every view follows the filter
 
 A filter belongs to the open database, not just to the table. In the [card](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/card.md) and [form](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/form.md) views, the record navigator steps only through the records that match — it reads _1 of 2_ with a small funnel — and so do the **←** and **→** keys. [Search](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/search-and-navigation.md) looks only in those records, too.

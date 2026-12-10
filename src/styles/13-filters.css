@@ -118,6 +118,38 @@ body.is-mobile .csvd-th-filter.csvd-th-filter {
   white-space: nowrap;
 }
 
+/* A tap on the line folds or unfolds the bar. */
+.csvd-filterbar-lead:hover {
+  cursor: pointer;
+}
+
+.csvd-filterbar-summary {
+  color: var(--text-muted);
+  font-weight: var(--font-normal);
+}
+
+/* Folded: one line; a long segment name gives way first. */
+.csvd-filterbar.is-collapsed {
+  flex-wrap: nowrap;
+}
+
+.csvd-filterbar.is-collapsed .csvd-filterbar-lead {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.csvd-filterbar.is-collapsed .csvd-filterbar-pinned {
+  display: block;
+  min-width: 0;
+  line-height: 22px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.csvd-filterbar.is-collapsed .csvd-filterbar-toggle {
+  margin-left: auto;
+}
+
 .csvd-filterbar-icon {
   display: inline-flex;
   color: var(--text-accent);
@@ -213,7 +245,8 @@ body.is-mobile .csvd-th-filter.csvd-th-filter {
  */
 .csvd-filterbar-match.dropdown,
 .csvd-filterbar-clear,
-.csvd-filterbar-btn.clickable-icon {
+.csvd-filterbar-btn.clickable-icon,
+.csvd-filterbar-toggle.clickable-icon {
   height: var(--csvd-fbar-h);
   border-radius: var(--radius-s);
   background-color: var(--interactive-normal);
@@ -223,7 +256,8 @@ body.is-mobile .csvd-th-filter.csvd-th-filter {
 
 .csvd-filterbar-match.dropdown:hover,
 .csvd-filterbar-clear:hover,
-.csvd-filterbar-btn.clickable-icon:hover {
+.csvd-filterbar-btn.clickable-icon:hover,
+.csvd-filterbar-toggle.clickable-icon:hover {
   background-color: var(--interactive-hover);
 }
 
@@ -233,7 +267,9 @@ body.is-mobile .csvd-th-filter.csvd-th-filter {
   color: var(--text-normal);
 }
 
-.csvd-filterbar-btn.clickable-icon {
+.csvd-filterbar-btn.clickable-icon,
+.csvd-filterbar-toggle.clickable-icon {
+  flex: 0 0 auto;
   width: var(--csvd-fbar-h);
   padding: 0;
   justify-content: center;
