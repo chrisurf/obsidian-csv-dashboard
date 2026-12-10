@@ -3,6 +3,7 @@
 /* A board, a flow and a search take the whole width of the dashboard. */
 .csvd-widgets > .csvd-widget-board,
 .csvd-widgets > .csvd-widget-flow,
+.csvd-widgets > .csvd-widget-graph,
 .csvd-widgets > .csvd-widget-search {
   grid-column: 1 / -1;
 }

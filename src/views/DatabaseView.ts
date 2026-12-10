@@ -448,6 +448,7 @@ export class DatabaseView extends TextFileView {
       fmt: this.plugin.formatContext(),
       related,
       backlinks: () => this.backlinks(),
+      relatedAll: () => [...this.related.values()],
       lookup: (field, values) => resolveLookup(db, related, field, values),
       openRecord: (f, id, mode) => {
         if (f.path === file.path) void this.showRecord(this.db?.rowById(id) ?? -1, mode);

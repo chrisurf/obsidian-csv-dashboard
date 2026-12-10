@@ -21,6 +21,7 @@ export const WIDGET_TYPES = [
   "list",
   "board",
   "flow",
+  "graph",
   "search",
   "progress",
   "filter",

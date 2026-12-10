@@ -98,6 +98,17 @@ import { canMoveBetweenGroups, groupRecords, movedValue, RecordGroup } from "../
 import { renderBoard } from "../ui/board";
 import { FlowEdge, layoutFlow, neighborhood } from "../data/flow";
 import { renderFlow } from "../ui/flow";
+import {
+  buildGraph,
+  GraphSource,
+  layoutGraph,
+  neighborhood as graphNeighborhood,
+  nodeId,
+  subgraph,
+  withoutOrphans,
+} from "../data/graph";
+import { renderGraph } from "../ui/graph";
+import { findStart, GRAPH_COLORS, readGraphSettings } from "./graphWidget";
 import { findRecord, readFlowSettings, relationEdges, tableEdges } from "./flowWidget";
 import {
   buildIndex,
@@ -219,6 +230,8 @@ export class DashboardView extends TextFileView {
   private searchFilters: { id: string; paths: Set<string>; fields?: string; text: string }[] = [];
   /** Search indexes by database path and fields, until the data changes. */
   private indexes = new Map<string, SearchIndex>();
+  /** Colors of databases in graphs, by path (the same in every graph of the dashboard). */
+  private graphColors = new Map<string, string>();
   /** Search inputs of the render in progress, by widget id. */
   private searchInputs = new Map<string, HTMLInputElement>();
   /** The search input to focus again after a render (with its selection). */
@@ -291,6 +304,7 @@ export class DashboardView extends TextFileView {
     this.expanded.clear();
     this.searches.clear();
     this.indexes.clear();
+    this.graphColors.clear();
     this.contentEl.empty();
     if (this.renderChild) this.removeChild(this.renderChild);
     this.renderChild = null;
@@ -614,6 +628,10 @@ export class DashboardView extends TextFileView {
       }
       if (w.type === "search") {
         await this.renderSearch(card, w, from);
+        return;
+      }
+      if (w.type === "graph") {
+        await this.renderGraphWidget(card, w, from);
         return;
       }
       if (w.type === "segments") {
@@ -1096,6 +1114,124 @@ export class DashboardView extends TextFileView {
       }
     });
     this.building?.register(() => window.clearTimeout(timer));
+  }
+
+  // --- Graph -----------------------------------------------------------------
+
+  /**
+   * `[!graph]`: the records of one or more databases as dots, their links as
+   * lines — across databases, many-to-many through a connections table
+   * (`via:`), around one record (`start:`, `depth:`). Clickable filters dim
+   * the records they leave out (`unmatched: hide`: not shown).
+   */
+  private async renderGraphWidget(card: HTMLElement, w: WidgetBlock, from: TFile): Promise<void> {
+    const s = readGraphSettings(w.props);
+    const ctx = this.ctx();
+    const sources: Source[] = [];
+    for (const link of s.sources) sources.push(await this.source(link, from));
+    const via: string[] = [];
+    for (const link of s.via) {
+      const file = this.plugin.store.resolve(from, link);
+      if (!file || !isCsv(file)) throw new WidgetError(`File not found: ${link}`);
+      if (!sources.some((x) => x.file.path === file.path))
+        sources.push(await this.loadSource(file));
+      via.push(file.path);
+    }
+    const title = w.title || sources.map((x) => x.name).join(", ");
+    const head = this.header(card, title, w.props.icon ?? "git-fork");
+    if (sources.length === 1) this.tableAction(head, sources[0]);
+
+    // What the clickable filters (and a search with filter: on) leave in.
+    const passing = new Map<string, Set<number> | undefined>();
+    const graphSources: GraphSource[] = [];
+    let filtered = false;
+    for (const src of sources) {
+      this.widgetSources.add(src.file.path);
+      const linked = await this.linked(src);
+      const others = new Map<string, LinkedDatabase>();
+      for (const path of filteredPaths(this.crossFilter)) {
+        if (path === src.file.path) continue;
+        const other = sources.find((x) => x.file.path === path);
+        if (other) others.set(path, await this.linked(other));
+      }
+      const n = await this.withSearchFilters(
+        narrowRows(this.crossFilter, linked, (p) => others.get(p)),
+        src,
+      );
+      passing.set(src.file.path, n.only);
+      if (n.only) filtered = true;
+      graphSources.push({
+        path: src.file.path,
+        name: src.name,
+        db: src.db,
+        links: linked.links.map((l) => ({ key: l.key, label: l.label, target: l.target })),
+        ...(n.only && s.unmatched === "hide" ? { rows: [...n.only] } : {}),
+      });
+    }
+
+    let graph = buildGraph(graphSources, via);
+    let start: string | undefined;
+    if (s.start) {
+      const found = findStart(
+        sources.map((x) => ({ path: x.file.path, name: x.name, db: x.db })),
+        s.start,
+      );
+      if (!found)
+        throw new WidgetError(`No record “${s.start}” in ${sources.map((x) => x.name).join(", ")}`);
+      const src = sources.find((x) => x.file.path === found.path);
+      start = nodeId(found.path, src?.db.idOf(found.row).trim() ?? "");
+      graph = graphNeighborhood(graph, start, s.depth, s.limit);
+    } else if (graph.nodes.length > s.limit) {
+      // The busiest records first, when there are too many to draw.
+      const keep = [...graph.nodes].sort((a, b) => b.degree - a.degree).slice(0, s.limit);
+      graph = subgraph(graph, new Set(keep.map((n) => n.id)));
+    }
+    if (s.orphans === "hide") graph = withoutOrphans(graph);
+
+    const byPath = new Map(sources.map((x) => [x.file.path, x]));
+    const legend = sources
+      .filter((x) => !via.includes(x.file.path))
+      .map((x) => ({ source: x.file.path, name: x.name, color: this.graphColor(x.file.path) }));
+    renderGraph(card, {
+      graph,
+      positions: layoutGraph(graph, start),
+      legend,
+      start,
+      labels: s.labels,
+      height: s.height,
+      dot: (id) => {
+        const node = graph.nodes.find((n) => n.id === id);
+        const src = node ? byPath.get(node.source) : undefined;
+        const only = node ? passing.get(node.source) : undefined;
+        return {
+          label: src && node ? src.db.title(node.row, ctx) : id,
+          source: node?.source ?? "",
+          ...(only && node && !only.has(node.row) ? { dimmed: true } : {}),
+        };
+      },
+      open: (id, evt) => {
+        const node = graph.nodes.find((n) => n.id === id);
+        const src = node ? byPath.get(node.source) : undefined;
+        if (src && node) this.openDatabase(src.file, "card", evt, node.recordId);
+      },
+    });
+    if (filtered) {
+      card.addClass("is-filtered");
+      const mark = createSpan({ cls: "csvd-widget-filtered", attr: { "aria-label": "Filtered" } });
+      setIcon(mark.createSpan({ cls: "csvd-widget-filtered-icon" }), "filter");
+      mark.createSpan({ cls: "csvd-widget-filtered-text", text: "Filtered" });
+      head.querySelector(".csvd-widget-title")?.after(mark);
+    }
+  }
+
+  /** One color per database for every graph of the dashboard, in the order they first appear. */
+  private graphColor(path: string): string {
+    let c = this.graphColors.get(path);
+    if (!c) {
+      c = GRAPH_COLORS[this.graphColors.size % GRAPH_COLORS.length];
+      this.graphColors.set(path, c);
+    }
+    return c;
   }
 
   /** Focuses the search field the user was typing in, after the dashboard rendered again. */
@@ -1700,6 +1836,10 @@ export class DashboardView extends TextFileView {
       ctx: this.ctx(),
       order,
       hideEmpty: /^(hide|no|off|false)$/i.test(w.props.empty?.trim() ?? ""),
+      first: (w.props.order ?? "")
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean),
     }).groups;
   }
 

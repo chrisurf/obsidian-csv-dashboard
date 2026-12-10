@@ -38,6 +38,7 @@ export async function standaloneContext(
     fmt: plugin.formatContext(),
     related,
     backlinks: () => [],
+    relatedAll: () => [],
     lookup: (field, values) => resolveLookup(db, related, field, values),
     openRecord: (f, id, mode) => void plugin.openDatabase(f, { mode, record: id, newLeaf: true }),
     newLinkedRecord: (f, prefill) =>

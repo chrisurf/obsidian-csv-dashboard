@@ -71,6 +71,8 @@ export interface ViewContext {
   related(target: string): RelatedDatabase | null;
   /** Databases with relations to this one (this folder, and others that target it). */
   backlinks(): Backlink[];
+  /** Every database loaded next to this one (its folder, its targets, those linking here). */
+  relatedAll(): RelatedDatabase[];
   /** Values of a lookup field for a record (`values` in header order). */
   lookup(field: FieldSchema, values: string[]): ShownLookup;
   /**
