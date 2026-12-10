@@ -698,8 +698,16 @@ export class DatabaseView extends TextFileView {
     }
     const wrap = this.bodyEl.createDiv({ cls: "csvd-page" });
     renderCard(ctx, wrap, this.row);
-    const edit = wrap.createDiv({ cls: "csvd-card-actions" });
-    const b = edit.createEl("button", { cls: "csvd-card-edit", attr: { type: "button" } });
+    const actions = wrap.createDiv({ cls: "csvd-card-actions" });
+    const row = this.row;
+    const del = actions.createEl("button", {
+      cls: "csvd-card-edit csvd-card-delete",
+      attr: { type: "button" },
+    });
+    setIcon(del.createSpan(), "trash-2");
+    del.createSpan({ text: "Delete" });
+    del.addEventListener("click", () => void this.deleteRecord(row));
+    const b = actions.createEl("button", { cls: "csvd-card-edit", attr: { type: "button" } });
     setIcon(b.createSpan(), "pencil");
     b.createSpan({ text: "Edit" });
     b.addEventListener("click", () => this.setMode("form"));

@@ -30,6 +30,7 @@ Text fields now show Markdown the way a note does: \`[[Welcome]]\` opens the not
 
 - 👆 **One click** opens a linked note; **Ctrl/Cmd-click** opens it in a new tab, and hovering shows a preview.
 - 📋 **In the table** a link opens instead of starting to edit the cell.
+- 🗑️ **Delete from the card** — a **Delete** button next to **Edit** removes the record after you confirm.
 - 🎛️ **Clearer filter bar** — conditions are outlined chips, the buttons next to them look like buttons, all at one height, readable with any accent color.
 
 [Links and Markdown in text](${GUIDE}/fields/field-types.md#links-and-markdown-in-text)

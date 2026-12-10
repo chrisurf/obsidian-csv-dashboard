@@ -65,6 +65,10 @@ Up to 50 linked records are listed per database. This only works when the databa
 
 The card can't be edited — that keeps it calm to read. Select **Edit** at the end of the card, or switch to **Form** at the top.
 
+## Delete a record
+
+Select **Delete** next to **Edit** at the end of the card. After you confirm, the record is removed from the CSV file and the card shows the next one. This can't be undone.
+
 ## An empty database
 
 A database without records shows _No records yet_ and a button to add the first one.

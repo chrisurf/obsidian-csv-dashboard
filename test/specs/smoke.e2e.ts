@@ -1054,6 +1054,41 @@ describe("CSV Dashboard smoke test", () => {
     expect(await obsidian(`return app.workspace.getActiveFile()?.path ?? "";`)).toBe("Welcome.md");
   });
 
+  it("deletes a record from the card", async () => {
+    const read = `
+      const f = app.vault.getAbstractFileByPath(args[0]);
+      const db = await plugin.store.load(f);
+      const ids = [];
+      for (let r = 0; r < db.size; r++) ids.push(db.get(r, "id"));
+      return ids;
+    `;
+    const before: string[] = await obsidian(read, `${FOLDER}/Messages.csv`);
+    const last = before[before.length - 1];
+    await open("Messages.csv", "card", last);
+    const del = browser.$(`${DB} .csvd-card-delete`);
+    await del.waitForExist({ timeout: 5000 });
+    await expect(del).toHaveText("Delete");
+    await shot("card-delete");
+
+    // Cancel keeps the record.
+    await del.click();
+    const cancel = browser.$(".csvd-confirm .modal-button-container button:not(.mod-warning)");
+    await cancel.waitForExist({ timeout: 5000 });
+    await cancel.click();
+    await browser.pause(300);
+    expect(await obsidian(read, `${FOLDER}/Messages.csv`)).toEqual(before);
+
+    // Delete removes it from the file.
+    await del.click();
+    const ok = browser.$(".csvd-confirm button.mod-warning");
+    await ok.waitForExist({ timeout: 5000 });
+    await ok.click();
+    await browser.pause(800);
+    const after: string[] = await obsidian(read, `${FOLDER}/Messages.csv`);
+    expect(after).toEqual(before.slice(0, -1));
+    await browser.$(`${DB}[data-mode="card"] .csvd-card-delete`).waitForExist({ timeout: 5000 });
+  });
+
   it("has no errors in the console", async () => {
     const logs: any[] = await browser.getLogs("browser").catch(() => []);
     const errors = logs.filter((l) => l.level === "SEVERE" && !/favicon|net::/.test(l.message));
