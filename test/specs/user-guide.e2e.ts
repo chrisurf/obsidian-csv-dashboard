@@ -45,6 +45,9 @@ async function shot(name: string, selector = ROOT, out = OUT): Promise<void> {
     .move({ x: 1, y: 1 })
     .perform()
     .catch(() => undefined);
+  // Drop leftover notices (e.g. "Undone: …" from an earlier step). Plain DOM,
+  // so it also works in the separate settings window.
+  await browser.execute(() => document.querySelectorAll(".notice").forEach((n) => n.remove()));
   await pause(500);
   const file = path.join(out, `${mobile ? "mobile-" : ""}${name}.png`);
   if (mobile && selector === ROOT) await browser.saveScreenshot(file);
@@ -161,24 +164,23 @@ describe("User Guide screenshots", () => {
     );
     await pause(800);
     await shot("configure-database", ".modal");
-    const rows = await browser.$$(".modal .csvd-se-row[data-uid]");
-    const target = rows.find ? rows : [];
-    for (const r of target) {
-      const text = await r.getText();
-      if (/^Fee/.test(text)) {
-        await r.click();
-        break;
-      }
-    }
+    // On phones the details replace the list: go back to "All fields" first,
+    // otherwise the second field is never found and both shots look the same.
+    const selectField = (label: string) =>
+      obsidian(
+        `document.querySelector(".modal .csvd-se-back")?.click();
+        await new Promise((r) => setTimeout(r, 300));
+        const row = [...document.querySelectorAll(".modal .csvd-se-row[data-uid]")]
+          .find((r) => r.querySelector(".csvd-se-row-label")?.textContent.trim() === args[0]);
+        if (!row) throw new Error("Field not found: " + args[0]);
+        row.click();
+        return true;`,
+        label,
+      );
+    await selectField("Fee");
     await pause(500);
     await shot("configure-field", ".modal");
-    for (const r of target) {
-      const text = await r.getText();
-      if (/^Status/.test(text)) {
-        await r.click();
-        break;
-      }
-    }
+    await selectField("Status");
     await pause(500);
     await shot("configure-choices", ".modal");
     await closeModals();
