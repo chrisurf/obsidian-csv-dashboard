@@ -47,7 +47,7 @@ export function registerDashboards(plugin: CsvDashboardPlugin): void {
             const file = app.vault.getAbstractFileByPath(path);
             if (isDashboardFile(app, file)) state = { ...state, type: VIEW_TYPE_DASHBOARD };
           }
-          return next.call(this, state, eState) as Promise<void>;
+          return next.call(this, state, eState);
         };
       },
     }),

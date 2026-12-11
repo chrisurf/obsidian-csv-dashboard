@@ -5,7 +5,7 @@
  * notes and CSV files.
  */
 
-import { App, requireApiVersion } from "obsidian";
+import { App } from "obsidian";
 
 const STORAGE_KEY = "csv-dashboard-folded";
 /** Folded groups kept per place, at most (the oldest go first). */
@@ -13,11 +13,7 @@ const MAX_PER_SCOPE = 200;
 
 type Stored = Record<string, string[]>;
 
-/** Obsidian before 1.8.7 has no local storage API: there, folds last for the session. */
-let session: Stored = {};
-
 function read(app: App): Stored {
-  if (!requireApiVersion("1.8.7")) return session;
   try {
     const raw: unknown = app.loadLocalStorage(STORAGE_KEY);
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
@@ -48,7 +44,6 @@ export class FoldedGroups {
     const next = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
     if (next.length) all[this.scope] = next.slice(-MAX_PER_SCOPE);
     else delete all[this.scope];
-    if (requireApiVersion("1.8.7")) this.app.saveLocalStorage(STORAGE_KEY, all);
-    else session = all;
+    this.app.saveLocalStorage(STORAGE_KEY, all);
   }
 }

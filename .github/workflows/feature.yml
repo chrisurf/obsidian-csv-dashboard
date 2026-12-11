@@ -48,7 +48,7 @@ jobs:
         run: npm run docs:wiki -- "$RUNNER_TEMP/wiki"
 
       - name: Release requirements (manifest, versions, README, LICENSE)
-        run: npm run check:release
+        run: npm run check:release -- --before-bump
 
       - name: Security audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high

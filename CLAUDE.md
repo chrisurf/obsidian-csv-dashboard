@@ -25,7 +25,7 @@ the implementation follows.
 ### Tech stack
 
 - **TypeScript** (strict) — primary language.
-- **Obsidian API** (`obsidian` 1.13.x) — plugin framework; `minAppVersion` 1.7.2.
+- **Obsidian API** (`obsidian` 1.13.x) — plugin framework; `minAppVersion` 1.8.7.
 - **esbuild** — bundler (`esbuild.config.mjs`, outputs `main.js`; joins
   `src/styles/*.css` in name order into `styles.css`).
 - **ESLint** + `eslint-plugin-obsidianmd` — linting and Obsidian-specific rules;
@@ -182,7 +182,7 @@ via ResizeObserver once on screen; shared by flow and graph), `flow.ts`
 (SVG flow: boxes, arrows), `graph.ts` (SVG graph: dots per database color,
 hover highlights neighbours, drag dots, legend toggles databases, labels
 keep their screen size), `folded.ts` (folded groups per vault in
-`app.loadLocalStorage`, guarded by `requireApiVersion("1.8.7")`),
+`app.loadLocalStorage`),
 `recordChange.ts` (an undoable change of one value outside its view, with
 the Undo notice — used by linking from a card and dragging on a board), `NewDatabaseModal.ts` (templates), `SectionConditionModal.ts`
 ("Show only when…" for a form section; the pure rules live in `schema/conditions.ts`).
@@ -329,6 +329,12 @@ scripts/                    # guide.ts (User Guide), hero.py (README hero image)
   and `lib` ES2019 — the scan has no `@types/node`, so an API outside `lib`
   (e.g. `flatMap` under ES2018) turns into "unsafe any" warnings there.
   Tests use `tsconfig.test.json` (Jest and Node types).
+- **Newer Obsidian API → raise `minAppVersion`, never guard it.** The
+  community scan rejected `requireApiVersion` guards that passed our lint
+  (0.5.0). ESLint forbids importing `requireApiVersion`; `check:release`
+  fails when `minAppVersion` is lower than an earlier release's.
+- **Keep `"strict": true` in `tsconfig.json`.** Without it the lint misses
+  type assertions the community scan reports.
 - **Use Obsidian-friendly APIs the linter enforces:** `window.setTimeout`,
   CSS classes / `setCssProps` instead of inline styles, Obsidian CSS
   variables only (light and dark themes).
@@ -393,7 +399,7 @@ change.
 | Test (e2e)        | `npm run test:e2e` (sandboxed Obsidian, sample vault; local only, not in CI)                                        |
 | User Guide        | `npm run docs:build` / `docs:check` / `docs:screenshots`                                                            |
 | README hero       | `python3 scripts/hero.py` (needs Pillow)                                                                            |
-| Try it by hand    | `make demo` (sandboxed Obsidian, temp copy of the sample vault), `make dev`, `make sandbox`, `make install VAULT=…` |
+| Run in Obsidian   | `make demo` (sandboxed Obsidian, temp copy of the sample vault), `make dev`, `make sandbox`, `make install VAULT=…` |
 
 Run the full gate before pushing:
 
@@ -438,9 +444,7 @@ use-case-led entry that links into the guide.
   `scripts/wiki.ts` (`npm run docs:wiki -- <folder>`) turns each page into a
   flat wiki page named after its title (`docs/README.md` → `Home`), points
   links between guide pages at the wiki, drops the header menu and writes
-  `_Sidebar.md` and `_Footer.md`. `docs/` stays the only source — never edit
-  the wiki by hand. The wiki repository must exist once (create any page in
-  the Wiki tab) before the workflow can push.
+  `_Sidebar.md` and `_Footer.md`. `docs/` is the only source.
 
 ### Testing conventions
 
@@ -486,14 +490,17 @@ unit tests and `npm run check:release`, builds, then commits the version
 manifest version) and creates the GitHub release with `main.js`,
 `manifest.json` and `styles.css` plus a build provenance attestation.
 
-- Do not hand-edit `version` in `package.json`, `manifest.json` or
-  `versions.json`; the release workflow sets them together
+- Leave `version` in `package.json`, `manifest.json` and
+  `versions.json` alone; the release workflow sets them together
   (`version-bump.mjs`).
 - `npm run check:release` (`scripts/check-release.mjs`) enforces Obsidian's
   directory rules: `id` lowercase letters and hyphens without "obsidian";
   `name` and `description` without "Obsidian" or "plugin"; `description` 10–250
   characters, capital first, ends with a period, only letters, digits and
-  `. , ! ? ' " -`; versions in step; `README.md` and `LICENSE` present.
+  `. , ! ? ' " -`; versions in step; `minAppVersion` never lower than an
+  earlier release's; `README.md` and `LICENSE` present. In pull requests it
+  runs with `--before-bump`: the manifest still names the last release, which
+  may keep the older `minAppVersion` it shipped with.
 - PR checks: `feature.yml` (format, lint with the scanner's rule set incl.
   `ui/sentence-case`, CSS lint, unit tests, guide check, release check, audit,
   build, wiki pages) and `lockfiles.yml` (npm lockfile in sync, no yarn/pnpm
@@ -501,7 +508,4 @@ manifest version) and creates the GitHub release with `main.js`,
 - **End-to-end tests run locally only, never in CI.** A desktop Obsidian in
   GitHub Actions costs too many minutes. Run `npm run test:e2e` before pushing
   changes to views, dashboards or saving, and note the result in the PR.
-- Submitting to the community directory is a one-time manual step at
-  community.obsidian.md (sign in, link GitHub, "Add your plugin") after the
-  first release exists.
 - `wiki.yml` publishes the User Guide to the GitHub wiki on pushes to `main`.

@@ -8,7 +8,7 @@
 
 # Install CSV Dashboard
 
-CSV Dashboard runs on Windows, macOS, Linux, iPhone, iPad and Android. It needs Obsidian 1.7.2 or later. It works offline and needs no account.
+CSV Dashboard runs on Windows, macOS, Linux, iPhone, iPad and Android. It needs Obsidian 1.8.7 or later. It works offline and needs no account.
 
 ## Install from Obsidian
 

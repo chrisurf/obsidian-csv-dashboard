@@ -54,8 +54,24 @@ if (!SEMVER.test(version ?? "")) fail(`version "${version}": must be x.y.z`);
 if (!SEMVER.test(minAppVersion ?? "")) fail(`minAppVersion "${minAppVersion}": must be x.y.z`);
 if (pkg.version !== version)
   fail(`package.json version ${pkg.version} differs from manifest.json ${version}`);
-if (versions[version] !== minAppVersion)
+// Before the release workflow bumps the version (pull requests: --before-bump),
+// the manifest still names the last release, which keeps the minAppVersion it
+// shipped with; the bump then maps the new version. After the bump they match.
+const beforeBump = process.argv.includes("--before-bump");
+if (versions[version] === undefined) fail(`versions.json: "${version}" is missing`);
+else if (versions[version] !== minAppVersion && !beforeBump)
   fail(`versions.json: "${version}" must map to minAppVersion "${minAppVersion}"`);
+// minAppVersion never goes down: users of a newer release would get an
+// update their Obsidian may not run.
+const newer = (a, b) => {
+  const [x, y] = [a, b].map((v) => v.split(".").map(Number));
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+};
+for (const [v, min] of Object.entries(versions)) {
+  if (SEMVER.test(min) && SEMVER.test(minAppVersion ?? "") && newer(min, minAppVersion))
+    fail(`minAppVersion ${minAppVersion} is lower than ${min}, which ${v} already required`);
+}
 
 if (fundingUrl !== undefined) {
   const urls = typeof fundingUrl === "string" ? [fundingUrl] : Object.values(fundingUrl);

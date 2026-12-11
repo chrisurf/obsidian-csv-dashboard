@@ -12,7 +12,6 @@ import {
   Menu,
   Notice,
   Platform,
-  requireApiVersion,
   Scope,
   setIcon,
   TextFileView,
@@ -1729,9 +1728,7 @@ export class DatabaseView extends TextFileView {
       collapsed: this.filterCollapsed(),
       toggle: () => {
         filterbarCollapsed = !this.filterCollapsed();
-        if (requireApiVersion("1.8.7")) {
-          this.app.saveLocalStorage(FILTERBAR_COLLAPSED, filterbarCollapsed);
-        }
+        this.app.saveLocalStorage(FILTERBAR_COLLAPSED, filterbarCollapsed);
         this.renderFilterBar();
       },
       edit: (key, anchor) => this.openFilter(key, anchor),
@@ -1755,7 +1752,7 @@ export class DatabaseView extends TextFileView {
    * this device, else folded on phones, where room for records is scarce.
    */
   private filterCollapsed(): boolean {
-    if (filterbarCollapsed === null && requireApiVersion("1.8.7")) {
+    if (filterbarCollapsed === null) {
       const saved: unknown = this.app.loadLocalStorage(FILTERBAR_COLLAPSED);
       if (typeof saved === "boolean") filterbarCollapsed = saved;
     }
