@@ -10,6 +10,14 @@
 
 The fastest way to see what CSV Dashboard can do is a small, ready-made vault. Meet _Mia's Kitchen_: Mia is a food creator who cooks recipe reels for brands. She works alone, and keeps her whole business in four CSV files and one dashboard. Mia, the brands, the people, emails and phone numbers are all made up.
 
+The vault has three folders, each showing a different way to use CSV Dashboard:
+
+| Folder            | What it shows                                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mia's Kitchen** | A small business: four linked lists and three dashboards. This page.                                                                                                                                    |
+| **Home Library**  | An everyday list: books and their authors. Walked through step by step in [Example: a home library](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/home-library.md). |
+| **Cooking Class** | One list that links to itself: lessons that need other lessons first. [See below](#cooking-class-one-list-that-links-to-itself).                                                                        |
+
 ## What's inside
 
 The folder **Mia's Kitchen** holds four databases that are linked to each other, and a dashboard:
@@ -24,6 +32,8 @@ The folder **Mia's Kitchen** holds four databases that are linked to each other,
 | `Deal pipeline.md`   | Every deal on a board from _Requested_ to _Posted_, with a search, filter buttons and the messages still to answer.                                                            |
 | `Network.md`         | Brands, packages, deals and messages as a graph: who booked what, and everything around one brand.                                                                             |
 
+![Mia's dashboard: a tile per database, earnings, payments, new messages and the goal for the year](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard.png)
+
 A few of the messages: _Could you try our new oat drink?_, _When will the pasta reel go live?_, _Can we share your photos on our website?_, _Do you also do TikTok?_, _Our invoice address has changed_.
 
 ### How the databases link
@@ -35,7 +45,7 @@ The links work both ways. Open a brand and its card lists all of its collaborati
 
 The sample CSV files don't contain any configuration yet. CSV Dashboard works out the field types and the links by itself when you open them; see [Automatic detection](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/automatic-detection.md).
 
-The **Home Library** folder holds books and their authors, with a reading dashboard and a **Reading room** to search and browse. All six dashboards are explained in [Example dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/examples.md).
+All six dashboards of the vault are explained in [Example dashboards](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/dashboards/examples.md).
 
 ### Cooking Class: one list that links to itself
 
@@ -92,7 +102,7 @@ Everything you change in a `make demo` vault is thrown away. In your own copy, y
 
 <table><tr>
 <td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/first-database.md"><b>Your first database</b></a></td>
-<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/overviews.md"><b>Databases and dashboards overviews</b></a></td>
+<td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/home-library.md"><b>Example: a home library</b></a></td>
 </tr></table>
 
 <!-- /guide:footer -->

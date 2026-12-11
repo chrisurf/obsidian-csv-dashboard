@@ -65,7 +65,30 @@ export default [
       // stricter tsconfig reports fewer, not more. Keep typescript-eslint
       // reasonably current, and treat a sudden drop in findings after a
       // downgrade as a red flag rather than a fix.
+      //
+      // It DOES depend on tsconfig strictness: without "strict" (strictBindCallApply)
+      // `fn.call(...)` returns `any`, so an assertion on it looks needed here
+      // while the scanner, type-checking strictly, reports it (0.5.0 review,
+      // src/dashboard/index.ts). Keep "strict": true in tsconfig.json.
       "@typescript-eslint/no-unnecessary-type-assertion": "error",
+      // No version guards. Whether obsidianmd/no-unsupported-api accepts a
+      // requireApiVersion() guard depends on its shape and on the scanner's
+      // build of the rule: the 0.5.0 review rejected an early return and a
+      // guard joined with && although the rule passed both locally. An API
+      // newer than minAppVersion means raising minAppVersion in manifest.json.
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "obsidian",
+              importNames: ["requireApiVersion"],
+              message:
+                "Don't guard newer APIs: the community scanner may not accept the guard. Raise minAppVersion in manifest.json instead.",
+            },
+          ],
+        },
+      ],
       // Scanner parity: these type-checked rules are what the community
       // scorecard reports. no-redundant-type-constituents catches a union
       // component that resolved to TS's `error`/`any` type; no-deprecated

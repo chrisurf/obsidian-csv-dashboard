@@ -21,6 +21,11 @@ Segments only change what you see. The CSV keeps all its columns, rows and their
 
 ## Pick a segment
 
+![The segment bar above the table, opened: All records, Open requests, Save as new segment, Choose columns and Sort](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/segment-picker.png)
+
+1. The **segment bar** shows which segment you see.
+2. Select it for the list: pick a segment, or save, choose columns and sort.
+
 In the table, the **segment bar** above the records shows the current segment, such as **All records**. Select it to open the list of segments and pick another one. The table switches to the segment's columns, filter and sort at once.
 
 **All records** is always there: it's the table you know, with every field that has **Show in the table** turned on in [Configure fields](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/configure-fields.md#visibility), and the [pinned filter](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md#keep-a-filter), if there is one.

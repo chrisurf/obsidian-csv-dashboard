@@ -6,7 +6,7 @@
     {
       "dir": "getting-started",
       "title": "Getting started",
-      "description": "Install CSV Dashboard, open your first database and try the sample vault, Mia's Kitchen.",
+      "description": "Install CSV Dashboard, open your first database and try the two examples: Mia's Kitchen and a home library.",
       "pages": [
         {
           "file": "install.md",
@@ -22,6 +22,11 @@
           "file": "sample-vault.md",
           "title": "The sample vault: Mia's Kitchen",
           "description": "A made-up food creator's brands, packages, collaborations and messages — linked, with a dashboard."
+        },
+        {
+          "file": "home-library.md",
+          "title": "Example: a home library",
+          "description": "Track your books step by step: add one, finish one, see it on the dashboard."
         },
         {
           "file": "overviews.md",

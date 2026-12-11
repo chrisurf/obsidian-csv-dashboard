@@ -8,7 +8,7 @@
 
 # Databases and dashboards overviews
 
-Two icons in the ribbon on the left show everything CSV Dashboard knows about in your vault:
+Three icons in the ribbon on the left show everything CSV Dashboard knows about in your vault:
 
 - **Databases** (database icon) lists every CSV file.
 - **Dashboards** (dashboard icon) lists every note with `csv-dashboard: true`.
@@ -18,9 +18,18 @@ You can also open them with the commands _Open databases overview_, _Open dashbo
 
 ## What you see
 
+![The databases overview: a tile per database, grouped by folder, with search, star, layout buttons and a segments link](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/overview-databases.png)
+
+1. **Search** — type part of a name or folder.
+2. **Tiles or table** — switch how the list looks.
+3. **Star** — make it a favorite; favorites come first.
+4. **2 segments** — show only this database's segments.
+
 Every database shows its name, the folder it lives in, how many records, fields and relations it has, and when it last changed. A database with [segments](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/segments.md) also shows how many, such as **2 segments**: click it to see just those in the Segments overview. The name is the one you gave the database in **Configure fields**. Without one, it is the file name.
 
 Every dashboard shows its name, its folder, how many database tiles and widgets it has, and the databases it reads. Click a database chip to open that database.
+
+![The dashboards overview: a tile per dashboard note with the databases it reads](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/overview-dashboards.png)
 
 The overviews update by themselves when you add, rename, change or delete files.
 
@@ -57,7 +66,7 @@ Your choice of view and sort is remembered for each overview.
 ---
 
 <table><tr>
-<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/sample-vault.md"><b>The sample vault: Mia's Kitchen</b></a></td>
+<td align="left">← Previous<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/home-library.md"><b>Example: a home library</b></a></td>
 <td align="right">Next →<br><a href="https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/segments.md"><b>Segments</b></a></td>
 </tr></table>
 

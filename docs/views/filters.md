@@ -27,6 +27,11 @@ Every field also has **is empty** and **is not empty**.
 
 A filter applies as soon as you choose — there's nothing to confirm. Select **Done**, press **Escape** or click anywhere else to close the panel. **Clear** removes the column's filter.
 
+![The filter panel of the Status column: Waiting for reply is ticked, Done closes the panel](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/filter-popover.png)
+
+1. Tick the values you want to see — here _Waiting for reply_. The table follows at once.
+2. Select **Done** to close the panel.
+
 ### Lookup columns
 
 A [lookup](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/fields/relations.md#show-values-of-the-linked-record) shows a value of the linked record, and it filters like that value. _Author country_ in a library's books looks up the author's _Country_, a choice field — so its filter is a list to tick, made of the countries your authors have. A lookup of a number offers **>** and **<**, a lookup of a date offers periods and anniversaries.
@@ -38,6 +43,12 @@ Sorting by a lookup column works as well: by its first value.
 You don't need the table to filter: the **funnel** in the toolbar lists every field, in every view. That's handy on a phone, where the table's columns are narrow.
 
 ## The filter bar
+
+![The filter bar above the table: 2 of 14 records, the chip Status: Waiting for reply, the pin and Clear all](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/filter-bar.png)
+
+1. A **funnel** on the column shows it is filtered.
+2. Each filter is a **chip**. Select it to change it, **×** to remove it.
+3. The **pin** keeps the filter for next time (see [Keep a filter](#keep-a-filter)).
 
 While a filter is active, a bar above the records shows:
 
