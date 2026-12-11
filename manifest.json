@@ -1,7 +1,7 @@
 {
   "id": "csv-dashboard",
   "name": "CSV Dashboard",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "minAppVersion": "1.8.7",
   "description": "Turn any list into a little database. Cards, tables and forms for your CSV files, lists that link to each other, saved filters, and dashboards with charts, boards and graphs written as notes.",
   "author": "Chris Oguntolu",
