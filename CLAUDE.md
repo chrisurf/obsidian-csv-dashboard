@@ -431,6 +431,26 @@ use-case-led entry that links into the guide.
   personal data. Images go straight into `docs/images/`; check the diff
   before committing. `python3 scripts/hero.py` rebuilds `assets/hero.png`
   from them.
+- **Every new feature gets marked screenshots.** Show where to click, not
+  just what it looks like:
+  1. Add a step `it("marked: …")` to `test/specs/user-guide.e2e.ts`
+     (desktop: `if (mobile) return;`). Bring the sandbox into the state to
+     show, then `mark([...])` draws numbered orange frames (`at` selector,
+     `has` text, `all` for a group, `pos` of the number), `shot(name)`,
+     `unmark()`. Number in reading order, left to right, top to bottom.
+  2. Take only the new pictures:
+     `npm run build && GUIDE_ONLY=desktop npx wdio run ./wdio.guide.conf.mts --mochaOpts.grep "marked: …"`.
+  3. Look at every picture before using it: numbers readable, not cut off,
+     not covering what they point at or each other, no random sandbox
+     names. Adjust `pos` and retake until it is right.
+  4. Put the picture on the page with a numbered list right under it — one
+     short sentence per number, same numbers as in the picture.
+  5. Delete `docs/images/whats-new.png` (taken on every run, used nowhere).
+  6. `npm run docs:build && npm run docs:check`.
+- **Getting started stays visual.** Each page shows at least one picture;
+  a workflow is numbered steps, each with its picture. Two examples are
+  walked through: Mia's Kitchen (`sample-vault.md`) and the Home Library
+  (`home-library.md`).
 - **Two kinds of pages.** _Step by step_ (`docs/step-by-step/`) is task-led:
   how to plan, set up, link, build a dashboard and work every day, in
   numbered steps with screenshots. The other sections are the reference:

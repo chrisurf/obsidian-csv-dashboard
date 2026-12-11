@@ -41,15 +41,21 @@ Select the **+** button at the top right. A new, empty form opens. Fill it in �
 
 A database without records shows _No records yet_ and a button that adds the first one.
 
-## Switch views
+## Find your way around
 
-At the top of every database is a switch with three views:
+Every database has the same buttons at the top:
 
-- **Card** — read one record at a time, as a clean profile.
-- **Table** — see all records, sort them and edit cells.
-- **Form** — enter and change one record.
+![The toolbar of a database with seven numbered buttons](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/tour-toolbar.png)
 
-The commands _Show as card_, _Show as table_ and _Show as form_ switch too, so you can give them hotkeys. Which view a database opens in first is a [setting](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md). Obsidian remembers the view and the record of every open tab.
+1. **Card, Table, Form** — three ways to look at the same records. **Card** shows one record as a clean profile, **Table** shows all of them, **Form** is for typing.
+2. **Undo and redo** — take back any change. See [Undo changes](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/undo.md).
+3. **Search** — find a record by any word in it. See [Search and navigation](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/search-and-navigation.md).
+4. **Filter** — show only some records, such as the unpaid ones. See [Filter records](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/filters.md).
+5. **Configure fields** — rename fields, change their type, add rules. See below.
+6. **+** — add a new record.
+7. **Segments** — saved parts of the table, such as _Open deals_. See [Table views](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/views/table-views.md).
+
+Which view a database opens in first is a [setting](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/customizing/settings.md). Obsidian remembers the view and the record of every open tab.
 
 ## Tidy up the fields
 

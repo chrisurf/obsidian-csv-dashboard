@@ -14,6 +14,8 @@ Every change you make to a record can be taken back — a value typed into the f
 
 After each saved change, a short notice shows what changed, with **Undo**: _Status changed · Undo_. It stays for a few seconds, at the top of the screen — never over the keyboard.
 
+![After deleting a brand: the notice "Brew & Bean Coffee" deleted with an Undo button](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/undo-notice.png)
+
 ## Undo and redo in the toolbar
 
 The toolbar of every database has **Undo** (the arrow bending left) and **Redo** next to the search. They are dimmed while there is nothing to undo or redo; on a phone, **Redo** only appears once you have undone something.

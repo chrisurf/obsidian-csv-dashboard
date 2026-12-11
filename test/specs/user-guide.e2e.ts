@@ -74,6 +74,139 @@ async function closeModals(): Promise<void> {
   }
 }
 
+/**
+ * A mark on a guide picture: a frame around an element and a numbered badge,
+ * optionally with a short label. The guide's text explains the numbers.
+ */
+interface Mark {
+  /** CSS selector of the element to frame. */
+  at: string;
+  /** Only the first match whose text contains this. */
+  has?: string;
+  /** Frame every match together (e.g. a row of ribbon icons). */
+  all?: boolean;
+  /** Short label next to the number. */
+  label?: string;
+  /** Where the badge sits: on the frame's corner, or above / below / left / right of it. */
+  pos?: "corner" | "above" | "below" | "left" | "right";
+  /** The number shown; 0 for none (default: the mark's place in the list). */
+  n?: number;
+}
+
+/** Draws marks over the window; they stay until `unmark()` or the next `mark()`. */
+async function mark(marks: Mark[]): Promise<void> {
+  const missing: string[] = await browser.execute((list: Mark[]) => {
+    const COLOR = "#ff6a1a";
+    document.querySelector(".guide-marks")?.remove();
+    const layer = document.createElement("div");
+    layer.className = "guide-marks";
+    Object.assign(layer.style, {
+      position: "fixed",
+      inset: "0",
+      zIndex: "99999",
+      pointerEvents: "none",
+    });
+    document.body.appendChild(layer);
+    const lost: string[] = [];
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    list.forEach((m, i) => {
+      let els = [...document.querySelectorAll<HTMLElement>(m.at)].filter(
+        (e) => e.offsetParent || e.getClientRects().length,
+      );
+      if (m.has) els = els.filter((e) => e.textContent?.includes(m.has!));
+      if (!m.all) els = els.slice(0, 1);
+      if (!els.length) {
+        lost.push(m.at + (m.has ? ` (${m.has})` : ""));
+        return;
+      }
+      const rects = els.map((e) => e.getBoundingClientRect());
+      const pad = 4;
+      const r = {
+        left: Math.max(2, Math.min(...rects.map((x) => x.left)) - pad),
+        top: Math.max(2, Math.min(...rects.map((x) => x.top)) - pad),
+        right: Math.min(W - 2, Math.max(...rects.map((x) => x.right)) + pad),
+        bottom: Math.min(H - 2, Math.max(...rects.map((x) => x.bottom)) + pad),
+      };
+      const frame = document.createElement("div");
+      Object.assign(frame.style, {
+        position: "fixed",
+        left: `${r.left}px`,
+        top: `${r.top}px`,
+        width: `${r.right - r.left}px`,
+        height: `${r.bottom - r.top}px`,
+        border: `3px solid ${COLOR}`,
+        borderRadius: "10px",
+        boxShadow: "0 0 0 3px rgba(255, 106, 26, 0.25)",
+        boxSizing: "border-box",
+      });
+      layer.appendChild(frame);
+      const n = m.n ?? i + 1;
+      if (!n && !m.label) return;
+      const tag = document.createElement("div");
+      Object.assign(tag.style, {
+        position: "fixed",
+        display: "flex",
+        alignItems: "center",
+        gap: "6px",
+        padding: m.label ? "3px 10px 3px 3px" : "0",
+        borderRadius: "999px",
+        background: COLOR,
+        color: "#fff",
+        font: "600 14px/1.2 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        whiteSpace: "nowrap",
+        boxShadow: "0 2px 6px rgba(0, 0, 0, 0.35)",
+      });
+      if (n) {
+        const num = document.createElement("span");
+        num.textContent = String(n);
+        Object.assign(num.style, {
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: "24px",
+          height: "24px",
+          borderRadius: "50%",
+          background: m.label ? "rgba(0, 0, 0, 0.18)" : COLOR,
+          font: "700 14px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        });
+        tag.appendChild(num);
+      }
+      if (m.label) tag.appendChild(document.createTextNode(m.label));
+      layer.appendChild(tag);
+      const t = tag.getBoundingClientRect();
+      const gap = 6;
+      const cx = (r.left + r.right) / 2 - t.width / 2;
+      const cy = (r.top + r.bottom) / 2 - t.height / 2;
+      const at = {
+        corner: [r.left - t.height / 2, r.top - t.height / 2],
+        above: [cx, r.top - t.height - gap],
+        below: [cx, r.bottom + gap],
+        left: [r.left - t.width - gap, cy],
+        right: [r.right + gap, cy],
+      }[m.pos ?? "corner"];
+      tag.style.left = `${Math.max(4, Math.min(W - t.width - 4, at[0]))}px`;
+      tag.style.top = `${Math.max(4, Math.min(H - t.height - 4, at[1]))}px`;
+    });
+    return lost;
+  }, marks);
+  if (missing.length) throw new Error(`Nothing to mark: ${missing.join(", ")}`);
+}
+
+async function unmark(): Promise<void> {
+  await browser.execute(() => document.querySelector(".guide-marks")?.remove());
+}
+
+/** Opens a note (a dashboard) in the active tab. */
+async function note(file: string): Promise<void> {
+  await closeModals();
+  await obsidian(
+    `await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(args[0])); return true;`,
+    file,
+  );
+  await pause(1200);
+}
+
 describe("User Guide screenshots", () => {
   before(async () => {
     mobile = await browser.execute(() => document.body.classList.contains("is-mobile"));
@@ -414,6 +547,243 @@ describe("User Guide screenshots", () => {
     );
     await pause(800);
     await shot("card-graph");
+  });
+
+  // Marked pictures for the getting-started pages: numbered frames show where
+  // to click; the page's text explains each number. Desktop only.
+  it("marked: after installing", async () => {
+    if (mobile) return;
+    await note(`${FOLDER}/Dashboard.md`);
+    await obsidian(
+      `app.vault.setConfig("nativeMenus", false);
+      app.workspace.leftSplit.expand();
+      const leaf = app.workspace.getLeavesOfType("file-explorer")[0];
+      if (leaf) {
+        app.workspace.revealLeaf(leaf);
+        leaf.view.revealInFolder(app.vault.getAbstractFileByPath(args[0]));
+      }
+      return true;`,
+      `${FOLDER}/Brands.csv`,
+    );
+    // The sandbox vault's random name says nothing; hide it.
+    await browser.execute(() => {
+      const style = document.createElement("style");
+      style.className = "guide-hide";
+      style.textContent =
+        ".workspace-drawer-vault-switcher, .workspace-sidedock-vault-profile { visibility: hidden; }";
+      document.head.appendChild(style);
+    });
+    await pause(800);
+    await browser
+      .$(`.nav-file-title[data-path="${FOLDER}/Brands.csv"]`)
+      .click({ button: "right", x: 110 });
+    await browser.$(".menu").waitForExist();
+    await pause(400);
+    await mark([
+      {
+        at: `.nav-file-title[data-path^="${FOLDER}/"][data-path$=".csv"] .nav-file-title-content`,
+        all: true,
+        pos: "left",
+      },
+      { at: ".menu", pos: "corner" },
+      {
+        at: '.side-dock-ribbon-action[aria-label="Open databases"], .side-dock-ribbon-action[aria-label="Open dashboards"], .side-dock-ribbon-action[aria-label="Open segments"]',
+        all: true,
+        pos: "below",
+      },
+    ]);
+    await shot("start-explorer", "body");
+    await unmark();
+    await browser.execute(() => document.querySelector(".guide-hide")?.remove());
+    await browser.keys("Escape");
+    await obsidian(`app.workspace.leftSplit.collapse(); return true;`);
+    await pause(400);
+  });
+
+  it("marked: a database's toolbar", async () => {
+    if (mobile) return;
+    await open("Brands.csv", "table");
+    await mark([
+      { at: `${DB} .csvd-switch`, pos: "below" },
+      { at: `${DB} .csvd-action-undo, ${DB} .csvd-action-redo`, all: true, pos: "below" },
+      { at: `${DB} .csvd-action[aria-label^="Search"]`, pos: "below" },
+      { at: `${DB} .csvd-action-filter`, pos: "below" },
+      { at: `${DB} .csvd-action[aria-label="Configure fields"]`, pos: "below" },
+      { at: `${DB} .csvd-action-primary`, pos: "below" },
+      { at: `${DB} .csvd-viewbar-picker`, pos: "right" },
+    ]);
+    await shot("tour-toolbar");
+    await unmark();
+  });
+
+  it("marked: the Home Library", async () => {
+    if (mobile) return;
+    const LIB = "Home Library";
+    await note(`${LIB}/Dashboard.md`);
+    await browser.$(".csvd-dashboard").waitForExist();
+    await pause(800);
+    await shot("library-dashboard");
+
+    await open("Books.csv", "table", undefined, LIB);
+    await shot("library-books");
+
+    // A new book: the empty form (typing would save it and change the counts).
+    await open("Books.csv", "form", "13", LIB);
+    await browser.$(`${DB} .csvd-action-primary`).click();
+    await pause(600);
+    await mark([
+      { at: `${DB} .csvd-form-field[data-key="Title"]`, pos: "corner" },
+      { at: `${DB} .csvd-form-field[data-key="Author"]`, pos: "corner" },
+      { at: `${DB} .csvd-form-field[data-key="Status"]`, pos: "corner" },
+      { at: `${DB} .csvd-savebar button`, has: "Save", pos: "above" },
+    ]);
+    await shot("library-new-book");
+    await unmark();
+    await obsidian(`
+      [...document.querySelectorAll(".workspace-leaf.mod-active .csvd-savebar button")]
+        .find((b) => b.textContent.trim() === "Discard")?.click();
+      return true;`);
+    await closeModals();
+
+    // Finishing a book: status, end date, stars.
+    await open("Books.csv", "form", "11", LIB);
+    await mark([
+      { at: `${DB} .csvd-form-field[data-key="Status"]`, pos: "corner" },
+      { at: `${DB} .csvd-form-field[data-key="Finished"]`, pos: "corner" },
+      { at: `${DB} .csvd-form-field[data-key="Rating"]`, pos: "corner" },
+    ]);
+    await shot("library-finish-book");
+    await unmark();
+
+    // An author's card lists the books that link to it.
+    await open("Authors.csv", "card", "2", LIB);
+    await obsidian(
+      `document.querySelector(".workspace-leaf.mod-active .csvd-backlinks")?.scrollIntoView({ block: "start" }); return true;`,
+    );
+    await pause(500);
+    await mark([
+      { at: `${DB} .csvd-backlinks`, pos: "corner" },
+      { at: `${DB} .csvd-backlinks-tools`, pos: "left" },
+    ]);
+    await shot("library-author-card");
+    await unmark();
+  });
+
+  it("marked: overviews and segments", async () => {
+    if (mobile) return;
+    await closeModals();
+    await obsidian(`app.commands.executeCommandById("csv-dashboard:open-databases"); return true;`);
+    await browser.$(".csvd-catalog-card").waitForExist({ timeout: 10000 });
+    await pause(800);
+    await mark([
+      { at: ".csvd-catalog-view .csvd-catalog-search", pos: "below" },
+      { at: ".csvd-catalog-view .csvd-catalog-layout", pos: "below" },
+      { at: ".csvd-catalog-view .csvd-catalog-star", pos: "corner" },
+      { at: ".csvd-catalog-view .csvd-catalog-segments-link", pos: "right" },
+    ]);
+    await shot("overview-databases");
+    await unmark();
+    await obsidian(
+      `app.commands.executeCommandById("csv-dashboard:open-dashboards"); return true;`,
+    );
+    await pause(1200);
+    await shot("overview-dashboards");
+
+    // A segment of Mia's own: the open requests.
+    await obsidian(
+      `const f = app.vault.getAbstractFileByPath(args[0]);
+      const db = await plugin.store.load(f);
+      db.schema.views = (db.schema.views ?? []).filter((v) => v.id !== "vrequests");
+      db.schema.views.push({
+        id: "vrequests",
+        name: "Open requests",
+        columns: ["Title", "Brand", "Package", "Status", "Fee"],
+        filter: { join: "and", items: [{ key: "Status", op: "=", value: "Requested" }] },
+        icon: "hourglass",
+        color: "orange",
+        description: "Deals waiting for an answer.",
+        pinned: true,
+      });
+      db.schemaStored = true;
+      await plugin.store.save(f, db);
+      return true;`,
+      `${FOLDER}/Collaborations.csv`,
+    );
+    await pause(500);
+    await obsidian(`app.commands.executeCommandById("csv-dashboard:open-segments"); return true;`);
+    await pause(1500);
+    await shot("overview-segments");
+
+    await open("Collaborations.csv", "table");
+    await browser.$(`${DB} .csvd-viewbar-picker`).click();
+    await browser.$(".menu").waitForExist();
+    await pause(400);
+    await mark([
+      { at: `${DB} .csvd-viewbar-picker`, pos: "right" },
+      { at: ".menu", pos: "right" },
+    ]);
+    await shot("segment-picker");
+    await unmark();
+    await browser.keys("Escape");
+    await pause(300);
+  });
+
+  it("marked: filters", async () => {
+    if (mobile) return;
+    await open("Messages.csv", "table");
+    await browser.execute((sel: string) => {
+      const th = [...document.querySelectorAll<HTMLElement>(`${sel} th.csvd-th`)].find((el) =>
+        el.textContent?.includes("Status"),
+      );
+      th?.querySelector<HTMLElement>(".csvd-th-filter")?.click();
+    }, DB);
+    await browser.$(`${DB} .csvd-filter-pop`).waitForExist();
+    await browser.execute((sel: string) => {
+      const option = [...document.querySelectorAll<HTMLElement>(`${sel} .csvd-filter-option`)].find(
+        (el) => el.textContent?.includes("Waiting for reply"),
+      );
+      option?.querySelector("input")?.click();
+    }, DB);
+    await pause(400);
+    await mark([
+      { at: `${DB} .csvd-filter-option`, has: "Waiting for reply", pos: "left" },
+      { at: `${DB} .csvd-filter-pop .mod-cta`, pos: "below" },
+    ]);
+    await shot("filter-popover");
+    await unmark();
+    await browser.$(`${DB} .csvd-filter-pop .mod-cta`).click();
+    await pause(500);
+    await mark([
+      { at: `${DB} th.csvd-th`, has: "Status", pos: "left" },
+      { at: `${DB} .csvd-fbar-chip`, pos: "right" },
+      { at: `${DB} .csvd-filterbar-btn`, pos: "left" },
+    ]);
+    await shot("filter-bar");
+    await unmark();
+    await browser.$(`${DB} .csvd-filterbar-clear`).click();
+    await pause(300);
+
+    // Clickable filters on a dashboard.
+    await note(`${FOLDER}/Deal pipeline.md`);
+    await browser.$(".csvd-dashboard .csvd-filter-button").waitForExist();
+    await obsidian(`
+      [...document.querySelectorAll(".csvd-dashboard .csvd-filter-button")]
+        .find((b) => b.textContent.includes("Posted"))?.click();
+      return true;`);
+    await pause(1000);
+    await obsidian(`document.querySelector(".csvd-dashboard-view").scrollTop = 0; return true;`);
+    await pause(300);
+    await mark([
+      { at: ".csvd-dashboard .csvd-filter-button", has: "Posted", pos: "below" },
+      { at: ".csvd-dashboard .csvd-filter-bar", pos: "below" },
+      { at: ".csvd-dashboard .csvd-widget-filtered", pos: "left" },
+    ]);
+    await shot("dashboard-clicked-filter");
+    await unmark();
+    await obsidian(
+      `document.querySelector(".csvd-dashboard .csvd-filter-bar .csvd-filter-chip")?.click(); return true;`,
+    );
+    await pause(300);
   });
 
   // Sources of the README hero image (python3 scripts/hero.py): an everyday

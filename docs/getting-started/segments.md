@@ -16,6 +16,8 @@ Segments live in the CSV file's configuration line, like everything else CSV Das
 
 Select the **layers** icon in the ribbon on the left, or run the command _Open segments overview_. Like the [Databases and dashboards overviews](https://github.com/chrisurf/obsidian-csv-dashboard/blob/main/docs/getting-started/overviews.md), it opens in its own tab, and the icon brings that tab back.
 
+![The segments overview: Open requests of Collaborations, Course order and Progress board of Lessons, each with its count and filter](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/overview-segments.png)
+
 ## What a tile shows
 
 Every segment shows:

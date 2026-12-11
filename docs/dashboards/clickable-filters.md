@@ -34,6 +34,12 @@ The rest still opens things as before: a **list row** opens the record as a card
 
 ## Filter buttons
 
+![The Deal pipeline with Posted clicked: the filter bar on top and Filtered on the widgets that follow](https://raw.githubusercontent.com/chrisurf/obsidian-csv-dashboard/main/docs/images/dashboard-clicked-filter.png)
+
+1. Click a value — here **Posted** in the _Status_ buttons.
+2. The **filter bar** on top says what is filtered. **×** or **Clear all** removes it.
+3. **Filtered** marks every widget that now shows less.
+
 A `filter` widget shows the values of one field as buttons, with the number of records for each — handy for the filters you use all the time:
 
 ```markdown
