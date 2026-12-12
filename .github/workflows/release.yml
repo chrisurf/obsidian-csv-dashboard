@@ -9,9 +9,13 @@ name: Release Obsidian Plugin
 # Without a previous tag the first release is the version in package.json.
 #
 # Order matters: everything is installed, checked, tested and built BEFORE the
-# version commit and the tag are pushed. Pushing the tag is the first
+# version commit and the tag are pushed. Pushing them is the first
 # irreversible step, so a failing check leaves main and the tags untouched and
 # Obsidian never sees a release without assets.
+#
+# The version commit and the tag go up in ONE atomic push: either both land or
+# neither does. Two separate pushes once left main on a manifest version
+# without a tag (0.5.2), and Obsidian refused to scan the plugin.
 on:
   push:
     branches:
@@ -149,8 +153,7 @@ jobs:
             git commit -m "chore(release): $VERSION"
           fi
           git tag -a "$VERSION" -m "$VERSION"
-          git push origin HEAD:main
-          git push origin "refs/tags/$VERSION"
+          git push --atomic origin HEAD:main "refs/tags/$VERSION"
 
       - name: Attest build provenance
         if: steps.version.outputs.exists == 'false'
