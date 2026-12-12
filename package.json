@@ -1,6 +1,6 @@
 {
   "name": "csv-dashboard",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Turn any list into a little database. Cards, tables and forms for your CSV files, lists that link to each other, saved filters, and dashboards with charts, boards and graphs written as notes.",
   "main": "main.js",
   "packageManager": "npm@11.3.0",
