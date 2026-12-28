@@ -23,6 +23,7 @@ import { linkHandlers } from "./links";
 import { SortLevel, sortRows } from "../data/sort";
 import { canMoveBetweenGroups, groupRecords, isGroupable, movedValue } from "../data/groups";
 import { renderBoard } from "../ui/board";
+import { coveredByBar } from "../ui/navbar";
 import { FoldedGroups } from "../ui/folded";
 import { Database } from "../data/database";
 import {
@@ -582,7 +583,7 @@ export class DatabaseView extends TextFileView {
    */
   private clearMobileNavbar(): void {
     const bar = activeDocument.querySelector<HTMLElement>(".mobile-navbar");
-    const covered = bar ? Math.max(0, window.innerHeight - bar.getBoundingClientRect().top) : 0;
+    const covered = coveredByBar(bar?.getBoundingClientRect() ?? null, window.innerHeight);
     this.contentEl.setCssProps({ "--csvd-navbar-offset": `${covered}px` });
   }
 
