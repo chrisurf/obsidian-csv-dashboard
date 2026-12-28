@@ -5,7 +5,7 @@ up the project, the conventions we follow, and how to get a change merged.
 
 ## Prerequisites
 
-- **Node.js 24** and **npm** (the CI uses Node 24; see `.nvmrc`).
+- **Node.js 24** and **npm** (the CI uses Node 24).
 - An Obsidian vault for manual testing (the plugin runs on desktop and mobile).
   The sample vault in `test/vaults/sample` is a good start.
 
